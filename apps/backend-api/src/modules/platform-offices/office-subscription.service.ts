@@ -90,9 +90,9 @@ export class OfficeSubscriptionService {
       );
       return true;
     });
-    // shortcut: a request that read the old row just before the commit may cache it again for up to 30 s; move the
-    // cache to Redis with versioned keys when a second API instance runs (see EntitlementsService).
-    if (changed) this.entitlements.invalidate(officeId as OfficeId);
+    // shortcut: a request that read the old row just before the commit may cache it again for up to 30 s (in every
+    // container: the cache is shared, D-269); add versioned keys if that window ever matters.
+    if (changed) await this.entitlements.invalidate(officeId as OfficeId);
   }
 
   /** The row after the action, or null when nothing changes (the same plan again). */

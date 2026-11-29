@@ -207,7 +207,7 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
     });
     // Still the cached (ended) entitlements until they are dropped or expire.
     await createClient(manager).expect(403);
-    entitlements.invalidate(manager.officeId as OfficeId);
+    await entitlements.invalidate(manager.officeId as OfficeId);
     await createClient(manager).expect(201);
   });
 

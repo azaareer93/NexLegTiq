@@ -1,15 +1,46 @@
 import type { OfficeId, Permission } from '@nexlegtiq/shared-types';
 import { permissionsFor } from '@nexlegtiq/shared-types';
 import type { ClsService } from 'nestjs-cls';
+import type { PinoLogger } from 'nestjs-pino';
 
 import { EntitlementsService } from './entitlements.service';
 import type { StorageUsageService } from './storage-usage.service';
 import { SubscriptionsController } from './subscriptions.controller';
 import type { SubscriptionsRepository } from './subscriptions.repository';
+import type { SharedRedis } from '../../common/cache/shared-redis';
 import type { RequestContext } from '../../common/context/request-context';
+import { CacheKeys } from '../../common/tenancy/tenant-keys';
+import type { AppConfig } from '../../config/app-config';
 
-const OFFICE = 'office-1' as OfficeId;
-const OTHER = 'office-2' as OfficeId;
+const OFFICE = '01920000-0000-7000-8000-0000000000a1' as OfficeId;
+const OTHER = '01920000-0000-7000-8000-0000000000a2' as OfficeId;
+const PREFIX = 'nlq:';
+
+/** The Redis commands the cache uses, in memory, honouring EX against Date.now (so fake timers apply). */
+function fakeRedis() {
+  const rows = new Map<string, { value: string; until: number }>();
+  const live = (key: string) => {
+    const row = rows.get(key);
+    if (row && row.until <= Date.now()) rows.delete(key);
+    return rows.get(key);
+  };
+  return {
+    rows,
+    get: jest.fn(async (key: string) => live(key)?.value ?? null),
+    set: jest.fn(async (key: string, value: string, _ex: 'EX', seconds: number) => {
+      rows.set(key, { value, until: Date.now() + seconds * 1000 });
+      return 'OK';
+    }),
+    del: jest.fn(async (...keys: string[]) => keys.filter((key) => rows.delete(key)).length),
+    // Like ioredis: SCAN returns full (prefixed) names and matches the pattern against them.
+    scanStream: jest.fn(({ match }: { match: string }) => {
+      const pattern = new RegExp(`^${match.replace(/[.]/g, '\\.').replace(/\*/g, '[^:]*')}$`);
+      return (async function* () {
+        yield [...rows.keys()].map((key) => PREFIX + key).filter((key) => pattern.test(key));
+      })();
+    }),
+  };
+}
 const MIB = 1024n * 1024n;
 
 const plan = {
@@ -54,12 +85,23 @@ function setup({
   const storage = {
     usedBytes: jest.fn().mockResolvedValue(usedBytes),
   } as unknown as StorageUsageService;
-  const service = new EntitlementsService(repository, cls, storage);
+  const redis = fakeRedis();
+  const logger = { setContext: jest.fn(), warn: jest.fn() };
+  const service = new EntitlementsService(
+    repository,
+    cls,
+    storage,
+    { client: redis } as unknown as SharedRedis,
+    { redis: { bullmqPrefix: PREFIX.slice(0, -1) } } as unknown as AppConfig,
+    logger as unknown as PinoLogger,
+  );
   return {
     service,
     subscriptionOf,
     repository,
     context,
+    redis,
+    logger,
     controller: new SubscriptionsController(service, cls),
   };
 }
@@ -81,9 +123,39 @@ describe('EntitlementsService (D-122)', () => {
     jest.advanceTimersByTime(1);
     await service.forOffice(OFFICE);
     expect(subscriptionOf).toHaveBeenCalledTimes(3);
-    service.invalidate(OFFICE);
+    await service.invalidate(OFFICE);
     await service.current();
     expect(subscriptionOf).toHaveBeenCalledTimes(4);
+  });
+
+  it("should keep the cache in Redis under the office's tenant key (D-058, D-269)", async () => {
+    const { service, redis } = setup();
+    await service.forOffice(OFFICE);
+    expect([...redis.rows.keys()]).toEqual([`o:${OFFICE}:entitlements`]);
+  });
+
+  it('should drop every office on invalidateAll, and only the entitlements keys', async () => {
+    const { service, subscriptionOf, redis } = setup();
+    await service.forOffice(OFFICE);
+    await service.forOffice(OTHER);
+    const other = CacheKeys.tenant(OFFICE, 'ai', 'other');
+    redis.rows.set(other, { value: '1', until: Date.now() + 60_000 });
+    await service.invalidateAll();
+    expect([...redis.rows.keys()]).toEqual([other]);
+    await service.forOffice(OFFICE);
+    expect(subscriptionOf).toHaveBeenCalledTimes(3);
+  });
+
+  it('should read from the database, and log, when Redis fails', async () => {
+    const { service, subscriptionOf, redis, logger } = setup();
+    redis.get.mockRejectedValue(new Error('down'));
+    redis.set.mockRejectedValue(new Error('down'));
+    redis.del.mockRejectedValue(new Error('down'));
+    await expect(service.forOffice(OFFICE)).resolves.toMatchObject({ status: 'TRIALING' });
+    await expect(service.forOffice(OFFICE)).resolves.toMatchObject({ status: 'TRIALING' });
+    await expect(service.invalidate(OFFICE)).resolves.toBeUndefined();
+    expect(subscriptionOf).toHaveBeenCalledTimes(2);
+    expect(logger.warn).toHaveBeenCalled();
   });
 
   it('should make an office with a scheduled deletion read-only whatever its plan (D-251)', async () => {
@@ -95,6 +167,10 @@ describe('EntitlementsService (D-122)', () => {
       readOnly: true,
       deletionScheduledFor: when,
     });
+    // From the cache too: dates come back as dates, not strings.
+    const cached = await service.forOffice(OFFICE);
+    expect(cached.deletionScheduledFor).toEqual(when);
+    expect(cached.periodEnd).toBeInstanceOf(Date);
   });
 
   it('should count pending invitations as seats and allow unlimited plans', async () => {

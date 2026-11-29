@@ -328,7 +328,7 @@ describe('portal auth (HTTP + PostgreSQL)', () => {
       where: { officeId: o.officeId },
       data: { status: 'CANCELLED' },
     });
-    app.get(EntitlementsService).invalidate(o.officeId as OfficeId);
+    await app.get(EntitlementsService).invalidate(o.officeId as OfficeId);
     expect(codeOf(await invite(o, { email: newEmail() }).expect(403))).toBe('AUTH-104');
     await http()
       .delete(

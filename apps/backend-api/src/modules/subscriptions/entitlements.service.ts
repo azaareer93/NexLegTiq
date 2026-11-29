@@ -4,15 +4,21 @@ import type { AiUsageSummary } from '@nexlegtiq/shared-contracts';
 import type { OfficeId } from '@nexlegtiq/shared-types';
 import { wallClock, zonedDateTime } from '@nexlegtiq/shared-utils';
 import { ClsService } from 'nestjs-cls';
+import { PinoLogger } from 'nestjs-pino';
 
 import { resolveEntitlements } from './entitlements';
 import type { Entitlements } from './entitlements';
 import { StorageUsageService } from './storage-usage.service';
 import { SubscriptionsRepository } from './subscriptions.repository';
+import { SharedRedis } from '../../common/cache/shared-redis';
 import type { RequestContext } from '../../common/context/request-context';
 import { AppException, BusinessRuleException } from '../../common/errors/app.exception';
+import { CacheKeys } from '../../common/tenancy/tenant-keys';
+import { AppConfig } from '../../config/app-config';
 
 const CACHE_MS = 30_000;
+const CACHE_SECONDS = CACHE_MS / 1000;
+const DATE_FIELDS = ['deletionScheduledFor', 'periodEnd', 'trialEndsAt'] as const;
 const MIB = 1024n * 1024n;
 
 /**
@@ -21,24 +27,26 @@ const MIB = 1024n * 1024n;
  */
 @Injectable()
 export class EntitlementsService {
-  // shortcut: per-process cache (one API container, D-020). The admin panel runs in that process, so its plan and
-  // subscription changes apply at once there (D-173) and within 30 s in the worker. Move to Redis
-  // (`o:{officeId}:entitlements`, D-058) when a second API instance runs.
-  private readonly cache = new Map<string, { value: Entitlements; until: number }>();
+  // Entitlements are cached in Redis (`o:{officeId}:entitlements`, 30 s, D-269), so both API containers and the worker
+  // see a plan or subscription change at once. shortcut: the time zone stays per process (a change applies within 30 s).
   private readonly zones = new Map<string, { value: string; until: number }>();
 
   constructor(
     private readonly subscriptions: SubscriptionsRepository,
     private readonly cls: ClsService<RequestContext>,
     private readonly storage: StorageUsageService,
-  ) {}
+    private readonly redis: SharedRedis,
+    private readonly config: AppConfig,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(EntitlementsService.name);
+  }
 
   /** Also used by the subscription guard, which runs before the request's tenant context exists. */
   async forOffice(officeId: OfficeId): Promise<Entitlements> {
+    const cached = await this.cached(officeId);
+    if (cached) return cached;
     const now = Date.now();
-    const hit = this.cache.get(officeId);
-    if (hit && hit.until > now) return hit.value;
-    this.cache.delete(officeId);
     const [rows, deletionScheduledFor] = await Promise.all([
       this.subscriptions.subscriptionOf(officeId),
       this.subscriptions.deletionScheduledFor(officeId),
@@ -48,18 +56,56 @@ export class EntitlementsService {
     const value = deletionScheduledFor
       ? { ...resolved, readOnly: true, deletionScheduledFor }
       : resolved;
-    this.cache.set(officeId, { value, until: now + CACHE_MS });
+    await this.best('write', () =>
+      this.redis.client.set(this.key(officeId), JSON.stringify(value), 'EX', CACHE_SECONDS),
+    );
     return value;
   }
 
-  /** Drops the cached entitlements, e.g. after the office's subscription changed in this process. */
-  invalidate(officeId: OfficeId): void {
-    this.cache.delete(officeId);
+  /** Drops the cached entitlements after the office's subscription changed (call it once the change committed). */
+  async invalidate(officeId: OfficeId): Promise<void> {
+    await this.best('invalidate', () => this.redis.client.del(this.key(officeId)));
   }
 
-  /** Drops every office's cached entitlements: a plan's limits changed (D-173). */
-  invalidateAll(): void {
-    this.cache.clear();
+  /** Drops every office's cached entitlements: a plan's limits changed (D-173). Rare, so a SCAN is fine. */
+  async invalidateAll(): Promise<void> {
+    // SCAN neither adds nor strips the client's key prefix: match with it, delete without it.
+    const prefix = `${this.config.redis.bullmqPrefix}:`;
+    await this.best('invalidate', async () => {
+      const stream = this.redis.client.scanStream({
+        match: `${prefix}o:*:entitlements`,
+        count: 500,
+      });
+      for await (const keys of stream as AsyncIterable<string[]>) {
+        if (keys.length > 0)
+          await this.redis.client.del(...keys.map((k) => k.slice(prefix.length)));
+      }
+    });
+  }
+
+  private key(officeId: OfficeId): string {
+    return CacheKeys.tenant(officeId, 'entitlements');
+  }
+
+  private async cached(officeId: OfficeId): Promise<Entitlements | null> {
+    const raw = await this.best('read', () => this.redis.client.get(this.key(officeId)));
+    if (typeof raw !== 'string') return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    for (const field of DATE_FIELDS) {
+      const value = parsed[field];
+      if (typeof value === 'string') parsed[field] = new Date(value);
+    }
+    return parsed as unknown as Entitlements;
+  }
+
+  /** The cache is best effort: a Redis failure means reading from the database, never a failed request. */
+  private async best<T>(what: string, run: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await run();
+    } catch (error) {
+      this.logger.warn({ err: error }, `Entitlements cache ${what} failed`);
+      return undefined;
+    }
   }
 
   current(): Promise<Entitlements> {

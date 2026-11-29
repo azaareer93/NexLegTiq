@@ -166,7 +166,7 @@ export class PlatformOfficesService {
       return true;
     });
     if (changed) {
-      this.entitlements.invalidate(id as OfficeId);
+      await this.entitlements.invalidate(id as OfficeId);
       if (!active) await this.closeSockets(id);
       return;
     }
