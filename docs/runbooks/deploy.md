@@ -33,7 +33,9 @@ add them to `docs/context/legal-facts.md`.
    checked against the provider console's fingerprint.
 4. **GitHub → Settings → Environments → `staging`** (restrict to the `develop` branch):
    - secrets: `STAGING_SSH_KEY` (private key), `STAGING_SSH_KNOWN_HOSTS` (the keyscan line), `STAGING_APP_ENV` (the
-     filled-in `infra/staging/app.env.example`), `STAGING_MIGRATE_DATABASE_URL` (the migrator role's URL, TLS);
+     filled-in `infra/staging/app.env.example`; `OFFICE_APP_URL` must be the office SPA's exact origin — scheme and
+     host as the browser shows them — or every office refresh answers 403, D-268), `STAGING_MIGRATE_DATABASE_URL`
+     (the migrator role's URL, TLS);
    - variables: `STAGING_SSH_TARGET` (`deploy@<host>`), `STAGING_API_DOMAIN` (`api.staging.<domain>`),
      `STAGING_ALLOWED_IPS` (CIDRs separated by spaces — the office, your home, testers; everyone else gets 403).
 5. **Repository variable** `STAGING_DEPLOY=true` switches the deploy job on (images are built either way).

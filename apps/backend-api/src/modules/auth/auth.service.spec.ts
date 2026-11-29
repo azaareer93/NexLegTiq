@@ -367,8 +367,11 @@ describe('AuthController', () => {
     refreshExpiresAt: new Date('2030-01-01T00:00:00Z'),
     session: { accessToken: 'a', expiresIn: 900, user: {} as IssuedSession['session']['user'] },
   };
-  const config = new AppConfig(parseEnv(testEnv({ CORS_ORIGINS: 'http://localhost:4200' })));
-  const csrf = { origin: 'http://localhost:4200', 'x-requested-with': 'XMLHttpRequest' };
+  // The office cookie answers only OFFICE_APP_URL's origin, even when CORS allows the portal too (D-268).
+  const config = new AppConfig(
+    parseEnv(testEnv({ CORS_ORIGINS: 'https://app.nexlegtiq.test,https://portal.nexlegtiq.test' })),
+  );
+  const csrf = { origin: 'https://app.nexlegtiq.test', 'x-requested-with': 'XMLHttpRequest' };
   const req = (headers: object = csrf, cookies: object = { [REFRESH_COOKIE]: 'opaque' }) =>
     ({ headers, cookies, ip: undefined, get: () => undefined }) as unknown as Request;
   const res = () =>
@@ -448,5 +451,19 @@ describe('AuthController', () => {
       code: 'AUTH-100',
     });
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('should refuse the portal origin on refresh and logout, though CORS allows it (D-268)', async () => {
+    const refresh = jest.fn();
+    const logout = jest.fn();
+    const fromPortal = req({ ...csrf, origin: 'https://portal.nexlegtiq.test' });
+    await expect(controller({ refresh }).refresh(fromPortal, res())).rejects.toMatchObject({
+      code: 'AUTH-100',
+    });
+    await expect(controller({ logout }).logout(fromPortal, res())).rejects.toMatchObject({
+      code: 'AUTH-100',
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
   });
 });

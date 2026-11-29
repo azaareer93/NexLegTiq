@@ -37,6 +37,11 @@ export class AppConfig {
     return this.#env.CORS_ORIGINS;
   }
 
+  /** The office app's origin: the only one its refresh cookie answers (D-268), not the portal's or the admin panel's. */
+  get officeOrigin(): string {
+    return new URL(this.#env.OFFICE_APP_URL).origin;
+  }
+
   get swaggerEnabled(): boolean {
     return this.#env.SWAGGER_ENABLED;
   }
