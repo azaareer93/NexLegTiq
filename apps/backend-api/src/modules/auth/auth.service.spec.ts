@@ -367,8 +367,11 @@ describe('AuthController', () => {
     refreshExpiresAt: new Date('2030-01-01T00:00:00Z'),
     session: { accessToken: 'a', expiresIn: 900, user: {} as IssuedSession['session']['user'] },
   };
-  const config = new AppConfig(parseEnv(testEnv({ CORS_ORIGINS: 'http://localhost:4200' })));
-  const csrf = { origin: 'http://localhost:4200', 'x-requested-with': 'XMLHttpRequest' };
+  // The office cookie answers only OFFICE_APP_URL's origin, even when CORS allows the portal too (D-268).
+  const config = new AppConfig(
+    parseEnv(testEnv({ CORS_ORIGINS: 'https://app.nexlegtiq.test,https://portal.nexlegtiq.test' })),
+  );
+  const csrf = { origin: 'https://app.nexlegtiq.test', 'x-requested-with': 'XMLHttpRequest' };
   const req = (headers: object = csrf, cookies: object = { [REFRESH_COOKIE]: 'opaque' }) =>
     ({ headers, cookies, ip: undefined, get: () => undefined }) as unknown as Request;
   const res = () =>
