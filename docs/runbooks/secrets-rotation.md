@@ -11,11 +11,11 @@ the reason in the incident log (`incident.md`) if it was a leak.
 
 | Secret | Effect of rotating | Notes |
 | --- | --- | --- |
-| `JWT_SECRET`, `JWT_PORTAL_SECRET`, `ADMIN_JWT_SECRET` | Access tokens of that realm stop working; clients refresh silently (refresh tokens are opaque, hashed in the DB, not signed with it). Nobody is logged out. | Generate with `openssl rand -base64 48`; the three must differ (boot refuses otherwise). |
-| Sessions (after a suspected account takeover) | — | Revoke the refresh tokens: an office user's are all revoked by a password reset or change (other devices are signed out); for a whole realm, delete its session / refresh-token rows with the migrator role. |
+| `JWT_SECRET`, `JWT_PORTAL_SECRET`, `ADMIN_JWT_SECRET` | Access tokens of that realm stop working (401 AUTH-003, which the apps do not refresh on): open tabs show errors until they are reloaded. A reload signs the user straight back in — refresh tokens are opaque, hashed in the DB and not signed with the secret — so nobody has to log in again. | Generate with `openssl rand -base64 48`; the three must differ (boot refuses otherwise). |
+| Sessions (after a suspected account takeover) | — | Revoke the refresh tokens: an office user's are all revoked by a password reset or change (other devices are signed out); for a whole realm, delete its session / refresh-token rows with the migrator role. Access tokens already issued stay valid up to 15 minutes; for an immediate cut-off also deactivate the user (checked on every request). |
 | `DATABASE_URL` (app role) | Brief reconnect on redeploy. | `ALTER ROLE nexlegtiq_app PASSWORD '…'` with the migrator role, then update the URL. Migrator: `STAGING_MIGRATE_DATABASE_URL` / its prod twin. |
 | `REDIS_URL` | Queued jobs survive; in-flight rate-limit counters reset. | Rotate the password at the provider. |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Presigned links already handed out stop working early (they live 5 minutes). | Create the new key pair before deleting the old one. |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Presigned links already handed out stop working early (document links live 5 minutes, export links 15). | Create the new key pair before deleting the old one. |
 | `OPENAI_API_KEY`, `GEMINI_API_KEY`, `PERPLEXITY_API_KEY` | None for users. | Check the provider's usage page for spend you did not cause. |
 | `RESEND_API_KEY` / `SMTP_PASSWORD` | Mail in the queue retries after the redeploy. | — |
 | SSH deploy keys (`*_SSH_KEY`) | None. | New key pair, add the public key on the host, update the secret, remove the old public key. |

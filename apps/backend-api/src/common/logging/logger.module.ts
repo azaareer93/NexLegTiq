@@ -18,6 +18,7 @@ export const SENSITIVE_KEYS = [
   'password',
   'currentPassword',
   'newPassword',
+  'confirmPassword',
   'passwordHash',
   'token',
   'accessToken',
@@ -28,6 +29,9 @@ export const SENSITIVE_KEYS = [
   'idToken',
   'otp',
   'totp',
+  // A bare `code` (the admin login's TOTP field) stays readable on purpose: it is also every error's code (AUTH-007…),
+  // and request bodies are never logged anyway.
+  'mfaCode',
   'recoveryCode',
   'recoveryCodes',
   'mfaSecret',

@@ -141,12 +141,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - name: Week of the Debian refresh (D-267)
+        run: echo "APT_REFRESH=$(date -u +%G-%V)" >> "$GITHUB_ENV"
       - name: Build worker
         uses: docker/build-push-action@v6
         with:
           context: .
           file: apps/backend-api/Dockerfile
           target: worker
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           load: true
           tags: nlq-scan/worker:ci
           cache-from: |
@@ -158,6 +161,7 @@ jobs:
           context: .
           file: apps/backend-api/Dockerfile
           target: migrate
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           load: true
           tags: nlq-scan/migrate:ci
           cache-from: type=gha,scope=backend-api
@@ -165,7 +169,9 @@ jobs:
         run: |
           status=0
           for image in worker migrate; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/repo:ro" "$TRIVY_IMAGE" image \
+            # One vulnerability-DB download per job: the volume is shared by both scans.
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+              -v "$PWD:/repo:ro" "$TRIVY_IMAGE" image \
               --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --ignorefile /repo/.trivyignore \
               "nlq-scan/$image:ci" || status=1
           done

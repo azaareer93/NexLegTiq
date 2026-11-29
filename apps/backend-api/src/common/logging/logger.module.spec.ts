@@ -56,13 +56,27 @@ describe('logger', () => {
     const logger = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, stream);
 
     logger.info({
-      body: { currentPassword: 'old-pw', newPassword: 'new-pw', recoveryCode: 'rc-1' },
-      admin: { mfaSecret: 'JBSWY3DP' },
+      body: {
+        currentPassword: 'old-pw',
+        newPassword: 'new-pw',
+        confirmPassword: 'new-pw',
+        recoveryCode: 'rc-1',
+      },
+      admin: { mfaSecret: 'JBSWY3DP', deletion: { mfaCode: '492039' } },
       env: { ADMIN_JWT_SECRET: 'adm-s', JWT_PORTAL_SECRET: 'prt-s', PERPLEXITY_API_KEY: 'pplx-k' },
       error: { code: 'AUTH-007' },
     });
 
-    for (const secret of ['old-pw', 'new-pw', 'rc-1', 'JBSWY3DP', 'adm-s', 'prt-s', 'pplx-k']) {
+    for (const secret of [
+      'old-pw',
+      'new-pw',
+      'rc-1',
+      'JBSWY3DP',
+      '492039',
+      'adm-s',
+      'prt-s',
+      'pplx-k',
+    ]) {
       expect(output()).not.toContain(secret);
     }
     expect(output()).toContain('AUTH-007');

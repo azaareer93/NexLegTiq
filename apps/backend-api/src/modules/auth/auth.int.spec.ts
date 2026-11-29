@@ -109,10 +109,7 @@ describe('auth (HTTP + PostgreSQL)', () => {
     // Real database from the environment; every other required variable from the test fixture (TRUST_PROXY_HOPS=1, so
     // X-Forwarded-For sets the client IP).
     // The portal is a CORS origin too, but never one the office cookie answers (D-268).
-    Object.assign(
-      process.env,
-      integrationEnv({ CORS_ORIGINS: `${ORIGIN},${PORTAL_ORIGIN}`, OFFICE_APP_URL: ORIGIN }),
-    );
+    Object.assign(process.env, integrationEnv({ CORS_ORIGINS: `${ORIGIN},${PORTAL_ORIGIN}` }));
     // (metrics off: two app instances in this file would both bind the metrics port)
     app = await createApp({ throttle: false });
     prisma = app.get(PrismaService);

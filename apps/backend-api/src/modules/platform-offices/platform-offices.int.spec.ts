@@ -421,7 +421,8 @@ describe('platform admin offices (HTTP + PostgreSQL)', () => {
     const refreshed = await http()
       .post('/api/v1/auth/refresh')
       .set('Cookie', cookie ?? '')
-      .set({ Origin: ORIGIN, 'X-Requested-With': 'XMLHttpRequest' })
+      // The office app's own origin: the office cookie answers no other (D-268).
+      .set({ Origin: 'http://localhost:4200', 'X-Requested-With': 'XMLHttpRequest' })
       .expect(401);
     expect(['AUTH-004', 'AUTH-005']).toContain(refreshed.body.error.code); // revoked by the suspension
     await http()

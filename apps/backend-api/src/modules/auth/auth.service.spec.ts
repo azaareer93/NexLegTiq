@@ -452,4 +452,18 @@ describe('AuthController', () => {
     });
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('should refuse the portal origin on refresh and logout, though CORS allows it (D-268)', async () => {
+    const refresh = jest.fn();
+    const logout = jest.fn();
+    const fromPortal = req({ ...csrf, origin: 'https://portal.nexlegtiq.test' });
+    await expect(controller({ refresh }).refresh(fromPortal, res())).rejects.toMatchObject({
+      code: 'AUTH-100',
+    });
+    await expect(controller({ logout }).logout(fromPortal, res())).rejects.toMatchObject({
+      code: 'AUTH-100',
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+  });
 });
