@@ -19,7 +19,25 @@ the reason in the incident log (`incident.md`) if it was a leak.
 | `OPENAI_API_KEY`, `GEMINI_API_KEY`, `PERPLEXITY_API_KEY` | None for users. | Check the provider's usage page for spend you did not cause. |
 | `RESEND_API_KEY` / `SMTP_PASSWORD` | Mail in the queue retries after the redeploy. | — |
 | SSH deploy keys (`*_SSH_KEY`) | None. | New key pair, add the public key on the host, update the secret, remove the old public key. |
-| `ENCRYPTION_KEY` | **Cannot be rotated yet.** Every encrypted field and blind index (D-056, D-135) uses this one key (`v1:` prefix). | Changing it makes those fields unreadable. Rotation needs older keys by version plus a re-encrypt job (`FieldCipher`, ticketed). Until then: keep it only in the environment secrets, and treat a leak as an incident. |
+| `ENCRYPTION_KEY` | None for users when done in order: values are read with the key their `v<n>:` prefix names (D-270). | **Never just replace it** — follow "Rotating ENCRYPTION_KEY" below; a key removed too early makes fields unreadable. |
+
+## Rotating ENCRYPTION_KEY (D-270)
+
+The field cipher encrypts national and tax ids, party notes, confidential file notes and MFA secrets, and derives the
+blind indexes (D-135) from the same key. Every value carries the version of the key it was written with (`v1:`, `v2:`…).
+
+1. Generate the new key: `openssl rand -hex 32`. Keep the old one at hand — it is still needed until step 4.
+2. In the environment's `*_APP_ENV` secret: `ENCRYPTION_KEY=<new>`, `ENCRYPTION_KEY_VERSION=<old version + 1>`,
+   `ENCRYPTION_RETIRED_KEYS=<old version>:<old key>` (comma-separate older ones if a rotation is still unfinished).
+   Redeploy. New writes now use the new key; everything stored keeps reading with the old one.
+3. Re-encrypt: on the host, `docker compose exec worker node rotate-encryption.js` (locally:
+   `pnpm nx run backend-api:rotate-encryption`). It moves every office in its own transaction and recomputes the blind
+   indexes, then the platform admins' MFA secrets, and writes one `ENCRYPTION_KEY_ROTATED` row with the counts to the
+   platform audit log. Safe to run again: an interrupted run continues, a finished one changes nothing (all counts 0).
+   Searches by national or tax id keep working meanwhile (they try every key).
+4. When a second run reports all counts 0, empty `ENCRYPTION_RETIRED_KEYS` and redeploy. Only now is the old key no
+   longer needed: destroy every copy of it (after a leak) or archive it offline (routine rotation), then make sure the
+   database backups taken before step 3 are treated as still readable with it.
 
 After any rotation caused by a leak: search the logs and the repository history for the old value (the CI "Secret scan" job runs
 gitleaks over the full history on every push) and make sure it is not still somewhere it can be read.
