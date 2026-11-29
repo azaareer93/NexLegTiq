@@ -29,15 +29,20 @@ blind indexes (D-135) from the same key. Every value carries the version of the 
 1. Generate the new key: `openssl rand -hex 32`. Keep the old one at hand — it is still needed until step 4.
 2. In the environment's `*_APP_ENV` secret: `ENCRYPTION_KEY=<new>`, `ENCRYPTION_KEY_VERSION=<old version + 1>`,
    `ENCRYPTION_RETIRED_KEYS=<old version>:<old key>` (comma-separate older ones if a rotation is still unfinished).
-   Redeploy. New writes now use the new key; everything stored keeps reading with the old one.
-3. Re-encrypt: on the host, `docker compose exec worker node rotate-encryption.js` (locally:
+   Redeploy, and wait until **every** container (both API containers and the worker) runs the new env: until then an
+   old one still writes with the old key. New writes now use the new key; everything stored keeps reading with the old.
+3. Re-encrypt: from the environment's deploy directory (`/opt/nexlegtiq/<env>`), run
+   `docker compose exec worker node --enable-source-maps rotate-encryption.js` (locally:
    `pnpm nx run backend-api:rotate-encryption`). It moves every office in its own transaction and recomputes the blind
    indexes, then the platform admins' MFA secrets, and writes one `ENCRYPTION_KEY_ROTATED` row with the counts to the
-   platform audit log. Safe to run again: an interrupted run continues, a finished one changes nothing (all counts 0).
-   Searches by national or tax id keep working meanwhile (they try every key).
+   platform audit log (no admin: an operator action — note who ran it in the incident log after a leak). Safe to run
+   again: an interrupted run continues, and a row someone edited during the run is left for the next run, never
+   overwritten. Searches by national or tax id and the conflict check keep working meanwhile (they try every key). If
+   it stops with an error, the offices before it are done; fix the cause (usually a value from a key no longer listed)
+   and run it again.
 4. When a second run reports all counts 0, empty `ENCRYPTION_RETIRED_KEYS` and redeploy. Only now is the old key no
-   longer needed: destroy every copy of it (after a leak) or archive it offline (routine rotation), then make sure the
-   database backups taken before step 3 are treated as still readable with it.
+   longer needed: destroy every copy of it (after a leak) or archive it offline (routine rotation). Backups taken
+   before step 3 still need it: restoring one means putting it back in `ENCRYPTION_RETIRED_KEYS` and running step 3.
 
 After any rotation caused by a leak: search the logs and the repository history for the old value (the CI "Secret scan" job runs
 gitleaks over the full history on every push) and make sure it is not still somewhere it can be read.

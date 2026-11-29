@@ -8,13 +8,7 @@ import type {
 
 import { syncConflicts } from './conflict-detection';
 import { ConflictsService } from './conflicts.service';
-import {
-  conflictParty,
-  FILE_PARTY_SELECT,
-  nameOf,
-  PARTY_SELECT,
-  PartyRegistry,
-} from './party-registry';
+import { FILE_PARTY_SELECT, nameOf, PARTY_SELECT, PartyRegistry } from './party-registry';
 import type { PartyRow } from './party-registry';
 import { changes } from '../../common/audit/changes';
 import type { ClientInfo } from '../../common/context/client-info';
@@ -173,7 +167,7 @@ export class PartiesService {
       tx,
       this.registry.officeId(),
       fileId,
-      conflictParty(party),
+      this.registry.conflictParty(party),
     );
     for (const conflict of withdrawn) {
       await tx.auditLog.create({

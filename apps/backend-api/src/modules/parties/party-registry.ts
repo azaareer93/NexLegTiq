@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { FileParty, NewPartyRequest, Party, PartyQuery } from '@nexlegtiq/shared-contracts';
 import { ClsService } from 'nestjs-cls';
 
+import type { ConflictParty } from './conflict-detection';
 import { auditRow } from '../../common/audit/audit.service';
 import type { ClientInfo } from '../../common/context/client-info';
 import type { RequestContext } from '../../common/context/request-context';
@@ -43,14 +44,6 @@ type FilePartyRow = Prisma.FilePartyGetPayload<{ select: typeof FILE_PARTY_SELEC
 const likePattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 export const nameOf = (party: { fullName: string | null; companyName: string | null }) =>
   party.fullName ?? party.companyName ?? '';
-
-/** What the conflict check needs to know about a party. */
-export const conflictParty = (party: PartyRow) => ({
-  id: party.id,
-  name: nameOf(party),
-  nationalIdIndex: party.nationalIdIndex,
-  taxIdIndex: party.taxIdIndex,
-});
 
 /**
  * The office's party registry (D-030, D-135): search, creation with encrypted identifiers and notes (D-056) plus their
@@ -186,6 +179,29 @@ export class PartyRegistry {
     const officeId = this.cls.get('officeId');
     if (!officeId) throw new Error('No office in the request context');
     return officeId;
+  }
+
+  /**
+   * What the conflict check needs to know about a party. The identifiers' indexes under every key, from the plaintext
+   * (D-270): between a key change and the end of the rotation, the clients it is compared with may carry either.
+   */
+  conflictParty(party: PartyRow): ConflictParty {
+    const officeId = this.officeId();
+    const indexes = (field: 'nationalId' | 'taxId', scope: string, stored: string | null) => [
+      ...new Set([
+        ...this.cipher.blindIndexes(
+          this.open(field, party.id, party[field]),
+          `${scope}:${officeId}`,
+        ),
+        ...(stored ? [stored] : []),
+      ]),
+    ];
+    return {
+      id: party.id,
+      name: nameOf(party),
+      nationalIdIndexes: indexes('nationalId', 'national_id', party.nationalIdIndex),
+      taxIdIndexes: indexes('taxId', 'tax_id', party.taxIdIndex),
+    };
   }
 
   /** Additional data of a party's encrypted field: column, office and row (D-108). */

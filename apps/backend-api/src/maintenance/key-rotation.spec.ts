@@ -57,7 +57,7 @@ function database() {
   const raw = {
     office: { findMany: jest.fn(async () => [{ id: OFFICE }]) },
     $transaction: jest.fn(async (work: (t: typeof tx) => Promise<unknown>) => work(tx)),
-    platformAdmin: { findMany: jest.fn(async () => [admin]), update: record('platformAdmin') },
+    platformAdmin: { findMany: jest.fn(async () => [admin]), updateMany: record('platformAdmin') },
     platformAuditLog: { create: record('audit') },
   };
   const prisma = { unscoped: () => raw } as unknown as PrismaService;
@@ -89,9 +89,14 @@ describe('rotateEncryption (D-270)', () => {
     expect(client['nationalIdIndex']).toBe(v2.blindIndex('401234567', `national_id:${OFFICE}`));
     expect(client['taxIdIndex']).toBeNull();
 
+    // An organisation's older plaintext tax id ends encrypted too, so a second run finds nothing left.
     const party = written('party');
-    expect(party['taxId']).toBe('562001234');
+    expect(v2.decrypt(String(party['taxId']), CipherContexts.party('taxId', OFFICE, 'p1'))).toBe(
+      '562001234',
+    );
     expect(party['taxIdIndex']).toBe(v2.blindIndex('562001234', `tax_id:${OFFICE}`));
+    // Only written when the row still holds what was read (compare-and-swap).
+    expect(writes['party']?.[0]).toMatchObject({ where: { id: 'p1', taxId: '562001234' } });
     expect(v2.decrypt(String(party['notes']), CipherContexts.party('notes', OFFICE, 'p1'))).toBe(
       'Opposing counsel',
     );
@@ -111,6 +116,12 @@ describe('rotateEncryption (D-270)', () => {
       action: 'ENCRYPTION_KEY_ROTATED',
       newValues: { keyVersion: '2', clients: 1 },
     });
+  });
+
+  it('should leave a row changed since it was read for the next run, and not count it', async () => {
+    const { prisma, tx } = database();
+    tx.client.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(rotateEncryption(prisma, v2)).resolves.toMatchObject({ clients: 0, parties: 1 });
   });
 
   it('should only ask for rows not yet on the current key, and count an office with nothing to do as untouched', async () => {

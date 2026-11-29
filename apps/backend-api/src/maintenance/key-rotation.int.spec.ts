@@ -57,6 +57,7 @@ describe('key rotation (PostgreSQL)', () => {
   afterAll(async () => {
     if (raw && officeId) {
       const where = { officeId };
+      await raw.fileNote.deleteMany({ where });
       await raw.party.deleteMany({ where });
       await raw.client.deleteMany({ where });
       await raw.user.deleteMany({ where });
@@ -93,9 +94,59 @@ describe('key rotation (PostgreSQL)', () => {
         notes: v1.encrypt('سري', CipherContexts.party('notes', officeId, partyId)),
       },
     });
+    // An organisation whose tax id predates encryption: plaintext, the only identifier it has.
+    const companyId = randomUUID();
+    await raw.party.create({
+      data: {
+        id: companyId,
+        officeId,
+        isIndividual: false,
+        companyName: 'شركة',
+        taxId: '562001234',
+        taxIdIndex: v1.blindIndex('562001234', `tax_id:${officeId}`),
+      },
+    });
+    const authorId = randomUUID();
+    await raw.user.create({
+      data: {
+        id: authorId,
+        officeId,
+        fullName: 'Rotation',
+        email: `rotation-${randomUUID()}@example.test`,
+        passwordHash: '!',
+        role: 'OFFICE_MANAGER',
+        mfaSecret: v1.encrypt('JBSWY3DP', CipherContexts.userMfaSecret(authorId)),
+      },
+    });
+    const noteId = randomUUID();
+    await raw.fileNote.create({
+      data: {
+        id: noteId,
+        officeId,
+        clientId,
+        authorId,
+        isConfidential: true,
+        body: v1.encrypt('ملاحظة سرية', CipherContexts.note(officeId, noteId)),
+      },
+    });
+    // A note that is not confidential is plaintext by design and stays untouched.
+    await raw.fileNote.create({ data: { officeId, clientId, authorId, body: 'عادية' } });
 
     const first = await raw.$transaction((tx) => rotateOffice(tx, officeId, v2));
-    expect(first).toEqual({ clients: 1, parties: 1, notes: 0, users: 0 });
+    expect(first).toEqual({ clients: 1, parties: 2, notes: 1, users: 1 });
+
+    const company = await raw.party.findUniqueOrThrow({ where: { id: companyId } });
+    expect(
+      v2.decrypt(company.taxId ?? '', CipherContexts.party('taxId', officeId, companyId)),
+    ).toBe('562001234');
+    expect(company.taxIdIndex).toBe(v2.blindIndex('562001234', `tax_id:${officeId}`));
+    const note = await raw.fileNote.findUniqueOrThrow({ where: { id: noteId } });
+    expect(v2.decrypt(note.body, CipherContexts.note(officeId, noteId))).toBe('ملاحظة سرية');
+    expect(await raw.fileNote.count({ where: { officeId, body: 'عادية' } })).toBe(1);
+    const user = await raw.user.findUniqueOrThrow({ where: { id: authorId } });
+    expect(v2.decrypt(user.mfaSecret ?? '', CipherContexts.userMfaSecret(authorId))).toBe(
+      'JBSWY3DP',
+    );
 
     const client = await raw.client.findUniqueOrThrow({ where: { id: clientId } });
     expect(client.nationalId).toMatch(/^v2:/);
