@@ -20,6 +20,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
+  // eslint-disable-next-line no-console -- a failed boot has no logger yet; the operator reads stderr
   console.error(error);
   process.exit(1);
 });

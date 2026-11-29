@@ -76,38 +76,37 @@ describe('rotateEncryption (D-270)', () => {
       admins: 1,
     });
 
-    const client = writes['client']?.[0]?.data;
-    expect(client?.['nationalId']).toMatch(/^v2:/);
+    const written = (table: string) => {
+      const row = writes[table]?.[0];
+      if (!row) throw new Error(`nothing written to ${table}`);
+      return row.data as Record<string, string | null>;
+    };
+    const client = written('client');
+    expect(client['nationalId']).toMatch(/^v2:/);
     expect(
-      v2.decrypt(
-        client?.['nationalId'] as string,
-        CipherContexts.client('nationalId', OFFICE, 'c1'),
-      ),
+      v2.decrypt(String(client['nationalId']), CipherContexts.client('nationalId', OFFICE, 'c1')),
     ).toBe('401234567');
-    expect(client?.['nationalIdIndex']).toBe(v2.blindIndex('401234567', `national_id:${OFFICE}`));
-    expect(client?.['taxIdIndex']).toBeNull();
+    expect(client['nationalIdIndex']).toBe(v2.blindIndex('401234567', `national_id:${OFFICE}`));
+    expect(client['taxIdIndex']).toBeNull();
 
-    const party = writes['party']?.[0]?.data;
-    expect(party?.['taxId']).toBe('562001234');
-    expect(party?.['taxIdIndex']).toBe(v2.blindIndex('562001234', `tax_id:${OFFICE}`));
-    expect(
-      v2.decrypt(party?.['notes'] as string, CipherContexts.party('notes', OFFICE, 'p1')),
-    ).toBe('Opposing counsel');
+    const party = written('party');
+    expect(party['taxId']).toBe('562001234');
+    expect(party['taxIdIndex']).toBe(v2.blindIndex('562001234', `tax_id:${OFFICE}`));
+    expect(v2.decrypt(String(party['notes']), CipherContexts.party('notes', OFFICE, 'p1'))).toBe(
+      'Opposing counsel',
+    );
 
+    expect(v2.decrypt(String(written('fileNote')['body']), CipherContexts.note(OFFICE, 'n1'))).toBe(
+      'Secret',
+    );
+    expect(written('user')['mfaSecret']).toMatch(/^v2:/);
     expect(
       v2.decrypt(
-        writes['fileNote']?.[0]?.data['body'] as string,
-        CipherContexts.note(OFFICE, 'n1'),
-      ),
-    ).toBe('Secret');
-    expect(writes['user']?.[0]?.data['mfaSecret']).toMatch(/^v2:/);
-    expect(
-      v2.decrypt(
-        writes['platformAdmin']?.[0]?.data['mfaSecret'] as string,
+        String(written('platformAdmin')['mfaSecret']),
         CipherContexts.adminMfaSecret('a1'),
       ),
     ).toBe('KRSXG5CT');
-    expect(writes['audit']?.[0]?.data).toMatchObject({
+    expect(written('audit')).toMatchObject({
       adminId: null,
       action: 'ENCRYPTION_KEY_ROTATED',
       newValues: { keyVersion: '2', clients: 1 },
