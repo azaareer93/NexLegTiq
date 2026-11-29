@@ -131,7 +131,7 @@ describe('EntitlementsService (D-122)', () => {
   it("should keep the cache in Redis under the office's tenant key (D-058, D-269)", async () => {
     const { service, redis } = setup();
     await service.forOffice(OFFICE);
-    expect([...redis.rows.keys()]).toEqual([`o:${OFFICE}:entitlements`]);
+    expect([...redis.rows.keys()]).toEqual([`o:${OFFICE}:entitlements:v1`]);
   });
 
   it('should drop every office on invalidateAll, and only the entitlements keys', async () => {

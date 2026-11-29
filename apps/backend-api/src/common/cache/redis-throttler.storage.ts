@@ -1,32 +1,42 @@
 import { Injectable } from '@nestjs/common';
+import type { OnApplicationShutdown } from '@nestjs/common';
+import { ThrottlerStorageService } from '@nestjs/throttler';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import { PinoLogger } from 'nestjs-pino';
 
 import { SharedRedis } from './shared-redis';
 
-// One round trip, atomic across API containers: count the hit (the window starts at the first one), and block the key
-// for `blockDuration` once the limit is passed. Returns hits, ms left in the window, ms left in the block (≤ 0 = none).
+// One round trip, atomic across API containers, with the library's in-memory semantics: while a key is blocked its hits
+// are not counted; the hit that passes the limit starts the block and resets the count, so the first request after the
+// block opens a fresh window. Returns hits, ms left in the window, ms left in the block (≤ 0 = none).
 const INCREMENT = `
+local blocked = redis.call('PTTL', KEYS[2])
+if blocked > 0 then
+  return {tonumber(redis.call('GET', KEYS[1]) or '0'), redis.call('PTTL', KEYS[1]), blocked}
+end
 local hits = redis.call('INCR', KEYS[1])
 if hits == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 local ttl = redis.call('PTTL', KEYS[1])
-local blocked = redis.call('PTTL', KEYS[2])
-if blocked <= 0 and hits > tonumber(ARGV[2]) then
+if hits > tonumber(ARGV[2]) then
   redis.call('SET', KEYS[2], '1', 'PX', ARGV[3])
-  blocked = tonumber(ARGV[3])
+  redis.call('DEL', KEYS[1])
+  return {hits, ttl, tonumber(ARGV[3])}
 end
-return {hits, ttl, blocked}
+return {hits, ttl, -2}
 `;
 
 type ThrottlerStorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>;
 
 /**
  * Rate-limit counters in Redis (D-269): production load-balances two API containers (D-225), and in-memory counters
- * gave every caller twice the documented limit. A Redis failure lets the request through (logged): login lockout is
- * kept in the database (D-053), and an outage of the cache must not take the API down with it.
+ * gave every caller twice the documented limit. When Redis fails the count falls back to this container's memory (the
+ * library's storage): limits loosen to per container, they never disappear (password change and the deletion step-up
+ * have no other brute-force guard).
  */
 @Injectable()
-export class RedisThrottlerStorage implements ThrottlerStorage {
+export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShutdown {
+  private readonly fallback = new ThrottlerStorageService();
+
   constructor(
     private readonly redis: SharedRedis,
     private readonly logger: PinoLogger,
@@ -60,8 +70,15 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
         timeToBlockExpire: isBlocked ? Math.ceil(blockMs / 1000) : 0,
       };
     } catch (error) {
-      this.logger.warn({ err: error }, 'Rate limit storage unavailable; request allowed');
-      return { totalHits: 0, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
+      this.logger.warn(
+        { err: error },
+        'Rate limit storage unavailable; counting in this container',
+      );
+      return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
     }
+  }
+
+  onApplicationShutdown(): void {
+    this.fallback.onApplicationShutdown();
   }
 }

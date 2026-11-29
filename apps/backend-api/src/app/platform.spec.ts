@@ -6,6 +6,8 @@ import request from 'supertest';
 import { AppModule } from './app.module';
 import { configureApp } from './configure-app';
 import { Public } from '../common/auth/public.decorator';
+import { SharedRedis } from '../common/cache/shared-redis';
+import { offlineRedis } from '../common/cache/testing';
 import { QueueModule } from '../common/queue/queue.module';
 import { QueueStubModule } from '../common/queue/testing';
 import { StorageService } from '../common/storage/storage.service';
@@ -32,6 +34,8 @@ async function createApp(): Promise<NestExpressApplication> {
     // No Redis in unit tests either: the real QueueModule would register a failing `redis` readiness check.
     .overrideModule(QueueModule)
     .useModule(QueueStubModule)
+    .overrideProvider(SharedRedis)
+    .useValue(offlineRedis())
     .overrideProvider(PrismaService)
     .useValue({})
     // No object storage either: the real StorageService would register a failing `storage` readiness check.

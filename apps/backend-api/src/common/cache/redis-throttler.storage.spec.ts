@@ -43,16 +43,15 @@ describe('RedisThrottlerStorage (D-269)', () => {
     });
   });
 
-  it('should let the request through, and log, when Redis fails', async () => {
+  it("should count in this container's memory, and log, when Redis fails: limits loosen, never vanish", async () => {
     const { store, logger } = storage(async () => {
       throw new Error('Connection is closed.');
     });
-    await expect(store.increment('k1', 60_000, 5, 60_000, 'default')).resolves.toEqual({
-      totalHits: 0,
-      timeToExpire: 0,
-      isBlocked: false,
-      timeToBlockExpire: 0,
-    });
+    const hit = () => store.increment('k1', 60_000, 2, 60_000, 'default');
+    await expect(hit()).resolves.toMatchObject({ totalHits: 1, isBlocked: false });
+    await expect(hit()).resolves.toMatchObject({ totalHits: 2, isBlocked: false });
+    await expect(hit()).resolves.toMatchObject({ isBlocked: true });
     expect(logger.warn).toHaveBeenCalled();
+    store.onApplicationShutdown();
   });
 });

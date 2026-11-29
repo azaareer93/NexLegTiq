@@ -47,10 +47,21 @@ describe('state shared by every API container (D-269, real Redis)', () => {
     expect(await hit(a)).toMatchObject({ totalHits: 3, isBlocked: false });
     const fourth = await hit(b);
     expect(fourth).toMatchObject({ totalHits: 4, isBlocked: true });
-    expect(fourth.timeToExpire).toBeGreaterThan(55);
     expect(fourth.timeToBlockExpire).toBeGreaterThan(55);
     // Still blocked from the other container.
     expect(await hit(a)).toMatchObject({ isBlocked: true });
+  });
+
+  it('should not count hits during a block, and open a fresh window after it (like the in-memory storage)', async () => {
+    const storage = new RedisThrottlerStorage(containers[0], logger);
+    const key = `test-${randomUUID()}`;
+    const hit = () => storage.increment(key, 300, 1, 300, 'default');
+    expect(await hit()).toMatchObject({ totalHits: 1, isBlocked: false });
+    expect(await hit()).toMatchObject({ isBlocked: true });
+    // A client retrying through the 429s must not stretch its own block.
+    for (let i = 0; i < 5; i += 1) expect(await hit()).toMatchObject({ isBlocked: true });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(await hit()).toMatchObject({ totalHits: 1, isBlocked: false });
   });
 
   it('should show a plan change made in one container to the other at once', async () => {

@@ -39,7 +39,7 @@ Prisma mapping: P2002 → 409 RES-002, P2025 → 404 RES-001, P2034 → 409 RES-
 HTTP status per code and framework-error mapping: D-075. A `ZodError` thrown by server code (not the request pipe) is 500 SYS-001.
 Request ids: D-076.
 
-## Rate limits (Redis, per ip+user)
+## Rate limits (Redis, per ip+user; shared by every API container, per container while Redis is down — D-269)
 default 100/min · `/auth/login|register|forgot-password|reset-password` and `users/me/password` 5/min · `/auth/verify-email` 10/min · `/auth/resend-verification` 3/min · `/auth/refresh` 30/min ·
 uploads 20/min ·
 `/ai/*` 20/min (plus plan quota) · search 60/min. Headers `X-RateLimit-Limit|Remaining|Reset`, `Retry-After`.

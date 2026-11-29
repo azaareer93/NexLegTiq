@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 import { Controller, Get, Module } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
@@ -35,6 +35,8 @@ class ProbeController {
 @Module({ controllers: [ProbeController] })
 class ProbeModule {}
 
+// Rate-limit counters live in Redis and outlive the run (D-269): a fresh client IP block per run keeps reruns green.
+const RUN = randomInt(1, 255);
 const PASSWORD = 'Correct-Horse-9';
 const ORIGIN = 'http://localhost:4200';
 const csrf = { Origin: ORIGIN, 'X-Requested-With': 'XMLHttpRequest' };
@@ -580,7 +582,10 @@ describe('auth (HTTP + PostgreSQL)', () => {
       const email = `rate-${randomUUID()}@example.test`;
       emails.push(email);
       const attempt = () =>
-        request(limited.getHttpServer()).post('/api/v1/auth/login').send({ email, password: 'x' });
+        request(limited.getHttpServer())
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-For', `10.${RUN}.2.29`)
+          .send({ email, password: 'x' });
       for (let i = 0; i < 5; i += 1) await attempt().expect(401);
       const blocked = await attempt().expect(429);
       expect(blocked.body.error).toMatchObject({ code: 'RATE-001' });
@@ -591,7 +596,7 @@ describe('auth (HTTP + PostgreSQL)', () => {
       const attempt = () =>
         request(limited.getHttpServer())
           .post('/api/v1/auth/refresh')
-          .set('X-Forwarded-For', '192.0.2.30')
+          .set('X-Forwarded-For', `10.${RUN}.2.30`)
           .set(csrf);
       for (let i = 0; i < 30; i += 1) await attempt().expect(401);
       expect((await attempt().expect(429)).body.error).toMatchObject({ code: 'RATE-001' });

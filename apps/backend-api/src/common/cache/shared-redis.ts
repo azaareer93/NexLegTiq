@@ -1,5 +1,8 @@
+import { once } from 'node:events';
+import { setTimeout } from 'node:timers/promises';
+
 import { Injectable } from '@nestjs/common';
-import type { OnModuleDestroy } from '@nestjs/common';
+import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 
@@ -12,7 +15,7 @@ import { closeRedis } from '../realtime/rooms';
  * entitlements cache. Callers treat it as best effort — a failed command never fails the request.
  */
 @Injectable()
-export class SharedRedis implements OnModuleDestroy {
+export class SharedRedis implements OnModuleInit, OnModuleDestroy {
   readonly client: Redis;
 
   constructor(config: AppConfig, logger: PinoLogger) {
@@ -23,10 +26,15 @@ export class SharedRedis implements OnModuleDestroy {
       ...redisConnectionOptions(config.redis.url),
       enableOfflineQueue: false,
       commandTimeout: 500,
-      maxRetriesPerRequest: 1,
       keyPrefix: `${config.redis.bullmqPrefix}:`,
     });
     this.client.on('error', (error) => logger.warn({ err: error }, 'Shared Redis error'));
+  }
+
+  /** Boot waits for the connection (at most 5 s), so the first requests are counted; a Redis outage never blocks boot. */
+  async onModuleInit(): Promise<void> {
+    if (this.client.status === 'ready') return;
+    await Promise.race([once(this.client, 'ready'), setTimeout(5_000)]).catch(() => undefined);
   }
 
   async onModuleDestroy(): Promise<void> {

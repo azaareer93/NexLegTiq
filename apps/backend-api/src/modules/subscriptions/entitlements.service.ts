@@ -18,6 +18,7 @@ import { AppConfig } from '../../config/app-config';
 
 const CACHE_MS = 30_000;
 const CACHE_SECONDS = CACHE_MS / 1000;
+const CACHE_VERSION = 'v1';
 const DATE_FIELDS = ['deletionScheduledFor', 'periodEnd', 'trialEndsAt'] as const;
 const MIB = 1024n * 1024n;
 
@@ -73,7 +74,7 @@ export class EntitlementsService {
     const prefix = `${this.config.redis.bullmqPrefix}:`;
     await this.best('invalidate', async () => {
       const stream = this.redis.client.scanStream({
-        match: `${prefix}o:*:entitlements`,
+        match: `${prefix}o:*:entitlements:*`,
         count: 500,
       });
       for await (const keys of stream as AsyncIterable<string[]>) {
@@ -84,13 +85,19 @@ export class EntitlementsService {
   }
 
   private key(officeId: OfficeId): string {
-    return CacheKeys.tenant(officeId, 'entitlements');
+    // Versioned: during a rolling deploy two builds share Redis; bump it when the cached shape changes.
+    return CacheKeys.tenant(officeId, 'entitlements', CACHE_VERSION);
   }
 
   private async cached(officeId: OfficeId): Promise<Entitlements | null> {
     const raw = await this.best('read', () => this.redis.client.get(this.key(officeId)));
     if (typeof raw !== 'string') return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return null; // an unreadable entry is a miss: the database answers and the write replaces it
+    }
     for (const field of DATE_FIELDS) {
       const value = parsed[field];
       if (typeof value === 'string') parsed[field] = new Date(value);
