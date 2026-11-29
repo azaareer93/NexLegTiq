@@ -51,6 +51,23 @@ describe('logger', () => {
     expect(output()).not.toContain('sk-live');
   });
 
+  it('should redact password changes, MFA material and every realm secret, but keep error codes', () => {
+    const { stream, output } = capture();
+    const logger = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, stream);
+
+    logger.info({
+      body: { currentPassword: 'old-pw', newPassword: 'new-pw', recoveryCode: 'rc-1' },
+      admin: { mfaSecret: 'JBSWY3DP' },
+      env: { ADMIN_JWT_SECRET: 'adm-s', JWT_PORTAL_SECRET: 'prt-s', PERPLEXITY_API_KEY: 'pplx-k' },
+      error: { code: 'AUTH-007' },
+    });
+
+    for (const secret of ['old-pw', 'new-pw', 'rc-1', 'JBSWY3DP', 'adm-s', 'prt-s', 'pplx-k']) {
+      expect(output()).not.toContain(secret);
+    }
+    expect(output()).toContain('AUTH-007');
+  });
+
   describe('serializeRequest', () => {
     it('should log the route template and drop query and params (tokens in links)', () => {
       const raw = { baseUrl: '/api/v1', route: { path: '/auth/invites/:token' } };
