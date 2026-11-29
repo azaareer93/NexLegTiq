@@ -10,6 +10,7 @@ const cipher = {
   encrypt: jest.fn((value: string) => `v1:${value}`),
   decrypt: jest.fn((value: string) => value.replace(/^v1:/, '')),
   blindIndex: jest.fn((value: string | undefined) => (value ? `idx-${value}` : null)),
+  blindIndexes: jest.fn((value: string | undefined) => (value ? [`idx-${value}`] : [])),
 };
 const make = (values: Record<string, unknown>) =>
   new PartyRegistry(

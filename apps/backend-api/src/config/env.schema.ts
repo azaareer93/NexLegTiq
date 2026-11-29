@@ -111,6 +111,30 @@ const EnvObject = z.object({
   ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'must be 32 bytes written as 64 hexadecimal characters'),
+  // Rotation (D-270): the version written as `v<n>:` with ENCRYPTION_KEY, and the earlier keys that may still be read,
+  // as `<version>:<64 hex>` separated by commas, until the rotation command has re-encrypted every row.
+  ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).max(999).default(1),
+  ENCRYPTION_RETIRED_KEYS: z
+    .string()
+    .default('')
+    .transform((value, ctx) => {
+      const keys: { version: number; key: string }[] = [];
+      for (const entry of value
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)) {
+        const match = /^(\d{1,3}):([0-9a-fA-F]{64})$/.exec(entry);
+        if (!match) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'each entry must be <version>:<64 hex characters>',
+          });
+          return z.NEVER;
+        }
+        keys.push({ version: Number(match[1]), key: match[2] as string });
+      }
+      return keys;
+    }),
   // AUTH-010 after 7 unverified days, and reclaiming abandoned unverified signups (D-083). Off until verification emails
   // and resend are delivered: with no way to receive the link, enforcing it would lock out every new office.
   EMAIL_VERIFICATION_ENFORCED: z.stringbool().default(false),
@@ -302,6 +326,22 @@ export const EnvSchema = EnvObject.refine(
       message:
         'must differ from JWT_SECRET and ADMIN_JWT_SECRET (an office or admin token must never pass as a portal one)',
       path: ['JWT_PORTAL_SECRET'],
+    },
+  )
+  // A retired key is an older version and another key: otherwise a value could be read with the wrong one (D-270).
+  .refine(
+    (env) =>
+      env.ENCRYPTION_RETIRED_KEYS.every(
+        ({ version, key }) =>
+          version < env.ENCRYPTION_KEY_VERSION &&
+          key.toLowerCase() !== env.ENCRYPTION_KEY.toLowerCase(),
+      ) &&
+      new Set(env.ENCRYPTION_RETIRED_KEYS.map(({ version }) => version)).size ===
+        env.ENCRYPTION_RETIRED_KEYS.length,
+    {
+      message:
+        'each retired key needs its own version below ENCRYPTION_KEY_VERSION and must differ from ENCRYPTION_KEY',
+      path: ['ENCRYPTION_RETIRED_KEYS'],
     },
   )
   .refine((env) => (env.SMTP_USER === undefined) === (env.SMTP_PASSWORD === undefined), {

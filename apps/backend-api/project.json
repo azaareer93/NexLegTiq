@@ -104,6 +104,13 @@
         "cwd": "apps/backend-api"
       }
     },
+    "rotate-encryption": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx src/rotate-encryption.ts",
+        "cwd": "apps/backend-api"
+      }
+    },
     "seed-perf": {
       "executor": "nx:run-commands",
       "options": {

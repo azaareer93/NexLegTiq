@@ -5,18 +5,14 @@ import { ClsService } from 'nestjs-cls';
 import { auditRow } from '../../common/audit/audit.service';
 import type { ClientInfo } from '../../common/context/client-info';
 import type { RequestContext } from '../../common/context/request-context';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
 import { FieldCipher } from '../../common/crypto/field-cipher';
 import { uuidV7 } from '../../common/ids/uuid-v7';
 import { PrismaService } from '../../database/prisma.service';
 import type { ScopedTransaction } from '../../database/unit-of-work';
 import { Prisma } from '../../generated/prisma/client';
 
-const ENCRYPTED = {
-  nationalId: 'parties.national_id',
-  taxId: 'parties.tax_id',
-  notes: 'parties.notes',
-} as const;
-type EncryptedField = keyof typeof ENCRYPTED;
+type EncryptedField = 'nationalId' | 'taxId' | 'notes';
 
 export const PARTY_SELECT = {
   id: true,
@@ -77,10 +73,13 @@ export class PartyRegistry {
       const matches = [
         Prisma.sql`nlq_normalize_ar(coalesce(p.full_name, p.company_name)) LIKE nlq_normalize_ar(${likePattern(term)})`,
       ];
-      const nationalIdIndex = this.cipher.blindIndex(term, `national_id:${officeId}`);
-      const taxIdIndex = this.cipher.blindIndex(term, `tax_id:${officeId}`);
-      if (nationalIdIndex) matches.push(Prisma.sql`p.national_id_index = ${nationalIdIndex}`);
-      if (taxIdIndex) matches.push(Prisma.sql`p.tax_id_index = ${taxIdIndex}`);
+      // Every key's index: during a key rotation a row may still carry one from a retired key (D-270).
+      const nationalIdIndexes = this.cipher.blindIndexes(term, `national_id:${officeId}`);
+      const taxIdIndexes = this.cipher.blindIndexes(term, `tax_id:${officeId}`);
+      if (nationalIdIndexes.length > 0)
+        matches.push(Prisma.sql`p.national_id_index IN (${Prisma.join(nationalIdIndexes)})`);
+      if (taxIdIndexes.length > 0)
+        matches.push(Prisma.sql`p.tax_id_index IN (${Prisma.join(taxIdIndexes)})`);
       conditions.push(Prisma.sql`(${Prisma.join(matches, ' OR ')})`);
     }
     const page = await this.prisma.db.$queryRaw<{ id: string }[]>`
@@ -191,7 +190,7 @@ export class PartyRegistry {
 
   /** Additional data of a party's encrypted field: column, office and row (D-108). */
   private context(field: EncryptedField, partyId: string): string {
-    return `${ENCRYPTED[field]}:${this.officeId()}:${partyId}`;
+    return CipherContexts.party(field, this.officeId(), partyId);
   }
 
   private seal(field: EncryptedField, partyId: string, value: string | undefined): string | null {

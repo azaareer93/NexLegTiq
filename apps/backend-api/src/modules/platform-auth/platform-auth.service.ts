@@ -24,6 +24,7 @@ import type { IssuedSession } from './platform-sessions';
 import { newRecoveryCode, RECOVERY_CODE_COUNT, recoveryCodeHash } from './recovery-codes';
 import { newTotpSecret, otpauthUri, verifyTotp } from './totp';
 import type { ClientInfo } from '../../common/context/client-info';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
 import { FieldCipher } from '../../common/crypto/field-cipher';
 import { AppException, ResourceNotFoundException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
@@ -39,7 +40,7 @@ export interface AdminSignIn {
   readonly issued: IssuedSession;
 }
 
-const secretContext = (adminId: string) => `platform_admins.mfa_secret:${adminId}`;
+const secretContext = (adminId: string) => CipherContexts.adminMfaSecret(adminId);
 
 /**
  * The platform admin realm (D-145): password + TOTP for every sign-in (recovery codes as the fallback), enrolment within a
