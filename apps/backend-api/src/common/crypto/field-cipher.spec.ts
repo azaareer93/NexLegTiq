@@ -48,3 +48,66 @@ describe('FieldCipher', () => {
     expect(cipher.blindIndex(null, scope)).toBeNull();
   });
 });
+
+describe('FieldCipher key rotation (D-270)', () => {
+  const OLD = 'a'.repeat(63) + 'b';
+  const NEW = 'c'.repeat(63) + 'd';
+  const context = 'clients.national_id:office-a:client-1';
+  const scope = 'national_id:office-a';
+  const v1 = new FieldCipher(new AppConfig(parseEnv(testEnv({ ENCRYPTION_KEY: OLD }))));
+  const v2 = new FieldCipher(
+    new AppConfig(
+      parseEnv(
+        testEnv({
+          ENCRYPTION_KEY: NEW,
+          ENCRYPTION_KEY_VERSION: '2',
+          ENCRYPTION_RETIRED_KEYS: `1:${OLD}`,
+        }),
+      ),
+    ),
+  );
+
+  it('should write with the current version and still read values of a retired key', () => {
+    const old = v1.encrypt('401234567', context);
+    expect(old).toMatch(/^v1:/);
+    expect(v2.currentPrefix).toBe('v2:');
+    expect(v2.encrypt('401234567', context)).toMatch(/^v2:/);
+    expect(v2.decrypt(old, context)).toBe('401234567');
+  });
+
+  it('should refuse a version it has no key for', () => {
+    const newer = v2.encrypt('401234567', context);
+    expect(() => v1.decrypt(newer, context)).toThrow('Unsupported ciphertext format');
+    expect(() => v2.decrypt(`v9:${newer.slice(3)}`, context)).toThrow(
+      'Unsupported ciphertext format',
+    );
+    expect(() => v2.decrypt(`x2:${newer.slice(3)}`, context)).toThrow(
+      'Unsupported ciphertext format',
+    );
+  });
+
+  it("should keep version 1's blind indexes and give a lookup every key's index, current first", () => {
+    const before = v1.blindIndex('401234567', scope);
+    expect(v2.blindIndex('401234567', scope)).not.toBe(before);
+    expect(v2.blindIndexes('401234567', scope)).toEqual([
+      v2.blindIndex('401234567', scope),
+      before,
+    ]);
+    expect(v2.blindIndexes(' ', scope)).toEqual([]);
+  });
+
+  it('should refuse retired keys that are not older, repeat a version, or equal the current key', () => {
+    const env = (retired: string, version = '2') =>
+      testEnv({
+        ENCRYPTION_KEY: NEW,
+        ENCRYPTION_KEY_VERSION: version,
+        ENCRYPTION_RETIRED_KEYS: retired,
+      });
+    expect(() => parseEnv(env(`2:${OLD}`))).toThrow('ENCRYPTION_RETIRED_KEYS');
+    expect(() => parseEnv(env(`1:${OLD},1:${'e'.repeat(64)}`, '3'))).toThrow(
+      'ENCRYPTION_RETIRED_KEYS',
+    );
+    expect(() => parseEnv(env(`1:${NEW}`))).toThrow('ENCRYPTION_RETIRED_KEYS');
+    expect(() => parseEnv(env('1:short'))).toThrow('ENCRYPTION_RETIRED_KEYS');
+  });
+});

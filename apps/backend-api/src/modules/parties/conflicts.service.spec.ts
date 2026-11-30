@@ -133,7 +133,7 @@ describe('syncConflicts (D-135)', () => {
       },
     };
   }
-  const party = { id: 'p1', name: 'Omar', nationalIdIndex: 'n', taxIdIndex: null };
+  const party = { id: 'p1', name: 'Omar', nationalIdIndexes: ['n'], taxIdIndexes: [] };
   const run = (t: ReturnType<typeof tx>) =>
     syncConflicts(t as unknown as ScopedTransaction, 'o1', 'f', party);
   const created = (t: ReturnType<typeof tx>) =>

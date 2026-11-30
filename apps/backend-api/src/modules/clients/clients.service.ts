@@ -11,6 +11,7 @@ import { ClientContext, changedFields } from './client-context';
 import { ClientsRepository, OPEN_FILE_STATUSES, toContact, toListItem } from './clients.repository';
 import type { ClientRow } from './clients.repository';
 import type { ClientInfo } from '../../common/context/client-info';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
 import { FieldCipher } from '../../common/crypto/field-cipher';
 import {
   BusinessRuleException,
@@ -22,8 +23,7 @@ import { UnitOfWork } from '../../database/unit-of-work';
 import type { ScopedTransaction } from '../../database/unit-of-work';
 
 const LAWYER_ROLES = ['OFFICE_MANAGER', 'SENIOR_LAWYER', 'LAWYER'] as const;
-const ENCRYPTED = { nationalId: 'clients.national_id', taxId: 'clients.tax_id' } as const;
-type EncryptedField = keyof typeof ENCRYPTED;
+type EncryptedField = 'nationalId' | 'taxId';
 
 /** Clients API (MVP-53, D-108): CRUD, soft delete blocked by open files, encrypted ids, audit. */
 @Injectable()
@@ -159,7 +159,7 @@ export class ClientsService {
 
   /** Additional data of a client's encrypted field: column, office and row (D-108). */
   private context(field: EncryptedField, clientId: string): string {
-    return `${ENCRYPTED[field]}:${this.ctx.officeId()}:${clientId}`;
+    return CipherContexts.client(field, this.ctx.officeId(), clientId);
   }
 
   private seal(field: EncryptedField, clientId: string, value: string | null | undefined) {

@@ -17,7 +17,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store pnpm fetch --frozen-lockfile
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store pnpm install --frozen-lockfile --offline
-# Bundles main.js + worker.js and writes a pruned package.json/lockfile next to them (project.json `prune`).
+# Bundles main.js, worker.js, seed.js and rotate-encryption.js and writes a pruned package.json/lockfile next to them (project.json `prune`).
 RUN pnpm nx run backend-api:prune --skip-nx-cache
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     cd apps/backend-api/dist && pnpm install --prod --frozen-lockfile --config.package-import-method=copy

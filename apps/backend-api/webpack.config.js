@@ -31,6 +31,8 @@ module.exports = {
       additionalEntryPoints: [
         { entryName: 'worker', entryPath: './src/worker.ts' },
         { entryName: 'seed', entryPath: './prisma/seed-entry.ts' },
+        // rotate-encryption: re-encrypts every field after an ENCRYPTION_KEY change, run by hand (D-270).
+        { entryName: 'rotate-encryption', entryPath: './src/rotate-encryption.ts' },
       ],
       tsConfig: './tsconfig.app.json',
       assets: ['./src/assets'],

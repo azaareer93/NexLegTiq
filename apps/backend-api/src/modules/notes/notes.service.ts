@@ -5,6 +5,7 @@ import { ClsService } from 'nestjs-cls';
 
 import { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
 import { FieldCipher } from '../../common/crypto/field-cipher';
 import {
   PermissionDeniedException,
@@ -72,7 +73,7 @@ export class NotesService {
   }
 
   private context(noteId: string): string {
-    return `file_notes.body:${this.caller().officeId}:${noteId}`;
+    return CipherContexts.note(this.caller().officeId, noteId);
   }
 
   /** The subject's notes and nothing else: a client's notes are those without a file. */

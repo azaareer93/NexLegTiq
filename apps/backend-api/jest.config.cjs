@@ -24,6 +24,7 @@ module.exports = {
     '!src/generated/**',
     '!src/main.ts',
     '!src/worker.ts',
+    '!src/rotate-encryption.ts',
   ],
   // D-071 quality gate (enforced when run with --coverage, as CI does)
   coverageThreshold: { global: { lines: 80, branches: 80, functions: 80, statements: 80 } },
