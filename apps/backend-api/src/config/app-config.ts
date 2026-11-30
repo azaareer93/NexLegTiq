@@ -169,6 +169,17 @@ export class AppConfig {
     return this.#env.ENCRYPTION_KEY;
   }
 
+  /** The field cipher's keys by version (D-270): the current one writes, retired ones are only read. */
+  get encryptionKeys(): {
+    readonly current: { readonly version: number; readonly key: string };
+    readonly retired: readonly { readonly version: number; readonly key: string }[];
+  } {
+    return {
+      current: { version: this.#env.ENCRYPTION_KEY_VERSION, key: this.#env.ENCRYPTION_KEY },
+      retired: this.#env.ENCRYPTION_RETIRED_KEYS,
+    };
+  }
+
   get ocr(): {
     readonly concurrency?: number;
     readonly timeoutMs?: number;

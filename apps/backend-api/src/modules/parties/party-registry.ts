@@ -2,21 +2,18 @@ import { Injectable } from '@nestjs/common';
 import type { FileParty, NewPartyRequest, Party, PartyQuery } from '@nexlegtiq/shared-contracts';
 import { ClsService } from 'nestjs-cls';
 
+import type { ConflictParty } from './conflict-detection';
 import { auditRow } from '../../common/audit/audit.service';
 import type { ClientInfo } from '../../common/context/client-info';
 import type { RequestContext } from '../../common/context/request-context';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
 import { FieldCipher } from '../../common/crypto/field-cipher';
 import { uuidV7 } from '../../common/ids/uuid-v7';
 import { PrismaService } from '../../database/prisma.service';
 import type { ScopedTransaction } from '../../database/unit-of-work';
 import { Prisma } from '../../generated/prisma/client';
 
-const ENCRYPTED = {
-  nationalId: 'parties.national_id',
-  taxId: 'parties.tax_id',
-  notes: 'parties.notes',
-} as const;
-type EncryptedField = keyof typeof ENCRYPTED;
+type EncryptedField = 'nationalId' | 'taxId' | 'notes';
 
 export const PARTY_SELECT = {
   id: true,
@@ -48,14 +45,6 @@ const likePattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 export const nameOf = (party: { fullName: string | null; companyName: string | null }) =>
   party.fullName ?? party.companyName ?? '';
 
-/** What the conflict check needs to know about a party. */
-export const conflictParty = (party: PartyRow) => ({
-  id: party.id,
-  name: nameOf(party),
-  nationalIdIndex: party.nationalIdIndex,
-  taxIdIndex: party.taxIdIndex,
-});
-
 /**
  * The office's party registry (D-030, D-135): search, creation with encrypted identifiers and notes (D-056) plus their
  * blind indexes, and the decrypted view of a file party. Also the audit rows of the parties services.
@@ -77,10 +66,13 @@ export class PartyRegistry {
       const matches = [
         Prisma.sql`nlq_normalize_ar(coalesce(p.full_name, p.company_name)) LIKE nlq_normalize_ar(${likePattern(term)})`,
       ];
-      const nationalIdIndex = this.cipher.blindIndex(term, `national_id:${officeId}`);
-      const taxIdIndex = this.cipher.blindIndex(term, `tax_id:${officeId}`);
-      if (nationalIdIndex) matches.push(Prisma.sql`p.national_id_index = ${nationalIdIndex}`);
-      if (taxIdIndex) matches.push(Prisma.sql`p.tax_id_index = ${taxIdIndex}`);
+      // Every key's index: during a key rotation a row may still carry one from a retired key (D-270).
+      const nationalIdIndexes = this.cipher.blindIndexes(term, `national_id:${officeId}`);
+      const taxIdIndexes = this.cipher.blindIndexes(term, `tax_id:${officeId}`);
+      if (nationalIdIndexes.length > 0)
+        matches.push(Prisma.sql`p.national_id_index IN (${Prisma.join(nationalIdIndexes)})`);
+      if (taxIdIndexes.length > 0)
+        matches.push(Prisma.sql`p.tax_id_index IN (${Prisma.join(taxIdIndexes)})`);
       conditions.push(Prisma.sql`(${Prisma.join(matches, ' OR ')})`);
     }
     const page = await this.prisma.db.$queryRaw<{ id: string }[]>`
@@ -189,9 +181,32 @@ export class PartyRegistry {
     return officeId;
   }
 
+  /**
+   * What the conflict check needs to know about a party. The identifiers' indexes under every key, from the plaintext
+   * (D-270): between a key change and the end of the rotation, the clients it is compared with may carry either.
+   */
+  conflictParty(party: PartyRow): ConflictParty {
+    const officeId = this.officeId();
+    const indexes = (field: 'nationalId' | 'taxId', scope: string, stored: string | null) => [
+      ...new Set([
+        ...this.cipher.blindIndexes(
+          this.open(field, party.id, party[field]),
+          `${scope}:${officeId}`,
+        ),
+        ...(stored ? [stored] : []),
+      ]),
+    ];
+    return {
+      id: party.id,
+      name: nameOf(party),
+      nationalIdIndexes: indexes('nationalId', 'national_id', party.nationalIdIndex),
+      taxIdIndexes: indexes('taxId', 'tax_id', party.taxIdIndex),
+    };
+  }
+
   /** Additional data of a party's encrypted field: column, office and row (D-108). */
   private context(field: EncryptedField, partyId: string): string {
-    return `${ENCRYPTED[field]}:${this.officeId()}:${partyId}`;
+    return CipherContexts.party(field, this.officeId(), partyId);
   }
 
   private seal(field: EncryptedField, partyId: string, value: string | undefined): string | null {

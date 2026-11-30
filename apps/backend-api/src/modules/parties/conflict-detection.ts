@@ -22,8 +22,9 @@ const isAdverse = (types: Iterable<PartyType>) => [...types].some((t) => ADVERSE
 export interface ConflictParty {
   readonly id: string;
   readonly name: string;
-  readonly nationalIdIndex: string | null;
-  readonly taxIdIndex: string | null;
+  /** The identifier indexes under every key (D-270): during a key rotation the client rows may carry either. */
+  readonly nationalIdIndexes: readonly string[];
+  readonly taxIdIndexes: readonly string[];
 }
 
 /** A conflict row that no longer holds and was taken away (the caller audits it). */
@@ -138,8 +139,10 @@ async function clientFilesOf(
   party: ConflictParty,
 ): Promise<Set<string>> {
   const ids = [
-    party.nationalIdIndex && Prisma.sql`c.national_id_index = ${party.nationalIdIndex}`,
-    party.taxIdIndex && Prisma.sql`c.tax_id_index = ${party.taxIdIndex}`,
+    party.nationalIdIndexes.length > 0 &&
+      Prisma.sql`c.national_id_index IN (${Prisma.join(party.nationalIdIndexes)})`,
+    party.taxIdIndexes.length > 0 &&
+      Prisma.sql`c.tax_id_index IN (${Prisma.join(party.taxIdIndexes)})`,
   ].filter((condition): condition is Prisma.Sql => Boolean(condition));
   const rows = await tx.$queryRaw<{ file_id: string }[]>`
     SELECT DISTINCT fc.file_id

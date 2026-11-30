@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AI_ENV, AI_PROVIDER_ENV } from './ai-env';
+import { ENCRYPTION_ENV, retiredKeysValid } from './encryption-env';
 import { parseIpEntry } from './ip-entry';
 import { MONITORING_ENV } from './monitoring-env';
 import { RECEIPT_ENV } from './receipt-env';
@@ -107,10 +108,7 @@ const EnvObject = z.object({
       ctx.addIssue({ code: 'custom', message: `not an IP address or CIDR: ${bad}` });
       return z.NEVER;
     }),
-  // AES-256-GCM key of the field cipher (D-056, ops-security.md): 32 random bytes as 64 hex characters.
-  ENCRYPTION_KEY: z
-    .string()
-    .regex(/^[0-9a-fA-F]{64}$/, 'must be 32 bytes written as 64 hexadecimal characters'),
+  ...ENCRYPTION_ENV,
   // AUTH-010 after 7 unverified days, and reclaiming abandoned unverified signups (D-083). Off until verification emails
   // and resend are delivered: with no way to receive the link, enforcing it would lock out every new office.
   EMAIL_VERIFICATION_ENFORCED: z.stringbool().default(false),
@@ -304,6 +302,11 @@ export const EnvSchema = EnvObject.refine(
       path: ['JWT_PORTAL_SECRET'],
     },
   )
+  .refine(retiredKeysValid, {
+    message:
+      'each retired key needs its own version below ENCRYPTION_KEY_VERSION and must differ from ENCRYPTION_KEY',
+    path: ['ENCRYPTION_RETIRED_KEYS'],
+  })
   .refine((env) => (env.SMTP_USER === undefined) === (env.SMTP_PASSWORD === undefined), {
     message: 'SMTP_USER and SMTP_PASSWORD must be set together',
     path: ['SMTP_PASSWORD'],

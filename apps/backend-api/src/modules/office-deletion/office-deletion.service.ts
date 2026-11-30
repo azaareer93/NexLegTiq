@@ -12,6 +12,7 @@ import type { DeletionEvent } from './office-deletion.mailer';
 import { auditRow } from '../../common/audit/audit.service';
 import type { ClientInfo } from '../../common/context/client-info';
 import type { RequestContext } from '../../common/context/request-context';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
 import { FieldCipher } from '../../common/crypto/field-cipher';
 import {
   ResourceConflictException,
@@ -204,7 +205,7 @@ export class OfficeDeletionService {
     // shortcut: office MFA has no enrolment yet; the secret context follows the platform's (D-145), and replay protection
     // (a last-used step per user) comes with enrolment.
     const secret = user.mfaSecret
-      ? this.cipher.decrypt(user.mfaSecret, `users.mfa_secret:${user.id}`)
+      ? this.cipher.decrypt(user.mfaSecret, CipherContexts.userMfaSecret(user.id))
       : null;
     if (!secret || verifyTotp(secret, body.mfaCode, new Date(), null) === null) {
       throw new ValidationException([{ field: 'mfaCode', message: 'validation.totpWrong' }]);
