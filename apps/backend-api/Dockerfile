@@ -24,6 +24,15 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
 
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 METRICS_HOST=0.0.0.0
+# Debian security fixes newer than the base image, and no package managers: nothing runs npm or corepack here, and the
+# npm bundled with Node carries its own CVEs (D-267). APT_REFRESH (the ISO week, set by CI) re-runs the upgrade weekly;
+# without it the build cache would keep the first upgraded layer until the base image tag moves.
+ARG APT_REFRESH=local
+RUN echo "apt refresh ${APT_REFRESH}" && apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+    /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 # Owned by root and not writable by the process user; compose also mounts the root filesystem read-only.
 COPY --from=build /repo/apps/backend-api/dist ./

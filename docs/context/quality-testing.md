@@ -40,7 +40,8 @@ configs: `pnpm lint:root` (CI).
 | Integration | Jest + Supertest against real Postgres 17 + Redis (Testcontainers or CI services), MinIO, Mailpit; MSW/nock for OpenAI/Gemini/Vision | every endpoint: happy path, validation (VAL-*), permission (AUTH-100), **cross-tenant (404)**, business rules (BIZ-*) |
 | E2E | Cypress (both `ar` and `en`, 1440×900 + 390×844) | onboarding, create case, add party w/ conflict, schedule hearing + reminder, upload + OCR ready, AI summary (mocked provider), invoice, portal view |
 | Perf | k6 | list cases p95 < 500 ms, search < 200 ms, upload ack < 2 s at 50 VUs |
-| Security | gitleaks, pnpm audit/Snyk, Trivy (images), OWASP ZAP baseline on staging | weekly + before release |
+| Security | gitleaks, pnpm audit, Trivy (images, D-267) | every CI run |
+| Security | OWASP ZAP baseline on staging | weekly + before release |
 | A11y | axe (jest-axe, cypress-axe) | WCAG 2.1 AA |
 | AI evals | script over fixture set | before prompt/model changes |
 

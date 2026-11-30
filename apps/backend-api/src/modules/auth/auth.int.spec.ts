@@ -37,6 +37,7 @@ class ProbeModule {}
 
 const PASSWORD = 'Correct-Horse-9';
 const ORIGIN = 'http://localhost:4200';
+const PORTAL_ORIGIN = 'http://localhost:4202';
 const csrf = { Origin: ORIGIN, 'X-Requested-With': 'XMLHttpRequest' };
 
 async function createApp(options: { throttle: boolean }): Promise<NestExpressApplication> {
@@ -107,7 +108,8 @@ describe('auth (HTTP + PostgreSQL)', () => {
   beforeAll(async () => {
     // Real database from the environment; every other required variable from the test fixture (TRUST_PROXY_HOPS=1, so
     // X-Forwarded-For sets the client IP).
-    Object.assign(process.env, integrationEnv({ CORS_ORIGINS: ORIGIN }));
+    // The portal is a CORS origin too, but never one the office cookie answers (D-268).
+    Object.assign(process.env, integrationEnv({ CORS_ORIGINS: `${ORIGIN},${PORTAL_ORIGIN}` }));
     // (metrics off: two app instances in this file would both bind the metrics port)
     app = await createApp({ throttle: false });
     prisma = app.get(PrismaService);
@@ -293,6 +295,7 @@ describe('auth (HTTP + PostgreSQL)', () => {
         { Origin: ORIGIN },
         { 'X-Requested-With': 'XMLHttpRequest' },
         { ...csrf, Origin: 'https://evil.test' },
+        { ...csrf, Origin: PORTAL_ORIGIN },
       ]) {
         const res = await request(server)
           .post('/api/v1/auth/refresh')

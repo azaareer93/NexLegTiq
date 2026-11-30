@@ -51,6 +51,8 @@ export function integrationEnv(
     SMTP_REQUIRE_TLS: 'false',
     NODE_ENV: 'test',
     METRICS_ENABLED: 'false',
+    // The origin the integration suites send to the office refresh/logout (D-268).
+    OFFICE_APP_URL: 'http://localhost:4200',
     ...overrides,
   });
 }
