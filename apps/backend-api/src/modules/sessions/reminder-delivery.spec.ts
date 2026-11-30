@@ -140,6 +140,33 @@ describe('ReminderDelivery', () => {
     );
   });
 
+  it("should fall back to the Arabic court name and the office zone when the user's are missing or unknown", async () => {
+    const { delivery, mail } = setup(
+      row(
+        {
+          recipient: {
+            id: 'u1',
+            fullName: 'Omar',
+            email: 'omar@office.test',
+            isActive: true,
+            uiLanguage: 'EN',
+            timezone: 'Mars/Olympus',
+          },
+        },
+        { court: { nameAr: 'محكمة صلح رام الله', nameEn: null } },
+      ),
+    );
+    await delivery.deliver('rem1', NOW);
+    // 08:30 UTC is 10:30 in the office's zone (Asia/Hebron).
+    expect(mail.send).toHaveBeenCalledWith(
+      'omar@office.test',
+      'hearing-reminder',
+      'EN',
+      expect.objectContaining({ court: 'محكمة صلح رام الله', time: '10:30 AM' }),
+      expect.anything(),
+    );
+  });
+
   it('should do nothing for a missing or no longer pending reminder (a second run)', async () => {
     for (const [found, result] of [
       [null, { skipped: 'MISSING' }],

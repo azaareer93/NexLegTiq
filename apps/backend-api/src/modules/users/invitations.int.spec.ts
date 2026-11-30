@@ -324,7 +324,7 @@ describe('invitations (HTTP + PostgreSQL)', () => {
     }).expect(201);
     const token = await linkFor((created.body as { data: Invitation }).data.id);
     await raw.subscription.updateMany({ where: { officeId }, data: { status: 'CANCELLED' } });
-    app.get(EntitlementsService).invalidate(officeId as OfficeId);
+    await app.get(EntitlementsService).invalidate(officeId as OfficeId);
     expect(((await accept(token).expect(403)).body as ErrorBody).error.code).toBe('AUTH-104');
     await invite(manager, { email: `ro2-${randomUUID()}@example.test`, role: 'LAWYER' }).expect(
       403,

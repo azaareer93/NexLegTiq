@@ -110,7 +110,7 @@ export class PlatformPlansService {
       return { plan: after, changed: true };
     });
     // Every office on this plan sees the new limits at once.
-    if (result.changed) this.entitlements.invalidateAll();
+    if (result.changed) await this.entitlements.invalidateAll();
     return toDto(result.plan);
   }
 

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -20,6 +20,8 @@ import { AppConfig } from '../../config/app-config';
 import { integrationEnv } from '../../config/env.fixture';
 import { PrismaService } from '../../database/prisma.service';
 
+// Rate-limit counters live in Redis and outlive the run (D-269): a fresh client IP block per run keeps reruns green.
+const RUN = randomInt(1, 255);
 const ORIGIN = 'http://localhost:4200';
 const csrf = { Origin: ORIGIN, 'X-Requested-With': 'XMLHttpRequest' };
 const PASSWORD = 'Testtesttest1';
@@ -294,14 +296,14 @@ describe('password reset and change (HTTP + PostgreSQL)', () => {
     it.each([
       [
         'forgot-password',
-        '192.0.2.41',
+        `10.${RUN}.2.41`,
         '/api/v1/auth/forgot-password',
         { email: 'x@example.test' },
         200,
       ],
       [
         'reset-password',
-        '192.0.2.42',
+        `10.${RUN}.2.42`,
         '/api/v1/auth/reset-password',
         { token: 'A'.repeat(43), newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD },
         410,
@@ -315,7 +317,7 @@ describe('password reset and change (HTTP + PostgreSQL)', () => {
 
     it('should allow 5 password changes a minute per client', async () => {
       const user = await seedUser();
-      const ip = '192.0.2.43';
+      const ip = `10.${RUN}.2.43`;
       const session = await request(limited.getHttpServer())
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', ip)

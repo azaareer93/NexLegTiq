@@ -560,14 +560,14 @@ describe('portal data (HTTP + PostgreSQL)', () => {
       where: { officeId: o.officeId },
       data: { status: 'CANCELLED' },
     });
-    app.get(EntitlementsService).invalidateAll();
+    await app.get(EntitlementsService).invalidateAll();
     await post('unshare').expect(200);
     expect(codeOf(await post('share').expect(403))).toBe('AUTH-104');
     await raw.subscription.updateMany({
       where: { officeId: o.officeId },
       data: { status: 'ACTIVE' },
     });
-    app.get(EntitlementsService).invalidateAll();
+    await app.get(EntitlementsService).invalidateAll();
 
     // Voided after sharing: gone from the list and its PDF.
     await post('share').expect(200);

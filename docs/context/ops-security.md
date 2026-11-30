@@ -19,6 +19,8 @@
 - Secrets: never in repo; `.env.example` only; GitHub Environments for CI/CD; boot-time Zod validation. Rotation per
   secret: `docs/runbooks/secrets-rotation.md` (`ENCRYPTION_KEY` in four steps, D-270).
 - Logging: Pino JSON with redaction; request id propagated to jobs; no PII in logs beyond ids.
+- Rate limits: counters in Redis, shared by both API containers; during a Redis outage each container counts in its
+  own memory (limits per container, logged as warnings), and the database login lockout keeps working (D-269, D-053).
 - Containers: non-root, read-only FS, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`, resource limits; Trivy scan of the images on every CI run (D-267).
 - DB roles: `nexlegtiq_migrator` (DDL), `nexlegtiq_app` (DML, no UPDATE/DELETE on audit_log; the retention purge is the
   SECURITY DEFINER `nlq_purge_audit_logs`, D-136), `nexlegtiq_readonly` (script: `docs/runbooks/db-roles.sql`).

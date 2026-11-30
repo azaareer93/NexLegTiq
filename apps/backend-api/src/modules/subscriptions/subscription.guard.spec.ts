@@ -81,6 +81,10 @@ describe('SubscriptionGuard (D-122)', () => {
     });
     await expect(run('own', 'POST', ENDED, OFFICE).result).resolves.toBe(true);
     await expect(run('write', 'POST', ACTIVE, OFFICE).result).resolves.toBe(true);
+    // No method on the request (never from Express): treated as a read, not refused.
+    await expect(run('write', undefined as unknown as string, ENDED, OFFICE).result).resolves.toBe(
+      true,
+    );
   });
 
   it('should refuse writes with AUTH-105 while a deletion is scheduled, the allowed routes aside (D-251)', async () => {

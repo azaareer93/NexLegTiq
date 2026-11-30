@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { AppModule } from './app.module';
 import { configureApp } from './configure-app';
 import { Public } from '../common/auth/public.decorator';
+import { SharedRedis } from '../common/cache/shared-redis';
+import { offlineRedis } from '../common/cache/testing';
 import { BusinessRuleException } from '../common/errors/app.exception';
 import { PaginatedResult } from '../common/http/paginated-result';
 import { ZodValidationPipe } from '../common/http/zod-validation.pipe';
@@ -81,6 +83,8 @@ describe('HTTP contract (envelope + errors)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule, ContractTestModule] })
       .overrideModule(QueueModule)
       .useModule(QueueStubModule)
+      .overrideProvider(SharedRedis)
+      .useValue(offlineRedis())
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,

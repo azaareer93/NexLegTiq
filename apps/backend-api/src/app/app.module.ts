@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { ProductEventInterceptor } from '../common/analytics/product-event.interceptor';
+import { RedisThrottlerStorage } from '../common/cache/redis-throttler.storage';
 import { CoreModule } from '../common/core/core.module';
 import { GlobalExceptionFilter } from '../common/errors/global-exception.filter';
 import { EnvelopeInterceptor } from '../common/http/envelope.interceptor';
@@ -99,10 +100,15 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     PartiesModule,
     FileParticipantsModule,
     UsersModule,
-    // Default 100 requests/min per IP (api-conventions.md); auth routes set stricter limits with @Throttle.
-    // ponytail: counters live in process memory, fine for one API container (D-020); move to Redis storage when a
-    // second API instance runs.
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
+    // Default 100 requests/min per IP (api-conventions.md); auth routes set stricter limits with @Throttle. Counters live
+    // in Redis so both API containers share them (D-269).
+    ThrottlerModule.forRootAsync({
+      inject: [RedisThrottlerStorage],
+      useFactory: (storage: RedisThrottlerStorage) => ({
+        throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
+        storage,
+      }),
+    }),
   ],
   providers: [
     // Guards run in registration order: rate limit (also for unauthenticated callers), authentication

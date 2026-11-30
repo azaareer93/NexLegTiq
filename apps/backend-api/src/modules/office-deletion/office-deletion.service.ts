@@ -218,7 +218,7 @@ export class OfficeDeletionService {
     event: DeletionEvent,
     scheduledFor: Date | null,
   ): Promise<void> {
-    this.entitlements.invalidate(officeId as OfficeId);
+    await this.entitlements.invalidate(officeId as OfficeId);
     await this.mailer.notify(officeId, event, scheduledFor);
   }
 

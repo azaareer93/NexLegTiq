@@ -185,6 +185,20 @@ describe('TasksService', () => {
       });
     });
 
+    it('should not notify an assignee who muted in-app task notifications (D-146)', async () => {
+      const { service, tx, realtime } = setup();
+      tx.user.findMany.mockResolvedValue([
+        { id: OTHER, notificationPrefs: { TASKS: { inApp: false } } },
+      ]);
+      await service.create(
+        CreateTaskSchema.parse({ title: 'Draft', fileId: FILE, assignedToId: OTHER }),
+        CLIENT,
+      );
+      expect(tx.task.create).toHaveBeenCalled();
+      expect(tx.notification.create).not.toHaveBeenCalled();
+      expect(realtime.toUser).not.toHaveBeenCalledWith(OTHER, 'notification', expect.anything());
+    });
+
     it('should make a personal task the creator’s by default, first in an empty column, without notifying', async () => {
       const { service, tx, files } = setup();
       tx.task.aggregate.mockResolvedValue({ _max: { sortOrder: null } });
