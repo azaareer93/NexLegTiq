@@ -175,7 +175,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthSession> {
-    assertCookieRequestOrigin(req.headers, this.config.corsOrigins);
+    assertCookieRequestOrigin(req.headers, [this.config.officeOrigin]);
     try {
       return this.respond(await this.auth.refresh(this.cookie(req), this.client(req)), res);
     } catch (error) {
@@ -196,7 +196,7 @@ export class AuthController {
   })
   @ApiNoContentResponse({ description: 'Signed out (also when there was no live session)' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
-    assertCookieRequestOrigin(req.headers, this.config.corsOrigins);
+    assertCookieRequestOrigin(req.headers, [this.config.officeOrigin]);
     await this.auth.logout(this.cookie(req), this.client(req));
     res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
   }

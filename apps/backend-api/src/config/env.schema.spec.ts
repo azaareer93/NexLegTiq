@@ -301,6 +301,15 @@ describe('integrationEnv', () => {
 });
 
 describe('AppConfig', () => {
+  it.each([
+    ['https://app.nexlegtiq.test/office/', 'https://app.nexlegtiq.test'],
+    ['https://App.NexLegTiq.test:443', 'https://app.nexlegtiq.test'],
+    ['http://localhost:4200/', 'http://localhost:4200'],
+  ])('should take the office origin from OFFICE_APP_URL %s (D-268)', (url, origin) => {
+    const env = testEnv({ NODE_ENV: 'test', OFFICE_APP_URL: url });
+    expect(new AppConfig(parseEnv(env)).officeOrigin).toBe(origin);
+  });
+
   it('should expose grouped, typed settings', () => {
     const config = new AppConfig(
       parseEnv(
