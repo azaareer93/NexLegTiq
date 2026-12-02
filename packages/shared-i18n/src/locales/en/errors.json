@@ -49,6 +49,8 @@
   "BIZ-027": "This client has reached the limit of files waiting for review. Ask the office to review them first.",
   "BIZ-028": "This file has already been reviewed.",
   "BIZ-029": "This court report has already been resolved.",
+  "BIZ-030": "Court process steps are completed and undone in order: complete the current step, or undo the last completed one.",
+  "BIZ-031": "This court process is already under way. Undo its completed steps before choosing another one.",
   "DB-001": "Something went wrong while saving. Try again.",
   "EXT-001": "The email could not be sent. Try again later.",
   "EXT-002": "Text recognition is unavailable right now. Try again later.",

@@ -12,6 +12,7 @@ export * from './client-portal.contract.js';
 export * from './client-upload.contract.js';
 export * from './client.contract.js';
 export * from './court.contract.js';
+export * from './court-process.contract.js';
 export * from './dashboard.contract.js';
 export * from './document.contract.js';
 export * from './fields.js';

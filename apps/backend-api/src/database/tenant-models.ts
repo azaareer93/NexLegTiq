@@ -64,6 +64,8 @@ export const TENANT_MODELS = [
   'CourtReport',
   // A purged office's issued invoices (D-251): written and deleted only by the purge job, by office id.
   'RetainedInvoice',
+  // A file's court process (D-273): after the files it points at.
+  'FileProcessTracker',
 ] as const satisfies readonly Prisma.ModelName[];
 
 export type TenantModel = (typeof TENANT_MODELS)[number];
@@ -72,7 +74,11 @@ export type TenantModel = (typeof TENANT_MODELS)[number];
  * Reference models (D-037, D-115): `officeId` null = a platform row (seeded) every office reads, set = an office's own
  * row. The tenant extension lets an office read both and write only its own.
  */
-export const REFERENCE_MODELS = ['Court', 'Judge'] as const satisfies readonly Prisma.ModelName[];
+export const REFERENCE_MODELS = [
+  'Court',
+  'Judge',
+  'LocalCourtProcess',
+] as const satisfies readonly Prisma.ModelName[];
 
 /**
  * To-one relations into reference models that a database trigger keeps visible to the row's office (migration
