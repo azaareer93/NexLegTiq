@@ -12,6 +12,17 @@ const ID = (n: number) => `01920000-0000-7000-8000-${String(n).padStart(12, '0')
 const FILE = { id: ID(1), fileNumber: 'F-1', title: 'Rent' };
 const NOW = new Date('2026-11-09T08:00:00.000Z'); // 10:00 in Hebron
 
+const step = (n: number, completedOn: string | null) => ({
+  id: ID(n),
+  nameAr: `مرحلة ${n}`,
+  nameEn: `Step ${n}`,
+  description: null,
+  typicalDurationDays: 10,
+  completedOn,
+  completedById: completedOn ? ID(7) : null,
+  note: null,
+});
+
 function setup(context: Partial<RequestContext>) {
   const hearing = (n: number, startsAt: string) => ({
     id: ID(n),
@@ -52,6 +63,17 @@ function setup(context: Partial<RequestContext>) {
     },
     client: { count: jest.fn().mockResolvedValue(6), findFirst: jest.fn().mockResolvedValue(null) },
     officeInvitation: { findFirst: jest.fn().mockResolvedValue({ id: ID(31) }) },
+    fileProcessTracker: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          steps: [step(40, '2026-10-01'), step(41, null)],
+          nextDueOn: new Date('2026-11-01'),
+          file: FILE,
+        },
+        // Finished meanwhile: no current step, left out.
+        { steps: [step(42, '2026-10-01')], nextDueOn: null, file: FILE },
+      ]),
+    },
     aiSummary: { findFirst: jest.fn().mockResolvedValue({ id: ID(32) }) },
     invoice: {
       groupBy: jest
@@ -102,6 +124,18 @@ describe('DashboardService (D-151)', () => {
       lt: new Date('2026-11-09T22:00:00.000Z'),
     });
     expect(data.deadlines.map((d) => d.kind)).toEqual(['TASK', 'HEARING']);
+    expect(data.overdueProcessSteps).toEqual([
+      {
+        file: FILE,
+        stepId: ID(41),
+        nameAr: 'مرحلة 41',
+        nameEn: 'Step 41',
+        expectedOn: '2026-11-01',
+      },
+    ]);
+    expect(db.fileProcessTracker.findMany.mock.calls[0]?.[0].where.nextDueOn).toEqual({
+      lt: new Date('2026-11-09T00:00:00.000Z'),
+    });
     expect(db.client.count).not.toHaveBeenCalled();
     expect(data.finance).toBeNull();
     expect(db.invoice.groupBy).not.toHaveBeenCalled();
