@@ -1,6 +1,6 @@
 import type { PinoLogger } from 'nestjs-pino';
 
-import { AiProviders } from './ai-providers';
+import { AiFinalException, AiProviders } from './ai-providers';
 import { CircuitBreaker } from './circuit-breaker';
 import type { AiRequest } from './providers/ai-provider';
 import { AppConfig } from '../../config/app-config';
@@ -286,6 +286,68 @@ describe('AiProviders (refusals and blocks)', () => {
     };
     expect(body.generationConfig.responseJsonSchema).toEqual({ type: 'object' });
     expect(body.contents[0]?.parts.map((part) => part.text)).toEqual(['user', 'again']);
+  });
+});
+
+describe('AiProviders embeddings (D-271)', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const signal = new AbortController().signal;
+  const embedding = (index: number) => ({ index, embedding: Array<number>(1536).fill(index) });
+  const embedder = () =>
+    providers({ AI_EMBEDDING_PROVIDER: 'openai', AI_EMBEDDING_MODEL: 'text-embedding-3-small' });
+
+  it('should ask OpenAI for 1536 dimensions and return the vectors in input order', async () => {
+    const calls = scriptFetch({
+      openai: [
+        {
+          status: 200,
+          body: { data: [embedding(1), embedding(0)], usage: { prompt_tokens: 7 } },
+        },
+      ],
+    });
+    const answer = await embedder().embed(['a', 'b'], signal);
+    expect(answer).toMatchObject({
+      provider: 'openai',
+      model: 'text-embedding-3-small',
+      inputTokens: 7,
+    });
+    expect(answer.vectors.map((vector) => vector[0])).toEqual([0, 1]);
+    expect(calls[0]?.url).toBe('https://api.openai.com/v1/embeddings');
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
+      model: 'text-embedding-3-small',
+      input: ['a', 'b'],
+      dimensions: 1536,
+    });
+  });
+
+  it('should never fall back: unavailable is AI-001/AI-002 (retried), refused is final, a wrong shape unavailable', async () => {
+    scriptFetch({
+      openai: [500, 429, 400, { status: 200, body: { data: [], usage: { prompt_tokens: 1 } } }],
+    });
+    const chain = embedder();
+    await expect(chain.embed(['a'], signal)).rejects.toMatchObject({ code: 'AI-001' });
+    await expect(chain.embed(['a'], signal)).rejects.toMatchObject({ code: 'AI-002' });
+    await expect(chain.embed(['a'], signal)).rejects.toBeInstanceOf(AiFinalException);
+    await expect(chain.embed(['a'], signal)).rejects.toMatchObject({ code: 'AI-001' });
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('should be off without AI_EMBEDDING_PROVIDER, and count a remote embedder as sending text out', async () => {
+    const off = providers({
+      NODE_ENV: 'test',
+      AI_PRIMARY_PROVIDER: 'fake',
+      AI_FALLBACK_PROVIDER: 'none',
+    });
+    expect(off.embeddingModel).toBeNull();
+    expect(off.sendsOut).toBe(false);
+    await expect(off.embed(['a'], signal)).rejects.toMatchObject({ code: 'AI-001' });
+    const remote = providers({
+      NODE_ENV: 'test',
+      AI_PRIMARY_PROVIDER: 'fake',
+      AI_FALLBACK_PROVIDER: 'none',
+      AI_EMBEDDING_PROVIDER: 'openai',
+    });
+    expect(remote.sendsOut).toBe(true);
   });
 });
 

@@ -32,3 +32,10 @@ overrides:
   'shell-quote@>=1.8.4 <1.11.0': ^1.11.0 # GHSA-pqg4-j6r4-53mv
   'launch-editor@<2.14.2': ^2.14.2 # GHSA-587h-7wmj-h5pm
   'body-parser@<1.20.9': ^1.20.9 # GHSA-27r3-jxmh-p828 (Express 4 inside webpack-dev-server)
+  # Trivy image scan (2026-12): transitive patch/minor releases of the same API. cross-spawn via eslint/execa/webpack-cli,
+  # engine.io + ws via socket.io, http-proxy-middleware + websocket-driver via webpack-dev-server (Sentry build plugin).
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0 # CVE-2026-137199
+  'engine.io@>=6.0.0 <6.6.12': ^6.6.12 # CVE-2026-137200
+  'http-proxy-middleware@>=2.0.0 <2.0.12': ^2.0.12 # CVE-2026-140102
+  'websocket-driver@<0.8.1': ^0.8.1 # CVE-2026-140001..140005
+  'ws@>=8.0.0 <8.23.0': ^8.23.0 # CVE-2026-140009

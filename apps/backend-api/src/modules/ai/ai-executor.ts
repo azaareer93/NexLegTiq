@@ -61,6 +61,15 @@ export interface AiResult<T> {
   readonly sources: readonly AiSource[];
 }
 
+/** The usage feature of embedding calls (D-271). */
+export const EMBEDDING_FEATURE = 'EMBEDDING';
+
+export interface EmbedOptions {
+  readonly texts: readonly string[];
+  readonly redactionContext: RedactionContext;
+  readonly signal?: AbortSignal;
+}
+
 /** Longest user text sent at once; longer documents are chunked by the feature (map-reduce), else AI-003. */
 export const MAX_INPUT_CHARS = 400_000;
 
@@ -131,16 +140,58 @@ export class AiExecutor {
   }
 
   /**
-   * Redact → provider (with one repair) → re-hydrate → validate. Every answer received is recorded, also when a later
-   * call fails: the calls were paid for.
+   * Vectors of texts (D-271), in order: enablement (AI-001/005, AUTH-102) → PII redaction with the same redactor (fail
+   * closed) → the embedding provider → one usage row (`EMBEDDING`, `partial`: paid and priced, never counted — indexing
+   * is not an operation the office asked for). No cache: each text is embedded once and stored by the caller.
    */
-  private async call<T>(options: ExecuteOptions<T>): Promise<Cached<T>> {
+  async embed(
+    options: EmbedOptions,
+  ): Promise<{ vectors: readonly (readonly number[])[]; model: string }> {
+    await this.access.assertEnabled({ embedding: true });
+    this.assertRedactor();
+    const redacted = this.redactor.redact(options.texts, options.redactionContext);
+    const deadline = AbortSignal.timeout(EXECUTE_DEADLINE_MS);
+    const started = Date.now();
+    const answer = await this.providers.embed(
+      redacted.texts,
+      options.signal ? AbortSignal.any([options.signal, deadline]) : deadline,
+    );
+    await this.usage.record({
+      feature: EMBEDDING_FEATURE,
+      provider: answer.provider,
+      model: answer.model,
+      inputTokens: answer.inputTokens,
+      outputTokens: 0,
+      durationMs: Date.now() - started,
+      cached: false,
+      partial: true,
+      costUsd: this.usage.cost(answer.model, answer.inputTokens, 0).toFixed(6),
+      redactionStats: redacted.stats,
+      userId: null,
+    });
+    return { vectors: answer.vectors, model: answer.model };
+  }
+
+  /** The embedding model stored vectors must carry to be current; null when embeddings are off. */
+  get embeddingModel(): string | null {
+    return this.providers.embeddingModel;
+  }
+
+  private assertRedactor(): void {
     if (this.providers.sendsOut && !this.redactor.redactsPii) {
       throw new AiFinalException(
         'AI-001',
         'AI providers are blocked until the PII redactor is installed',
       );
     }
+  }
+
+  /**
+   * Redact → provider (with one repair) → re-hydrate → validate. Every answer received is recorded, also when a later
+   * call fails: the calls were paid for.
+   */
+  private async call<T>(options: ExecuteOptions<T>): Promise<Cached<T>> {
+    this.assertRedactor();
     if (options.prompt.user.length > MAX_INPUT_CHARS) {
       throw new AiFinalException('AI-003', 'Input too large for the AI model');
     }

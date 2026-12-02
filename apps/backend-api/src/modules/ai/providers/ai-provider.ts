@@ -53,6 +53,23 @@ export interface AiProvider {
   complete(request: AiRequest): Promise<AiCompletion>;
 }
 
+/** Every stored vector has this many dimensions (`vector(1536)`, D-271). */
+export const EMBEDDING_DIMENSIONS = 1536;
+
+export interface Embeddings {
+  /** One vector per input text, in input order. */
+  readonly vectors: readonly (readonly number[])[];
+  readonly inputTokens: number;
+}
+
+/** Turns texts into vectors (D-271); one model per deployment, no fallback (vectors of two models are not comparable). */
+export interface EmbeddingProvider {
+  readonly name: ProviderName;
+  /** The configured model name, stored with every vector and the key of `AI_MODEL_PRICES`. */
+  readonly model: string;
+  embed(texts: readonly string[], signal: AbortSignal): Promise<Embeddings>;
+}
+
 /** Why a provider could not answer now; only these are worth the fallback (ai-ocr.md: timeout, 5xx, 429). */
 export type UnavailableReason = 'timeout' | 'rate-limited' | 'server-error' | 'network';
 

@@ -49,6 +49,8 @@ export const TENANT_MODELS = [
   'Document',
   'DocumentVersion',
   'DocumentText',
+  'DocumentChunk',
+  'FileEmbedding',
   'AiJob',
   'AiUsage',
   'AiSummary',
