@@ -32,6 +32,7 @@ import { UnitOfWork } from '../../database/unit-of-work';
 import type { PrismaClient } from '../../generated/prisma/client';
 import type { AiJobs } from '../ai/ai-jobs';
 import { bearerFor } from '../auth/auth.test-helper';
+import type { EmbeddingQueue } from '../embeddings/embedding-queue';
 import { NotificationService } from '../notifications/notification.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import { liveSubscription } from '../subscriptions/subscription.test-helper';
@@ -95,6 +96,7 @@ describe('document text extraction (integration)', () => {
       app.get(EntitlementsService),
       { enqueue: jest.fn() } as unknown as AiJobs,
       app.get(NotificationService, { strict: false }),
+      { document: jest.fn() } as unknown as EmbeddingQueue,
     );
 
   async function seed(name: string): Promise<Person> {

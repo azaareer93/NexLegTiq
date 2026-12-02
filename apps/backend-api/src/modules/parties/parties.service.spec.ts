@@ -11,6 +11,7 @@ import { testEnv } from '../../config/env.fixture';
 import { parseEnv } from '../../config/env.schema';
 import type { PrismaService } from '../../database/prisma.service';
 import type { UnitOfWork } from '../../database/unit-of-work';
+import type { EmbeddingQueue } from '../embeddings/embedding-queue';
 import type { CaseAccessService } from '../legal-files/case-access.service';
 import { testTimeline } from '../timeline/timeline.test-helper';
 
@@ -87,7 +88,8 @@ function setup({
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'p1' }, { id: 'gone' }]),
   };
   const uow = {
-    run: (work: (t: typeof tx) => unknown) => work(tx),
+    run: (work: (t: typeof tx, after: (task: () => unknown) => void) => unknown) =>
+      work(tx, (task) => void task()),
   } as unknown as UnitOfWork;
   const cls = {
     get: (key: string) => ({ userId: 'u1', officeId: OFFICE })[key],
@@ -96,6 +98,7 @@ function setup({
   const conflicts = { openFor: jest.fn().mockResolvedValue([]) };
   const prisma = { db } as unknown as PrismaService;
   const registry = new PartyRegistry(prisma, cls, cipher);
+  const embeddings = { file: jest.fn().mockResolvedValue(undefined) };
   const service = new PartiesService(
     prisma,
     uow,
@@ -103,8 +106,9 @@ function setup({
     access as unknown as CaseAccessService,
     conflicts as unknown as ConflictsService,
     testTimeline(cls),
+    embeddings as unknown as EmbeddingQueue,
   );
-  return { service, registry, tx, db, access };
+  return { service, registry, tx, db, access, embeddings };
 }
 
 describe('PartiesService (D-135)', () => {
@@ -119,7 +123,7 @@ describe('PartiesService (D-135)', () => {
   });
 
   it('should create a new party with encrypted fields and blind indexes, and present a plaintext tax id as is', async () => {
-    const { service, tx } = setup();
+    const { service, tx, embeddings } = setup();
     const result = await service.add(
       FILE,
       {
@@ -134,6 +138,7 @@ describe('PartiesService (D-135)', () => {
     expect(data['nationalIdIndex']).toMatch(/^[0-9a-f]{64}$/);
     expect(result.fileParty.party).toMatchObject({ name: 'Org', taxId: 'plain-123' });
     expect(tx.caseTimelineEvent.create).toHaveBeenCalled();
+    expect(embeddings.file).toHaveBeenCalledWith(FILE);
   });
 
   it('should check the file again inside the write: deleted → 404, archived → BIZ-007', async () => {
@@ -161,11 +166,14 @@ describe('PartiesService (D-135)', () => {
     const same = setup();
     await same.service.update(FILE, 'fp1', { partyType: 'THIRD_PARTY' }, client);
     expect(same.tx.fileParty.update).not.toHaveBeenCalled();
+    expect(same.embeddings.file).not.toHaveBeenCalled();
 
     const retyped = setup();
     await retyped.service.update(FILE, 'fp1', { partyType: 'DEFENDANT' }, client);
     expect(retyped.tx.fileParty.update).toHaveBeenCalled();
     expect(retyped.tx.$queryRaw).toHaveBeenCalled();
+    // Party roles are part of the file's profile vector (D-271).
+    expect(retyped.embeddings.file).toHaveBeenCalledWith(FILE);
 
     await expect(
       setup({ filePartyBefore: null }).service.update(FILE, 'x', { roleLabel: 'a' }, client),
@@ -179,6 +187,7 @@ describe('PartiesService (D-135)', () => {
       conflictRows: [{ id: 'c1', fileIdA: FILE, fileIdB: 'g', resolved: false }],
     });
     await gone.service.remove(FILE, 'fp1', client);
+    expect(gone.embeddings.file).toHaveBeenCalledWith(FILE);
     expect(gone.tx.conflictOfInterest.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ['c1'] } },
     });
