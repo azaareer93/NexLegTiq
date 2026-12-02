@@ -22,7 +22,8 @@ import { AiJobs } from '../ai-jobs';
 import type { AiJobData } from '../ai-jobs';
 import { AiFinalException } from '../ai-providers';
 
-const AiJobDataSchema = z.looseObject({ aiJobId: z.uuid() });
+// A system job (embeddings, D-271) has no AiJob row.
+const AiJobDataSchema = z.looseObject({ aiJobId: z.uuid().optional() });
 const COST_ALERT_TIMEOUT_MS = 60_000;
 
 /**
@@ -46,7 +47,10 @@ export function errorCodeOf(error: unknown): string {
  */
 @Injectable()
 @Processor(QUEUE.AI, workerOptions(QUEUE.AI))
-export class AiProcessor extends TenantProcessor<AiJobData> implements OnApplicationBootstrap {
+export class AiProcessor
+  extends TenantProcessor<Partial<AiJobData>>
+  implements OnApplicationBootstrap
+{
   protected readonly schema = AiJobDataSchema;
 
   constructor(
@@ -84,7 +88,7 @@ export class AiProcessor extends TenantProcessor<AiJobData> implements OnApplica
    * The cost check spans every office, so it runs before the tenant checks of `TenantProcessor.process` — only as the
    * scheduler queues it (no office in its data; the name is reserved in the registry), within a minute.
    */
-  override async process(job: Job<AiJobData & TenantJobData>): Promise<unknown> {
+  override async process(job: Job<Partial<AiJobData> & TenantJobData>): Promise<unknown> {
     if (job.name === AI_COST_ALERT_JOB && !('officeId' in (job.data ?? {}))) {
       return withTimeout(() => this.costAlert.run(), COST_ALERT_TIMEOUT_MS);
     }
@@ -92,31 +96,32 @@ export class AiProcessor extends TenantProcessor<AiJobData> implements OnApplica
   }
 
   protected async handle(
-    job: Job<AiJobData & TenantJobData>,
+    job: Job<Partial<AiJobData> & TenantJobData>,
     signal: AbortSignal,
   ): Promise<unknown> {
+    const system = this.registry.system(job.name);
+    if (system) return this.retryOnlyUnavailable(() => system({ ...job.data }, signal));
     const handler = this.registry.get(job.name);
-    if (!handler) throw new UnrecoverableError('SYS-001');
+    // An AiJob row is what a non-system job moves: without one it is not ours to run.
     const { aiJobId } = job.data;
+    if (!handler || !aiJobId) throw new UnrecoverableError('SYS-001');
     const started = await this.jobs.start(aiJobId);
     if (!started) return { skipped: 'not runnable' };
-    let result: Record<string, unknown>;
+    const result = await this.retryOnlyUnavailable(() =>
+      handler({ ...job.data }, { aiJobId, userId: started.createdById, signal }),
+    );
+    await this.jobs.succeed(aiJobId, result);
+    return result;
+  }
+
+  private async retryOnlyUnavailable<T>(work: () => Promise<T>): Promise<T> {
     try {
-      result = await handler(
-        { ...job.data },
-        {
-          aiJobId,
-          userId: started.createdById,
-          signal,
-        },
-      );
+      return await work();
     } catch (error) {
       const code = errorCodeOf(error);
       const retry = RETRYABLE.has(code) && !(error instanceof AiFinalException);
       throw retry ? error : new UnrecoverableError(code);
     }
-    await this.jobs.succeed(aiJobId, result);
-    return result;
   }
 
   @OnWorkerEvent('failed')
@@ -126,16 +131,14 @@ export class AiProcessor extends TenantProcessor<AiJobData> implements OnApplica
       error instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
     const tenant = parseTenantJob(job.data);
     const fields = AiJobDataSchema.safeParse(job.data);
-    if (!final || !tenant || !fields.success) return;
+    const aiJobId = fields.success ? fields.data.aiJobId : undefined;
+    if (!final || !tenant || !aiJobId) return;
     try {
       await this.tenant.run({ officeId: tenant.officeId }, () =>
-        this.jobs.fail(fields.data.aiJobId, errorCodeOf(error)),
+        this.jobs.fail(aiJobId, errorCodeOf(error)),
       );
     } catch (markError) {
-      this.logger.error(
-        { err: markError, aiJobId: fields.data.aiJobId },
-        'AI job not marked FAILED',
-      );
+      this.logger.error({ err: markError, aiJobId }, 'AI job not marked FAILED');
     }
   }
 }

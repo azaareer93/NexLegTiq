@@ -1,6 +1,14 @@
 import { createHash } from 'node:crypto';
 
-import type { AiCompletion, AiProvider, AiRequest, AiSource } from './ai-provider';
+import { EMBEDDING_DIMENSIONS } from './ai-provider';
+import type {
+  AiCompletion,
+  AiProvider,
+  AiRequest,
+  AiSource,
+  EmbeddingProvider,
+  Embeddings,
+} from './ai-provider';
 
 /** A scripted answer: a value to send as JSON (with the web pages it cites), raw text (invalid JSON), or an error to throw. */
 export type FakeStep =
@@ -60,6 +68,39 @@ export class FakeAiProvider implements AiProvider {
       ...sourcesOf(step),
     });
   }
+}
+
+/**
+ * Deterministic embeddings for tests and local work (D-271): a unit vector seeded by the text's SHA-256, the same for
+ * the same text. `embedded` keeps the latest texts seen (redacted), for assertions.
+ */
+export class FakeEmbeddings implements EmbeddingProvider {
+  readonly name = 'fake';
+  readonly embedded: string[] = [];
+
+  readonly model = 'fake-embedding';
+
+  embed(texts: readonly string[]): Promise<Embeddings> {
+    this.embedded.push(...texts);
+    this.embedded.splice(0, Math.max(0, this.embedded.length - 100));
+    return Promise.resolve({
+      vectors: texts.map(fakeVector),
+      inputTokens: texts.reduce((n, t) => n + tokens(t), 0),
+    });
+  }
+}
+
+/** A unit vector from a xorshift stream seeded by the text's hash. */
+export function fakeVector(text: string): number[] {
+  let seed = createHash('sha256').update(text).digest().readUInt32LE(0) || 1;
+  const values = Array.from({ length: EMBEDDING_DIMENSIONS }, () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 0x80000000 - 1;
+  });
+  const norm = Math.hypot(...values);
+  return values.map((value) => value / norm);
 }
 
 function sourcesOf(step: FakeStep | undefined): Pick<AiCompletion, 'sources'> {
