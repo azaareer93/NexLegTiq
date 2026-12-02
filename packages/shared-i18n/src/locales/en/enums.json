@@ -298,6 +298,8 @@
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
-    "RETAINER_DEPOSITED": "Retainer deposit"
+    "RETAINER_DEPOSITED": "Retainer deposit",
+    "PROCESS_STEP_COMPLETED": "Court step completed",
+    "PROCESS_STEP_UNDONE": "Court step undone"
   }
 }

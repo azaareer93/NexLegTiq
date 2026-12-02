@@ -46,7 +46,9 @@
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
-    "RETAINER_DEPOSITED": "Retainer deposit received"
+    "RETAINER_DEPOSITED": "Retainer deposit received",
+    "PROCESS_STEP_COMPLETED": "Court step completed: {{stepEn}}",
+    "PROCESS_STEP_UNDONE": "Court step marked not done: {{stepEn}}"
   },
   "separator": " · ",
   "unknownPerson": "a colleague",
