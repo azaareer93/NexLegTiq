@@ -6,9 +6,11 @@ import { ClsService } from 'nestjs-cls';
 import { z } from 'zod';
 
 import { chunkText, MAX_CHUNKS } from './chunk-text';
+import type { Span } from './chunk-text';
 import { EMBED_JOB } from './embedding-queue';
 import type { RequestContext } from '../../common/context/request-context';
 import { AppException } from '../../common/errors/app.exception';
+import { uuidV7 } from '../../common/ids/uuid-v7';
 import { PrismaService } from '../../database/prisma.service';
 import { UnitOfWork } from '../../database/unit-of-work';
 import type { ScopedTransaction } from '../../database/unit-of-work';
@@ -96,14 +98,15 @@ export class EmbeddingIndexer implements OnModuleInit {
   }
 
   private async indexDocument(documentId: string, model: string, signal: AbortSignal) {
+    // A document of a deleted file is never indexed (D-271): its file's delete dropped its chunks.
     const document = await this.prisma.db.document.findFirst({
-      where: { id: documentId, deletedAt: null, status: 'READY' },
+      where: { id: documentId, deletedAt: null, status: 'READY', file: { deletedAt: null } },
       select: { fileId: true, currentVersion: true },
     });
     const text = document
       ? await this.prisma.db.documentText.findFirst({
           where: { documentId, versionNumber: document.currentVersion },
-          select: { text: true },
+          select: { text: true, updatedAt: true },
         })
       : null;
     const spans = text ? chunkText(text.text).slice(0, MAX_CHUNKS) : [];
@@ -111,12 +114,13 @@ export class EmbeddingIndexer implements OnModuleInit {
       const { count } = await this.prisma.db.documentChunk.deleteMany({ where: { documentId } });
       return { removed: count };
     }
-    const { currentVersion: versionNumber } = document;
+    const { currentVersion: versionNumber, fileId } = document;
+    // Done = every chunk of this version and model, written after the text was last (re)extracted.
     const done = await this.prisma.db.documentChunk.count({
-      where: { documentId, versionNumber, model },
+      where: { documentId, versionNumber, model, createdAt: { gte: text.updatedAt } },
     });
     if (done === spans.length) return { skipped: 1 };
-    const context = await fileRedactionContext(this.prisma.db, document.fileId);
+    const context = await fileRedactionContext(this.prisma.db, fileId);
     const vectors = await this.embedAll(
       spans.map(({ start, end }) => text.text.slice(start, end)),
       context,
@@ -124,22 +128,10 @@ export class EmbeddingIndexer implements OnModuleInit {
     );
     const stored = await this.uow.run(
       async (tx) => {
-        if (!(await this.lockDocument(tx, documentId, versionNumber))) return false;
+        if (!(await this.lockDocument(tx, { documentId, fileId, versionNumber }))) return false;
         await tx.documentChunk.deleteMany({ where: { documentId } });
-        const rows = await tx.documentChunk.createManyAndReturn({
-          data: spans.map(({ start, end }, chunkIndex) => ({
-            officeId: this.officeId(),
-            documentId,
-            versionNumber,
-            chunkIndex,
-            charStart: start,
-            charEnd: end,
-            model,
-          })),
-          select: { id: true, chunkIndex: true },
-        });
-        for (let i = 0; i < rows.length; i += BATCH) {
-          await this.storeChunkVectors(tx, rows.slice(i, i + BATCH), vectors);
+        for (let i = 0; i < spans.length; i += BATCH) {
+          await this.insertChunks(tx, { documentId, versionNumber, model }, spans, vectors, i);
         }
         return true;
       },
@@ -202,32 +194,53 @@ export class EmbeddingIndexer implements OnModuleInit {
       });
       vectors.push(...answer.vectors);
     }
+    // A provider answering fewer vectors than asked is broken now, not refusing: retried (AI-001).
+    if (vectors.length !== texts.length) throw new AppException('AI-001', 'Missing embeddings');
     return vectors;
   }
 
-  /** The live document still at this version, locked against a concurrent delete or new version. */
-  private async lockDocument(tx: ScopedTransaction, documentId: string, version: number) {
+  /**
+   * The live document still at this version, in a live file — locked against a concurrent delete or new version of the
+   * document, and (FOR SHARE) against the file's delete, so a delete committed meanwhile is never undone.
+   */
+  private async lockDocument(
+    tx: ScopedTransaction,
+    {
+      documentId,
+      fileId,
+      versionNumber,
+    }: { documentId: string; fileId: string; versionNumber: number },
+  ) {
+    const officeId = this.officeId();
+    const [file] = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM legal_files WHERE id = ${fileId}::uuid AND office_id = ${officeId}::uuid
+        AND deleted_at IS NULL FOR SHARE`;
     const [live] = await tx.$queryRaw<unknown[]>`
-      SELECT 1 FROM documents WHERE id = ${documentId}::uuid AND office_id = ${this.officeId()}::uuid
-        AND deleted_at IS NULL AND current_version = ${version} FOR UPDATE`;
-    return live !== undefined;
+      SELECT 1 FROM documents WHERE id = ${documentId}::uuid AND office_id = ${officeId}::uuid
+        AND file_id = ${fileId}::uuid AND deleted_at IS NULL AND current_version = ${versionNumber}
+      FOR UPDATE`;
+    return file !== undefined && live !== undefined;
   }
 
-  private async storeChunkVectors(
+  /** One batch of chunks with their vectors, in one INSERT (ids are UUIDv7 like the schema default). */
+  private async insertChunks(
     tx: ScopedTransaction,
-    rows: readonly { id: string; chunkIndex: number }[],
+    target: { documentId: string; versionNumber: number; model: string },
+    spans: readonly Span[],
     vectors: readonly (readonly number[])[],
+    from: number,
   ): Promise<void> {
-    const values = Prisma.join(
-      rows.map(
-        ({ id, chunkIndex }) =>
-          Prisma.sql`(${id}::uuid, ${vectorLiteral(vectors[chunkIndex] ?? [])}::vector)`,
-      ),
-    );
+    const officeId = this.officeId();
+    const rows = spans.slice(from, from + BATCH).map(({ start, end }, offset) => {
+      const index = from + offset;
+      return Prisma.sql`(${uuidV7()}::uuid, ${officeId}::uuid, ${target.documentId}::uuid,
+        ${target.versionNumber}, ${index}, ${start}, ${end}, ${target.model},
+        ${vectorLiteral(vectors[index] ?? [])}::vector)`;
+    });
     await tx.$executeRaw`
-      UPDATE document_chunks c SET embedding = v.embedding
-      FROM (VALUES ${values}) AS v(id, embedding)
-      WHERE c.id = v.id AND c.office_id = ${this.officeId()}::uuid`;
+      INSERT INTO document_chunks
+        (id, office_id, document_id, version_number, chunk_index, char_start, char_end, model, embedding)
+      VALUES ${Prisma.join(rows)}`;
   }
 
   private officeId(): string {

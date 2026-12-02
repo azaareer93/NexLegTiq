@@ -59,6 +59,7 @@ CREATE INDEX "document_chunks_embedding_idx" ON "document_chunks" USING hnsw ("e
 CREATE INDEX "file_embeddings_embedding_idx" ON "file_embeddings" USING hnsw ("embedding" vector_cosine_ops);
 
 -- Vectors are derived from document content: the read-only support role never reads them (as document_texts, D-119).
+-- Repeated in docs/runbooks/db-roles.sql.
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nexlegtiq_readonly') THEN

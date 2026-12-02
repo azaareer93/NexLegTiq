@@ -71,9 +71,11 @@ async function backfillOffice(
 ): Promise<Omit<BackfillCounts, 'offices'>> {
   const documents = await prisma.db.$queryRaw<{ id: string }[]>`
     SELECT d.id FROM documents d
+    JOIN legal_files f ON f.id = d.file_id AND f.office_id = d.office_id AND f.deleted_at IS NULL
     WHERE d.office_id = ${officeId}::uuid AND d.deleted_at IS NULL AND d.status = 'READY'
       AND EXISTS (SELECT 1 FROM document_texts t
-                  WHERE t.document_id = d.id AND t.version_number = d.current_version)
+                  WHERE t.document_id = d.id AND t.version_number = d.current_version
+                    AND btrim(t.text) <> '')
       AND NOT EXISTS (SELECT 1 FROM document_chunks c
                       WHERE c.document_id = d.id AND c.version_number = d.current_version AND c.model = ${model})
     ORDER BY d.id`;

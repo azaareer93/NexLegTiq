@@ -238,6 +238,38 @@ describe('Embeddings (integration)', () => {
     expect(queue.file).not.toHaveBeenCalledWith(c.fileId);
   });
 
+  it("should never touch another office's document or file from a job of this office", async () => {
+    const before = await raw.documentChunk.count({ where: { documentId: a.documentId } });
+    await expect(embed(b, { documentId: a.documentId })).resolves.toEqual({ removed: 0 });
+    await expect(embed(b, { fileId: a.fileId })).resolves.toEqual({ removed: 0 });
+    expect(await raw.documentChunk.count({ where: { documentId: a.documentId } })).toBe(before);
+  });
+
+  it('should embed a long document in batches, in order, and never index a document of a deleted file', async () => {
+    const long = await seed(
+      'Embeddings office long',
+      Array.from({ length: 40_000 }, (_, i) => `w${i}`).join(' '),
+    );
+    const calls = jest.spyOn(providers.fakeEmbeddings, 'embed');
+    const result = (await embed(long, { documentId: long.documentId })) as { chunks: number };
+    expect(result.chunks).toBeGreaterThan(64);
+    expect(calls).toHaveBeenCalledTimes(Math.ceil(result.chunks / 64));
+    const rows = await raw.$queryRaw<{ chunk_index: number; char_start: number; nulls: number }[]>`
+      SELECT chunk_index, char_start, (embedding IS NULL)::int AS nulls FROM document_chunks
+      WHERE document_id = ${long.documentId}::uuid ORDER BY chunk_index`;
+    expect(rows.map((row) => row.chunk_index)).toEqual([...Array(result.chunks).keys()]);
+    expect(
+      rows.every(
+        (row, i) => row.nulls === 0 && (i === 0 || row.char_start > (rows[i - 1]?.char_start ?? 0)),
+      ),
+    ).toBe(true);
+    calls.mockRestore();
+    // The file is deleted: its documents are not indexed again (D-271).
+    await raw.legalFile.update({ where: { id: long.fileId }, data: { deletedAt: new Date() } });
+    await raw.documentChunk.deleteMany({ where: { documentId: long.documentId } });
+    await expect(embed(long, { documentId: long.documentId })).resolves.toEqual({ removed: 0 });
+  });
+
   it("should remove a deleted document's chunks, and cascade a purged document and file", async () => {
     await raw.document.update({ where: { id: b.documentId }, data: { deletedAt: new Date() } });
     await expect(embed(b, { documentId: b.documentId })).resolves.toEqual({ removed: 1 });

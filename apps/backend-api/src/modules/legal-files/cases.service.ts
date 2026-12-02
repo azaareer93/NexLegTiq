@@ -42,8 +42,8 @@ export function todayIn(timeZone: string, now: Date): string {
   }).format(now);
 }
 
-/** What a file's profile vector is computed from (D-271), besides its parties. */
-const PROFILE_FIELDS = ['title', 'description', 'fileType', 'subTypeId'];
+/** What a file's profile vector is computed from (D-271), besides its type (never edited) and parties. */
+const PROFILE_FIELDS = ['title', 'description', 'subTypeId'] as const;
 
 /** Legal files API (MVP-57, W6/W7/W8, D-096). */
 @Injectable()
