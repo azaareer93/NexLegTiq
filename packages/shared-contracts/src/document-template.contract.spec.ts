@@ -28,6 +28,11 @@ describe('mergeFieldProblems', () => {
     ).toEqual({ unknown: ['client.salary', 'parties[JUDGE].name', 'client'], malformed: false });
   });
 
+  it('should report at most 20 unknown fields', () => {
+    const body = Array.from({ length: 50 }, (_, i) => `{{x.f${i}}}`).join('');
+    expect(mergeFieldProblems(body).unknown).toHaveLength(20);
+  });
+
   it('should flag stray braces as malformed', () => {
     expect(mergeFieldProblems('{{client.fullName').malformed).toBe(true);
     expect(mergeFieldProblems('client.fullName}}').malformed).toBe(true);

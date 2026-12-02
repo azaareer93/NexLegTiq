@@ -45,12 +45,16 @@ const KNOWN_PATHS = new Set(MERGE_FIELD_PATHS);
 
 const TOKEN = /\{\{([^{}]*)\}\}/g;
 
-/** Unknown merge fields in a template body (each once, in order), and whether stray `{{`/`}}` remain. */
+/** At most this many unknown fields are reported, so one long body cannot produce thousands of error details. */
+export const MAX_REPORTED_MERGE_FIELDS = 20;
+
+/** Unknown merge fields in a template body (each once, in order, capped), and whether stray `{{`/`}}` remain. */
 export function mergeFieldProblems(body: string): { unknown: string[]; malformed: boolean } {
   const unknown = new Set<string>();
   for (const [, inner = ''] of body.matchAll(TOKEN)) {
     const path = inner.trim();
     if (!KNOWN_PATHS.has(path)) unknown.add(path);
+    if (unknown.size === MAX_REPORTED_MERGE_FIELDS) break;
   }
   const rest = body.replace(TOKEN, '');
   return { unknown: [...unknown], malformed: rest.includes('{{') || rest.includes('}}') };

@@ -297,6 +297,16 @@ describe('document templates (HTTP + PostgreSQL)', () => {
 
     await http().post('/api/v1/templates').set(as(lawyer)).send(template()).expect(403);
     await http().post('/api/v1/templates').set(as(trainee)).send(template()).expect(403);
+    const own = await addOwn(manager);
+    for (const user of [lawyer, trainee]) {
+      await http()
+        .patch(`/api/v1/templates/${own.id}`)
+        .set(as(user))
+        .send({ nameAr: 'x' })
+        .expect(403);
+      await http().delete(`/api/v1/templates/${own.id}`).set(as(user)).expect(403);
+    }
+    await http().get('/api/v1/templates').expect(401);
     const platform = await addPlatform();
     await http()
       .post(`/api/v1/templates/${platform.id}/duplicate`)

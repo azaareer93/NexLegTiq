@@ -52,8 +52,9 @@ const DROP_CONTENT = new Set([
   'xmp',
 ]);
 
-const TAG = /<!--[\s\S]*?(?:-->|$)|<[!?][^>]*>?|<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g;
-const ATTR = /([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+// Linear on any input: no part of a tag can run past the next `<`, and an attribute name starts at a word boundary.
+const TAG = /<!--[\s\S]*?(?:-->|$)|<[!?][^>]*>?|<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^<>]*)>/g;
+const ATTR = /(?<![a-zA-Z-])([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
 const DIR = /^(rtl|ltr|auto)$/;
 const ALIGN = /^\s*text-align\s*:\s*(left|right|center|justify|start|end)\s*;?\s*$/i;
 const SPAN = /^[1-9][0-9]?$/;
@@ -68,7 +69,7 @@ const escapeText = (text: string) =>
 
 /** The attribute's value as re-emitted, or null when it is not one of the allowed forms. */
 function safeAttribute(tag: string, name: string, value: string): string | null {
-  if (name === 'dir') return DIR.test(value) ? value : null;
+  if (name === 'dir') return DIR.test(value.toLowerCase()) ? value.toLowerCase() : null;
   if (name === 'style') {
     const align = ALIGN.exec(value)?.[1];
     return align ? `text-align:${align.toLowerCase()}` : null;
@@ -88,10 +89,16 @@ function attributes(tag: string, raw: string): string {
   return [...kept].map(([key, value]) => ` ${key}="${value}"`).join('');
 }
 
-/** Where the text after an opened script-like element resumes: after its close tag, or at the end. */
-function afterContent(input: string, from: number, name: string): number {
-  const end = new RegExp(`</${name}\\s*>`, 'i').exec(input.slice(from));
-  return end ? from + end.index + end[0].length : input.length;
+/**
+ * Where the text after a script-like start tag resumes: right after it when self-closed (`<svg/>`), else after its close
+ * tag, else at the end. Searched in place (no slice), so many such elements stay linear.
+ */
+function afterContent(input: string, from: number, name: string, rawAttributes = ''): number {
+  if (rawAttributes.trimEnd().endsWith('/')) return from;
+  const close = new RegExp(`</${name}[^<>]*>`, 'gi');
+  close.lastIndex = from;
+  const end = close.exec(input);
+  return end ? end.index + end[0].length : input.length;
 }
 
 /** Closes the open elements down to and including `name`; nothing when it is not open (a stray close is dropped). */
@@ -101,6 +108,13 @@ function closeTo(open: string[], name: string): string {
   while (depth !== -1 && open.length > depth) out += `</${open.pop()}>`;
   return out;
 }
+
+/** Closes every element still open at the end, innermost first. */
+const closeAll = (open: string[]) =>
+  [...open]
+    .reverse()
+    .map((name) => `</${name}>`)
+    .join('');
 
 /** An allowed start tag, rebuilt; non-void elements are tracked so they get closed. */
 function openTag(open: string[], name: string, rawAttributes = ''): string {
@@ -119,11 +133,11 @@ export function sanitizeTemplateHtml(input: string): string {
     const [, slash, rawName = ''] = match; // no name: a comment, doctype or processing instruction
     const name = rawName.toLowerCase();
     if (!slash && DROP_CONTENT.has(name)) {
-      at = afterContent(input, at, name);
+      at = afterContent(input, at, name, match[3]);
       TAG.lastIndex = at;
     } else if (ALLOWED.has(name)) {
       out += slash ? closeTo(open, name) : openTag(open, name, match[3]);
     }
   }
-  return out + escapeText(input.slice(at)) + closeTo(open, open[0] ?? '');
+  return out + escapeText(input.slice(at)) + closeAll(open);
 }

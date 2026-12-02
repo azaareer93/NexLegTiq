@@ -35,7 +35,7 @@ const input = {
   body: '<p>x</p>',
 };
 
-function setup() {
+function setup(officeId: string | null = 'office-1') {
   const documentTemplate = {
     findMany: jest.fn().mockResolvedValue([row(null)]),
     findFirst: jest.fn(),
@@ -53,7 +53,7 @@ function setup() {
   } as unknown as PrismaService;
   const uow = { run: (work: (tx: unknown) => unknown) => work(db) } as unknown as UnitOfWork;
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
-  const cls = { get: () => 'office-1' } as unknown as ClsService<RequestContext>;
+  const cls = { get: () => officeId ?? undefined } as unknown as ClsService<RequestContext>;
   const platformAudit = { log: jest.fn().mockResolvedValue(undefined) };
   return {
     documentTemplate,
@@ -167,6 +167,11 @@ describe('DocumentTemplatesService', () => {
     const { office, documentTemplate } = setup();
     documentTemplate.findFirst.mockResolvedValue(row(null));
     expect(await office.get('t1')).toMatchObject({ body: '<p>{{today}}</p>', isPlatform: true });
+  });
+
+  it('should fail loudly without an office in the request context', async () => {
+    const { office } = setup(null);
+    await expect(office.create(input)).rejects.toThrow('No office in the request context');
   });
 });
 

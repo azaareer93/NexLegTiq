@@ -37,8 +37,8 @@ describe('sanitizeTemplateHtml', () => {
     expect(clean('a < b && c > d &amp; &#1575; &lt;script&gt;')).toBe(
       'a &lt; b &amp;&amp; c &gt; d &amp; &#1575; &lt;script&gt;',
     );
-    expect(clean('<scr<script>ipt>alert(1)</script>')).toBe('ipt&gt;alert(1)');
-    expect(clean('<scr<b>ipt>x')).toBe('ipt&gt;x');
+    expect(clean('<scr<script>ipt>alert(1)</script>')).toBe('&lt;scr');
+    expect(clean('<scr<b>ipt>x')).toBe('&lt;scr<b>ipt&gt;x</b>');
   });
 
   it('should remove comments and declarations', () => {
@@ -49,5 +49,22 @@ describe('sanitizeTemplateHtml', () => {
   it('should balance tags', () => {
     expect(clean('<p><strong>a</p>b</em></div>')).toBe('<p><strong>a</strong></p>b');
     expect(clean('<ul><li>a')).toBe('<ul><li>a</li></ul>');
+    expect(clean('<div><p><div>x')).toBe('<div><p><div>x</div></p></div>');
+  });
+
+  it('should keep the text after a self-closed or attribute-closed script-like element', () => {
+    expect(clean('<iframe/>rest')).toBe('rest');
+    expect(clean('<svg />a<p>b</p>')).toBe('a<p>b</p>');
+    expect(clean('<script>x</script foo>rest')).toBe('rest');
+    expect(clean('<p DIR="RTL">t</p>')).toBe('<p dir="rtl">t</p>');
+  });
+
+  it('should stay linear on hostile input', () => {
+    const started = Date.now();
+    clean('<a'.repeat(99_500));
+    clean(`<p ${'a'.repeat(199_000)}>`);
+    clean('<script></script>'.repeat(11_000));
+    clean(`<p ${'a '.repeat(99_000)}>`);
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 });
