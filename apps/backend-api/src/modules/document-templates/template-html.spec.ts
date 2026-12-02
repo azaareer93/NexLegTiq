@@ -57,6 +57,10 @@ describe('sanitizeTemplateHtml', () => {
     expect(clean('<svg />a<p>b</p>')).toBe('a<p>b</p>');
     expect(clean('<script>x</script foo>rest')).toBe('rest');
     expect(clean('<p DIR="RTL">t</p>')).toBe('<p dir="rtl">t</p>');
+    expect(clean("<p dir='ltr'>a</p><td colspan=3 rowspan='2'>b</td>")).toBe(
+      '<p dir="ltr">a</p><td colspan="3" rowspan="2">b</td>',
+    );
+    expect(clean('<p dir>a</p><p style=>b</p>')).toBe('<p>a</p><p>b</p>');
   });
 
   it('should stay linear on hostile input', () => {

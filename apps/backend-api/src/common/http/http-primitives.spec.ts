@@ -45,12 +45,16 @@ describe('ZodValidationPipe', () => {
   it("should pass a custom issue's string params to the detail and drop the others", () => {
     const fields = z.string().superRefine((_value, ctx) => {
       ctx.addIssue({ code: 'custom', message: 'm', params: { field: 'client.x', n: 1 } });
+      ctx.addIssue({ code: 'custom', message: 'only numbers', params: { n: 1 } });
+      ctx.addIssue({ code: 'custom', message: 'none' });
     });
     const result = fields.safeParse('a');
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(zodIssuesToDetails(result.error.issues)).toEqual([
         { field: '(root)', message: 'm', params: { field: 'client.x' } },
+        { field: '(root)', message: 'only numbers' },
+        { field: '(root)', message: 'none' },
       ]);
     }
   });
