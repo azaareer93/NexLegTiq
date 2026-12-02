@@ -71,6 +71,11 @@ describe('CourtProcessesService (D-273)', () => {
   it('should read one visible process, else 404', async () => {
     await expect(setup().service.get(ID(1))).resolves.toMatchObject({ steps: [STEP] });
     await expect(setup(null).service.get(ID(1))).rejects.toMatchObject({ code: 'RES-001' });
+    const retired = setup(row(null, { isActive: false })).service;
+    await expect(retired.copy(ID(1))).rejects.toMatchObject({ code: 'RES-001' });
+    await expect(setup(row(ID(5), { isActive: false })).service.get(ID(1))).resolves.toMatchObject({
+      isActive: false,
+    });
   });
 
   it("should copy a process of the office's country with fresh step ids, audited", async () => {

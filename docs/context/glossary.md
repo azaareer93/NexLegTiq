@@ -14,6 +14,8 @@ Use these exact Arabic terms in i18n files and AI prompts. Add new terms here fi
 | Respondent | المستأنف ضده | `RESPONDENT` |
 | Prosecution / Public prosecutor | النيابة العامة / وكيل النيابة | `PROSECUTION`, `PublicProsecutor` |
 | Judge | القاضي | `Judge` |
+| Court process | إجراء قضائي | `LocalCourtProcess` (D-273) |
+| Court process step | مرحلة (قضائية) | step of a `LocalCourtProcess` / `FileProcessTracker` |
 | Court | المحكمة | `Court` |
 | Hearing / Session | الجلسة | `Session` (type `HEARING`) |
 | Adjourned | مؤجلة | `ADJOURNED` |

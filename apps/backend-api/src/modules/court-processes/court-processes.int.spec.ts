@@ -377,4 +377,94 @@ describe('court processes (HTTP + PostgreSQL)', () => {
     expect(after.data.tracker.processId).toBeNull();
     expect(after.data.tracker.steps).toHaveLength(3);
   });
+
+  it("should suggest only active processes of the file's country, court type and file type", async () => {
+    const platform = async (data: Record<string, unknown>) => {
+      const row = await raw.localCourtProcess.create({
+        data: {
+          jurisdiction: 'PALESTINE',
+          courtType: 'FIRST_INSTANCE',
+          nameAr: `أ ${tag}`,
+          nameEn: `Fit ${tag}`,
+          steps: [
+            {
+              id: randomUUID(),
+              nameAr: 'أ',
+              nameEn: 'A',
+              description: null,
+              typicalDurationDays: 1,
+            },
+          ],
+          ...data,
+        },
+      });
+      platformIds.push(row.id);
+      return row.id;
+    };
+    const fits = await platform({ fileType: 'LITIGATION' });
+    const otherCountry = await platform({ jurisdiction: 'JORDAN' });
+    const otherCourt = await platform({ courtType: 'APPEAL' });
+    const otherType = await platform({ fileType: 'RENTAL_AGREEMENT' });
+    const retired = await platform({ isActive: false });
+    const suggested = async (court: string | null) =>
+      (
+        (
+          await http()
+            .get(`/api/v1/cases/${await fileOf(manager, court)}/process`)
+            .set(as(manager))
+            .expect(200)
+        ).body as Body<{ suggestions: Process[] }>
+      ).data.suggestions.map((p) => p.id);
+
+    const withCourt = await suggested(courtId);
+    expect(withCourt).toContain(fits);
+    for (const id of [otherCountry, otherCourt, otherType, retired]) {
+      expect(withCourt).not.toContain(id);
+    }
+    // The other office's copies never show up.
+    const theirs = await raw.localCourtProcess.findMany({ where: { officeId: other.officeId } });
+    expect(theirs.length).toBeGreaterThan(0);
+    for (const { id } of theirs) expect(withCourt).not.toContain(id);
+    // No court on the file: every court type of the country.
+    expect(await suggested(null)).toEqual(expect.arrayContaining([fits, otherCourt]));
+
+    // Platform rows are read-only to offices; a deactivated one is gone for them.
+    await http().delete(`/api/v1/court-processes/${fits}`).set(as(manager)).expect(403);
+    await http().get(`/api/v1/court-processes/${retired}`).set(as(manager)).expect(404);
+    await http().post(`/api/v1/court-processes/${retired}/copy`).set(as(manager)).expect(404);
+    // The admin never reaches an office copy, nor accepts a process without steps.
+    await http()
+      .patch(`/api/v1/admin/court-processes/${theirs[0]?.id}`)
+      .set(admin)
+      .send({ isActive: false })
+      .expect(404);
+    await http()
+      .post('/api/v1/admin/court-processes')
+      .set(admin)
+      .send({ jurisdiction: 'PALESTINE', courtType: 'APPEAL', nameAr: 'أ', nameEn: 'A', steps: [] })
+      .expect(400);
+  });
+
+  it('should start a file under way on a past date, never a future one', async () => {
+    const fileId = await fileOf(manager, courtId);
+    const started = (
+      await http()
+        .put(`/api/v1/cases/${fileId}/process`)
+        .set(as(manager))
+        .send({ processId: platformIds[0], startedOn: '2025-01-15' })
+        .expect(200)
+    ).body as Body<Tracker & { startedOn: string }>;
+    expect(started.data.startedOn).toBe('2025-01-15');
+    const first = started.data.steps[0]?.id;
+    await http()
+      .post(`/api/v1/cases/${fileId}/process/steps/${first}/complete`)
+      .set(as(manager))
+      .send({ completedOn: '2025-01-20' })
+      .expect(200);
+    await http()
+      .put(`/api/v1/cases/${await fileOf(manager, courtId)}/process`)
+      .set(as(manager))
+      .send({ processId: platformIds[0], startedOn: '2999-01-01' })
+      .expect(400);
+  });
 });

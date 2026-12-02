@@ -149,7 +149,9 @@ describe('FileProcessService (D-273)', () => {
   it('should date everything by the clock when no time is given', async () => {
     const steps = () => [stored(11, 0, '2026-03-05'), stored(12, 3)];
     await expect(setup(tracker(steps())).service.get(FILE)).resolves.toHaveProperty('tracker');
-    await expect(setup().service.start(FILE, PROCESS.id)).resolves.toHaveProperty('startedOn');
+    await expect(setup().service.start(FILE, { processId: PROCESS.id })).resolves.toHaveProperty(
+      'startedOn',
+    );
     await expect(
       setup(tracker(steps())).service.complete(FILE, ID(12), {}),
     ).resolves.toHaveProperty('currentStepId', null);
@@ -173,7 +175,7 @@ describe('FileProcessService (D-273)', () => {
 
   it('should start a process as a snapshot dated today, audited', async () => {
     const { service, db, access, audit } = setup();
-    const started = await service.start(FILE, PROCESS.id, NOW);
+    const started = await service.start(FILE, { processId: PROCESS.id }, NOW);
     expect(access.assertFileAccess).toHaveBeenCalledWith(FILE, 'write');
     expect(db.$queryRaw).toHaveBeenCalled();
     const data = db.fileProcessTracker.create.mock.calls[0]?.[0].data;
@@ -190,22 +192,43 @@ describe('FileProcessService (D-273)', () => {
 
   it('should replace a tracker with nothing completed, and refuse one under way (BIZ-031)', async () => {
     const fresh = setup(tracker([stored(11, 0), stored(12, 14)]));
-    await fresh.service.start(FILE, PROCESS.id, NOW);
+    await fresh.service.start(FILE, { processId: PROCESS.id }, NOW);
     expect(fresh.db.fileProcessTracker.update).toHaveBeenCalled();
     expect(fresh.audit.log).toHaveBeenCalledWith(
       fresh.db,
       expect.objectContaining({ action: 'UPDATE' }),
     );
     const busy = setup(tracker([stored(11, 0, '2026-03-02'), stored(12, 14)]));
-    await expect(busy.service.start(FILE, PROCESS.id, NOW)).rejects.toMatchObject({
+    await expect(busy.service.start(FILE, { processId: PROCESS.id }, NOW)).rejects.toMatchObject({
       code: 'BIZ-031',
+    });
+  });
+
+  it('should start on a past date for a file under way, never on a future one', async () => {
+    const { service, db } = setup();
+    const started = await service.start(
+      FILE,
+      { processId: PROCESS.id, startedOn: '2025-06-01' },
+      NOW,
+    );
+    expect(started.startedOn).toBe('2025-06-01');
+    expect(started.steps[0]).toMatchObject({ isOverdue: true, expectedOn: '2025-06-01' });
+    expect(db.fileProcessTracker.create.mock.calls[0]?.[0].data.startedOn).toEqual(
+      new Date('2025-06-01T00:00:00Z'),
+    );
+    await expect(
+      setup().service.start(FILE, { processId: PROCESS.id, startedOn: '2026-03-11' }, NOW),
+    ).rejects.toMatchObject({
+      details: [{ field: 'startedOn', message: 'validation.futureDate' }],
     });
   });
 
   it('should refuse a process the office cannot use (400)', async () => {
     const { service, db } = setup();
     db.localCourtProcess.findFirst.mockResolvedValueOnce(null);
-    await expect(service.start(FILE, ID(99), NOW)).rejects.toMatchObject({ code: 'VAL-001' });
+    await expect(service.start(FILE, { processId: ID(99) }, NOW)).rejects.toMatchObject({
+      code: 'VAL-001',
+    });
   });
 
   it('should complete the current step today, with a timeline event and an audit row', async () => {
@@ -290,6 +313,6 @@ describe('FileProcessService (D-273)', () => {
     context.userId = undefined;
     await expect(service.complete(FILE, ID(11), {}, NOW)).rejects.toThrow('No caller');
     context.officeId = undefined;
-    await expect(service.start(FILE, PROCESS.id, NOW)).rejects.toThrow('No office');
+    await expect(service.start(FILE, { processId: PROCESS.id }, NOW)).rejects.toThrow('No office');
   });
 });

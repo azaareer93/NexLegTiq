@@ -1,14 +1,14 @@
-import { randomUUID } from 'node:crypto';
-
+import { uuidV7 } from '../src/common/ids/uuid-v7';
 import type { PrismaClient } from '../src/generated/prisma/client';
 import type { CourtType, Jurisdiction } from '../src/generated/prisma/enums';
 
 type Step = readonly [nameEn: string, nameAr: string, typicalDurationDays: number];
 
 export interface CourtProcessSeed {
+  /** Fixed: the seed key, so a process the platform admin renamed is never inserted again. */
+  readonly id: string;
   readonly jurisdiction: Jurisdiction;
   readonly courtType: CourtType;
-  /** The seed key with the jurisdiction (among platform rows). */
   readonly nameEn: string;
   readonly nameAr: string;
   readonly steps: readonly Step[];
@@ -21,6 +21,7 @@ export interface CourtProcessSeed {
  */
 export const COURT_PROCESSES: readonly CourtProcessSeed[] = [
   {
+    id: '01938d40-0000-7000-8000-000000000001',
     jurisdiction: 'PALESTINE',
     courtType: 'FIRST_INSTANCE',
     nameEn: 'Civil claim — first instance',
@@ -39,6 +40,7 @@ export const COURT_PROCESSES: readonly CourtProcessSeed[] = [
     ],
   },
   {
+    id: '01938d40-0000-7000-8000-000000000002',
     jurisdiction: 'PALESTINE',
     courtType: 'APPEAL',
     nameEn: 'Civil appeal',
@@ -58,19 +60,17 @@ export const COURT_PROCESSES: readonly CourtProcessSeed[] = [
 /** Inserts the platform processes that are missing; never touches existing ones (the platform admin edits them). */
 export async function seedCourtProcesses(prisma: PrismaClient): Promise<number> {
   let created = 0;
-  for (const { jurisdiction, courtType, nameEn, nameAr, steps } of COURT_PROCESSES) {
-    const exists = await prisma.localCourtProcess.count({
-      where: { officeId: null, jurisdiction, nameEn },
-    });
-    if (exists > 0) continue;
+  for (const { id, jurisdiction, courtType, nameEn, nameAr, steps } of COURT_PROCESSES) {
+    if ((await prisma.localCourtProcess.count({ where: { id } })) > 0) continue;
     await prisma.localCourtProcess.create({
       data: {
+        id,
         jurisdiction,
         courtType,
         nameEn,
         nameAr,
         steps: steps.map(([stepEn, stepAr, typicalDurationDays]) => ({
-          id: randomUUID(),
+          id: uuidV7(),
           nameAr: stepAr,
           nameEn: stepEn,
           description: null,

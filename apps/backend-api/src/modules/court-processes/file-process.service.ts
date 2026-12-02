@@ -3,6 +3,7 @@ import type {
   CompleteProcessStepRequest,
   FileProcess,
   FileProcessTracker,
+  StartFileProcessRequest,
 } from '@nexlegtiq/shared-contracts';
 import { wallClock } from '@nexlegtiq/shared-utils';
 import { ClsService } from 'nestjs-cls';
@@ -34,8 +35,6 @@ import type { FileProcessTracker as TrackerRow } from '../../generated/prisma/cl
 import { lockFile } from '../file-participants/file-lock';
 import { CaseAccessService } from '../legal-files/case-access.service';
 import { TimelineService } from '../timeline/timeline.service';
-
-type Db = Pick<ScopedTransaction, 'office' | 'user'>;
 
 const outOfOrder = () =>
   new BusinessRuleException(
@@ -79,13 +78,23 @@ export class FileProcessService {
       }),
     ]);
     return {
-      tracker: tracker && (await this.present(this.prisma.db, tracker, now)),
+      tracker:
+        tracker &&
+        (await this.present(this.prisma.db, tracker, await this.today(this.prisma.db, now))),
       suggestions: processes.map(toCourtProcess),
     };
   }
 
-  /** Starts the process on the file, or replaces the tracker while none of its steps is completed (else BIZ-031). */
-  async start(fileId: string, processId: string, now = new Date()): Promise<FileProcessTracker> {
+  /**
+   * Starts the process on the file — on `startedOn` (today by default, never later) — or replaces the tracker while none
+   * of its steps is completed (else BIZ-031). Any active process of the file's country may be chosen: the suggestions
+   * advise, they do not restrict (D-273).
+   */
+  async start(
+    fileId: string,
+    { processId, startedOn: from }: StartFileProcessRequest,
+    now = new Date(),
+  ): Promise<FileProcessTracker> {
     await this.access.assertFileAccess(fileId, 'write');
     return this.uow.run(async (tx) => {
       await lockFile(tx, this.officeId(), fileId);
@@ -109,7 +118,9 @@ export class FileProcessService {
         );
       }
       const steps = snapshot(libraryStepsOf(process.steps));
-      const startedOn = await this.today(tx, now);
+      const today = await this.today(tx, now);
+      const startedOn = from ?? today;
+      if (startedOn > today) throw invalidDate('validation.futureDate', 'startedOn');
       const data = {
         processId,
         courtType: process.courtType,
@@ -131,7 +142,7 @@ export class FileProcessService {
         oldValues: before && { processId: before.processId, nameEn: before.nameEn },
         newValues: { fileId, processId, nameEn: process.nameEn, startedOn },
       });
-      return this.present(tx, tracker, now);
+      return this.present(tx, tracker, today);
     });
   }
 
@@ -223,19 +234,24 @@ export class FileProcessService {
         oldValues: { stepId, ...audit.old },
         newValues: { stepId, ...audit.next },
       });
-      return this.present(tx, updated, now);
+      return this.present(tx, updated, today);
     });
   }
 
-  private async present(db: Db, row: TrackerRow, now: Date): Promise<FileProcessTracker> {
+  /** The tracker as the API shows it on `today` (the office's date), naming who completed each step. */
+  private async present(
+    db: Pick<ScopedTransaction, 'user'>,
+    row: TrackerRow,
+    today: string,
+  ): Promise<FileProcessTracker> {
     const steps = trackerStepsOf(row.steps);
     const ids = [...new Set(steps.flatMap((s) => (s.completedById ? [s.completedById] : [])))];
-    const [today, users] = await Promise.all([
-      this.today(db, now),
-      ids.length
-        ? db.user.findMany({ where: { id: { in: ids } }, select: { id: true, fullName: true } })
-        : [],
-    ]);
+    const users = ids.length
+      ? await db.user.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, fullName: true },
+        })
+      : [];
     const names = new Map(users.map((u) => [u.id, u.fullName]));
     const startedOn = fromDbDate(row.startedOn);
     const current = currentIndex(steps);
@@ -274,5 +290,5 @@ export class FileProcessService {
 
 const dbDate = (date: string | null): Date | null => (date === null ? null : toDbDate(date));
 
-const invalidDate = (message: string) =>
-  new ValidationException([{ field: 'completedOn', message }]);
+const invalidDate = (message: string, field = 'completedOn') =>
+  new ValidationException([{ field, message }]);

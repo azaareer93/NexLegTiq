@@ -34,7 +34,7 @@ describe('court process controllers (D-273)', () => {
     await expect(c.start('f1', { processId: 'p1' })).resolves.toBe('started');
     await expect(c.complete('f1', 's1', { note: 'n' })).resolves.toBe('done');
     await expect(c.undo('f1', 's1')).resolves.toBe('undone');
-    expect(service.start).toHaveBeenCalledWith('f1', 'p1');
+    expect(service.start).toHaveBeenCalledWith('f1', { processId: 'p1' });
     expect(service.complete).toHaveBeenCalledWith('f1', 's1', { note: 'n' });
   });
 

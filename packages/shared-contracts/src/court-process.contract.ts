@@ -128,8 +128,14 @@ export const FileProcessSchema = z.object({
 });
 export type FileProcess = z.infer<typeof FileProcessSchema>;
 
-/** `PUT /cases/:id/process`: start (or, while no step is completed, replace) the file's process. */
-export const StartFileProcessSchema = z.object({ processId: z.uuid() });
+/**
+ * `PUT /cases/:id/process`: start (or, while no step is completed, replace) the file's process. `startedOn` (today by
+ * default, never in the future) lets a file already under way record its real history.
+ */
+export const StartFileProcessSchema = z.object({
+  processId: z.uuid(),
+  startedOn: z.iso.date().optional(),
+});
 export type StartFileProcessRequest = z.infer<typeof StartFileProcessSchema>;
 
 /** `POST /cases/:id/process/steps/:stepId/complete`: today by default; never in the future. */

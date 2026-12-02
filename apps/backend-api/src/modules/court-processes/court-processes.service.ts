@@ -161,7 +161,8 @@ export class CourtProcessesService {
 
   private async find(db: Pick<ScopedTransaction, 'localCourtProcess'>, id: string) {
     const row = await db.localCourtProcess.findFirst({ where: { id } });
-    if (!row) throw new ResourceNotFoundException();
+    // A deactivated platform row is gone for offices, as in the list (their own copies stay reachable).
+    if (!row || (row.officeId === null && !row.isActive)) throw new ResourceNotFoundException();
     return row;
   }
 

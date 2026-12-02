@@ -131,7 +131,7 @@ export class FileProcessController {
     @Param('id', uuid) fileId: string,
     @Body(new ZodValidationPipe(StartFileProcessSchema)) body: StartFileProcessRequest,
   ): Promise<FileProcessTracker> {
-    return this.process.start(fileId, body.processId);
+    return this.process.start(fileId, body);
   }
 
   @Post('steps/:stepId/complete')
