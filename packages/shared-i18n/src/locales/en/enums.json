@@ -278,6 +278,17 @@
     "BLOCKED": "Blocked",
     "DONE": "Done"
   },
+  "templateCategory": {
+    "NDA": "Non-disclosure agreement",
+    "EMPLOYMENT": "Employment",
+    "RENTAL": "Rental",
+    "LEGAL_NOTICE": "Legal notice",
+    "POA": "Power of attorney",
+    "COMPANY_FORMATION": "Company formation",
+    "DEMAND_LETTER": "Demand letter",
+    "WILL": "Will",
+    "OTHER": "Other"
+  },
   "timelineEventType": {
     "FILE_OPENED": "File opened",
     "FILE_CLOSED": "File closed",
