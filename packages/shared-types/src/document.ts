@@ -61,3 +61,7 @@ export const CLIENT_UPLOAD_STATUSES = [
   'FAILED',
 ] as const;
 export type ClientUploadStatus = (typeof CLIENT_UPLOAD_STATUSES)[number];
+
+/** A portal conversation (D-280): CLOSED is read-only for both sides. Mirrors the Prisma enum. */
+export const PORTAL_THREAD_STATUSES = ['OPEN', 'CLOSED'] as const;
+export type PortalThreadStatus = (typeof PORTAL_THREAD_STATUSES)[number];

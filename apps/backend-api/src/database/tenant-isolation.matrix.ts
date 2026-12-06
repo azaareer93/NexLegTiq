@@ -27,6 +27,7 @@ import {
   witnessIn,
 } from './tenant-isolation.fixtures';
 import { PLATFORM_RESOURCES } from './tenant-isolation.platform';
+import { PORTAL_MESSAGE_RESOURCES } from './tenant-isolation.portal-messages';
 import type { TenantModel } from './tenant-models';
 import type { PrismaClient } from '../generated/prisma/client';
 
@@ -53,6 +54,7 @@ export interface TenantResource {
 
 export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   ...PORTAL_RESOURCES,
+  ...PORTAL_MESSAGE_RESOURCES,
   ...INVOICE_RESOURCES,
   ...PLATFORM_RESOURCES,
   {

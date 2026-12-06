@@ -133,7 +133,7 @@ describe('key rotation (PostgreSQL)', () => {
     await raw.fileNote.create({ data: { officeId, clientId, authorId, body: 'عادية' } });
 
     const first = await raw.$transaction((tx) => rotateOffice(tx, officeId, v2));
-    expect(first).toEqual({ clients: 1, parties: 2, notes: 1, users: 1 });
+    expect(first).toEqual({ clients: 1, parties: 2, notes: 1, messages: 0, users: 1 });
 
     const company = await raw.party.findUniqueOrThrow({ where: { id: companyId } });
     expect(
@@ -163,6 +163,7 @@ describe('key rotation (PostgreSQL)', () => {
       clients: 0,
       parties: 0,
       notes: 0,
+      messages: 0,
       users: 0,
     });
   });

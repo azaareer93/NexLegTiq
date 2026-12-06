@@ -186,7 +186,8 @@
     "HEARINGS": "Hearing reminders",
     "FILES": "Files given to me or I joined",
     "TEAM": "Invitations to the team accepted",
-    "DOCUMENTS": "Problems with documents I uploaded"
+    "DOCUMENTS": "Problems with documents I uploaded",
+    "MESSAGES": "Messages from clients on the portal"
   },
   "ocrStatus": {
     "NOT_NEEDED": "Not needed",
@@ -298,6 +299,7 @@
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
-    "RETAINER_DEPOSITED": "Retainer deposit"
+    "RETAINER_DEPOSITED": "Retainer deposit",
+    "CLIENT_MESSAGE": "Client message"
   }
 }

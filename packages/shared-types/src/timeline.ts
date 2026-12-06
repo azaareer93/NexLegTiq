@@ -23,6 +23,7 @@ export const TIMELINE_EVENT_TYPES = [
   'INVOICE_PAID',
   'INVOICE_SHARED',
   'RETAINER_DEPOSITED',
+  'CLIENT_MESSAGE',
 ] as const;
 export type TimelineEventType = (typeof TIMELINE_EVENT_TYPES)[number];
 

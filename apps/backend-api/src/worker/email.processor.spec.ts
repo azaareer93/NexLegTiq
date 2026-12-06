@@ -218,6 +218,39 @@ describe('EmailProcessor', () => {
     );
   });
 
+  it.each([
+    [
+      'task-digest',
+      {
+        name: 'Omar',
+        link: `${APP}/tasks`,
+        count: 1,
+        files: [
+          {
+            fileNumber: '2026-LIT-1',
+            fileTitle: 'Lease',
+            tasks: [{ title: 'Call', dueDate: '6 Dec', overdue: false, today: true }],
+          },
+        ],
+      },
+    ],
+    [
+      'portal-message-office',
+      {
+        name: 'Omar',
+        client: 'Layla',
+        fileNumber: '2026-LIT-1',
+        link: `${APP}/cases/1?tab=messages`,
+      },
+    ],
+  ])('should send every template through send-email, here %s (D-280)', async (template, vars) => {
+    const { processor, send, job } = setup();
+    await expect(
+      processor.process(job('send-email', { to: 'c@d.test', template, locale: 'EN', vars })),
+    ).resolves.toEqual({ sent: template });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it('should rethrow a delivery failure as EXT-001 so BullMQ retries it', async () => {
     const { processor, send, job } = setup();
     send.mockRejectedValue(new AppException('EXT-001', 'Email provider failed'));
