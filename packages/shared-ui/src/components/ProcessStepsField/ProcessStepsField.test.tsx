@@ -1,0 +1,70 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Form } from 'antd';
+import type { FormInstance } from 'antd';
+
+import { NexProvider } from '../NexProvider';
+import { ProcessStepsField } from './ProcessStepsField';
+
+interface Step {
+  id?: string;
+  nameAr: string;
+  nameEn: string;
+  typicalDurationDays: number;
+}
+
+function setup(steps: Step[]) {
+  const ref: { form?: FormInstance<{ steps: Step[] }> } = {};
+  function Harness() {
+    const [form] = Form.useForm<{ steps: Step[] }>();
+    ref.form = form;
+    return (
+      <Form form={form} initialValues={{ steps }}>
+        <ProcessStepsField />
+      </Form>
+    );
+  }
+  render(
+    <NexProvider userLocale="en">
+      <Harness />
+    </NexProvider>,
+  );
+  return (): Step[] => ref.form?.getFieldsValue(true).steps ?? [];
+}
+
+const a = { id: 'a', nameAr: 'أ', nameEn: 'A', typicalDurationDays: 1 };
+const b = { id: 'b', nameAr: 'ب', nameEn: 'B', typicalDurationDays: 2 };
+
+describe('ProcessStepsField', () => {
+  it('should move a step down and up, keeping its id', () => {
+    const steps = setup([a, b]);
+    expect(screen.getByRole('button', { name: 'Move up — Step 1' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Move down — Step 1' }));
+    expect(steps().map((s: Step) => s.id)).toEqual(['b', 'a']);
+    fireEvent.click(screen.getByRole('button', { name: 'Move up — Step 2' }));
+    expect(steps().map((s: Step) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('should add and remove steps', () => {
+    const steps = setup([a]);
+    fireEvent.click(screen.getByTestId('process-step-add'));
+    expect(steps()).toHaveLength(2);
+    expect(steps()[1]).toMatchObject({ typicalDurationDays: 7 });
+    fireEvent.click(screen.getByTestId('process-step-remove-0'));
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0].id).toBeUndefined();
+  });
+
+  it('should refuse an empty list', async () => {
+    setup([a]);
+    fireEvent.click(screen.getByTestId('process-step-remove-0'));
+    // The list rule runs on validation, as on submit.
+    await act(async () => {
+      const form = document.querySelector('form');
+      if (form) fireEvent.submit(form);
+    });
+    await waitFor(() => expect(screen.getByText('Add at least one step.')).toBeTruthy());
+  });
+});

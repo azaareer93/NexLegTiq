@@ -28,6 +28,8 @@ export type {
   ErrorStateProps,
   LoadingSkeletonProps,
 } from './components/States/States';
+export { ProcessStepsField } from './components/ProcessStepsField/ProcessStepsField';
+export type { ProcessStepsFieldProps } from './components/ProcessStepsField/ProcessStepsField';
 export { PriorityTag, StatusTag } from './components/StatusTag/StatusTag';
 export type { StatusTagProps, StatusTone } from './components/StatusTag/StatusTag';
 export { Illustration } from './components/States/Illustration';

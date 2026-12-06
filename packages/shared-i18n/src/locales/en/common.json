@@ -12,6 +12,18 @@
     "search": "Search",
     "retry": "Try again"
   },
+  "processSteps": {
+    "title": "Steps",
+    "step": "Step {{number}}",
+    "nameAr": "Step name in Arabic",
+    "nameEn": "Step name in English",
+    "days": "Typical duration (days)",
+    "add": "Add step",
+    "remove": "Remove step",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "atLeastOne": "Add at least one step."
+  },
   "language": {
     "label": "Language",
     "ar": "العربية",
