@@ -362,30 +362,30 @@ enum AiJobStatus {
 
 /// The tenant. Every tenant-owned row references it.
 model Office {
-  id                 String         @id @default(uuid(7)) @db.Uuid
-  name               String
-  registrationNumber String?        @map("registration_number")
-  taxId              String?        @map("tax_id")
-  phone              String?
-  email              String?        @db.Citext
-  address            String?
-  website            String?
-  jurisdiction       Jurisdiction   @default(PALESTINE)
-  accountType        AccountType    @default(SOLO) @map("account_type")
-  defaultLanguage    OfficeLanguage @default(AR) @map("default_language")
+  id                   String         @id @default(uuid(7)) @db.Uuid
+  name                 String
+  registrationNumber   String?        @map("registration_number")
+  taxId                String?        @map("tax_id")
+  phone                String?
+  email                String?        @db.Citext
+  address              String?
+  website              String?
+  jurisdiction         Jurisdiction   @default(PALESTINE)
+  accountType          AccountType    @default(SOLO) @map("account_type")
+  defaultLanguage      OfficeLanguage @default(AR) @map("default_language")
   /// ISO-4217 code (D-004): ILS, JOD, USD are common in Palestine.
-  currency           String         @default("ILS") @db.Char(3)
-  timezone           String         @default("Asia/Hebron")
-  isActive           Boolean        @default(true) @map("is_active")
+  currency             String         @default("ILS") @db.Char(3)
+  timezone             String         @default("Asia/Hebron")
+  isActive             Boolean        @default(true) @map("is_active")
   /// Office deletion (MVP-152, D-251): set by the request, cleared by a cancel; read-only until the purge runs.
-  deletionRequestedAt  DateTime?    @map("deletion_requested_at") @db.Timestamptz(3)
-  deletionScheduledFor DateTime?    @map("deletion_scheduled_for") @db.Timestamptz(3)
+  deletionRequestedAt  DateTime?      @map("deletion_requested_at") @db.Timestamptz(3)
+  deletionScheduledFor DateTime?      @map("deletion_scheduled_for") @db.Timestamptz(3)
   /// When the purge ran: only this row, settings, anonymized audit, subscriptions, payments and retained invoices remain.
-  purgedAt           DateTime?      @map("purged_at") @db.Timestamptz(3)
+  purgedAt             DateTime?      @map("purged_at") @db.Timestamptz(3)
   /// Set by the purge: retained invoices and the anonymized audit log are kept until then (one clock, D-251).
-  recordsRetainedUntil DateTime?    @map("records_retained_until") @db.Timestamptz(3)
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  recordsRetainedUntil DateTime?      @map("records_retained_until") @db.Timestamptz(3)
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   settings               OfficeSettings?
   users                  User[]
@@ -402,6 +402,7 @@ model Office {
   aiUsages               AiUsage[]
   aiSummaries            AiSummary[]
   aiFeedbacks            AiFeedback[]
+  contractAnalyses       ContractAnalysis[]
   clients                Client[]
   contactPersons         ContactPerson[]
   legalFiles             LegalFile[]
@@ -536,13 +537,14 @@ model User {
   documentVersions      DocumentVersion[]        @relation("DocumentVersionCreator")
 
   /// Target of the composite (user_id, office_id) FKs: a child row can never name a user of another office (D-079).
-  aiJobs          AiJob[]
-  aiUsages        AiUsage[]
-  aiSummaries     AiSummary[]
-  aiFeedbacks     AiFeedback[]
-  retainerEntries RetainerEntry[]
-  officeExports   OfficeExport[]
-  courtReports    CourtReport[]
+  aiJobs           AiJob[]
+  aiUsages         AiUsage[]
+  aiSummaries      AiSummary[]
+  aiFeedbacks      AiFeedback[]
+  contractAnalyses ContractAnalysis[]
+  retainerEntries  RetainerEntry[]
+  officeExports    OfficeExport[]
+  courtReports     CourtReport[]
 
   @@unique([id, officeId])
   @@index([officeId, role])
@@ -990,6 +992,7 @@ model LegalFile {
   conflictsAsB         ConflictOfInterest[] @relation("ConflictFileB")
   timeline             CaseTimelineEvent[]
   aiSummaries          AiSummary[]
+  contractAnalyses     ContractAnalysis[]
   embedding            FileEmbedding?
   notes                FileNote[]
   witnesses            Witness[]
@@ -1565,16 +1568,17 @@ model Document {
   createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  office       Office            @relation(fields: [officeId], references: [id])
-  file         LegalFile         @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  office           Office             @relation(fields: [officeId], references: [id])
+  file             LegalFile          @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
   // NoAction (end of statement): purging a file cascades to its folders, sessions and documents together.
-  folder       DocumentFolder?   @relation(fields: [folderId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
-  session      Session?          @relation(fields: [sessionId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
-  uploadedBy   User              @relation("DocumentUploader", fields: [uploadedById, officeId], references: [id, officeId], onUpdate: Restrict)
-  versions     DocumentVersion[]
-  texts        DocumentText[]
-  chunks       DocumentChunk[]
-  clientUpload ClientUpload?
+  folder           DocumentFolder?    @relation(fields: [folderId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
+  session          Session?           @relation(fields: [sessionId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
+  uploadedBy       User               @relation("DocumentUploader", fields: [uploadedById, officeId], references: [id, officeId], onUpdate: Restrict)
+  versions         DocumentVersion[]
+  texts            DocumentText[]
+  chunks           DocumentChunk[]
+  contractAnalyses ContractAnalysis[]
+  clientUpload     ClientUpload?
 
   @@unique([id, officeId])
   // One upload per key and uploader (NULLs never collide).
@@ -2062,6 +2066,44 @@ model AiSummary {
   @@unique([id, officeId])
   @@index([officeId, fileId])
   @@map("ai_summaries")
+}
+
+/// An AI contract analysis of a document version against its file's jurisdiction (MVP-181, D-274). Append-only like
+/// summaries (D-148): UPDATE is revoked from the app role; a forced re-analysis adds a newer row and reads take the newest.
+model ContractAnalysis {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  officeId        String       @map("office_id") @db.Uuid
+  documentId      String       @map("document_id") @db.Uuid
+  fileId          String       @map("file_id") @db.Uuid
+  versionNumber   Int          @map("version_number")
+  language        UiLanguage
+  /// The file's jurisdiction when analysed (the prompt states it).
+  jurisdiction    Jurisdiction
+  riskScore       Int          @map("risk_score")
+  riskLevel       AiRiskLevel  @map("risk_level")
+  /// `[{title, excerpt, risk, explanation}]`, each excerpt found in the document's text.
+  clauses         Json         @default("[]")
+  missingClauses  Json         @default("[]") @map("missing_clauses")
+  recommendations Json         @default("[]")
+  /// Clauses dropped because their excerpt is not in the document (hallucinated quotes).
+  droppedClauses  Int          @default(0) @map("dropped_clauses")
+  provider        String
+  model           String
+  promptVersion   String       @map("prompt_version")
+  chunks          Int          @default(1)
+  aiJobId         String?      @map("ai_job_id") @db.Uuid
+  createdById     String       @map("created_by_id") @db.Uuid
+  regeneration    Int          @default(0)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  document  Document  @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  file      LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  createdBy User      @relation(fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([officeId, documentId, versionNumber, language, promptVersion, regeneration])
+  @@index([officeId, fileId])
+  @@map("contract_analyses")
 }
 
 /// A user's rating of an AI summary (MVP-88). Append-only: no updatedAt, UPDATE revoked from the app role.

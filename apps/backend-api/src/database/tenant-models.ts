@@ -55,6 +55,7 @@ export const TENANT_MODELS = [
   'AiUsage',
   'AiSummary',
   'AiFeedback',
+  'ContractAnalysis',
   'Witness',
   'WitnessStatement',
   'OfficeExport',
