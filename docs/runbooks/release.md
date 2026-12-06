@@ -41,7 +41,11 @@ Same shape as staging ([deploy.md](deploy.md), "First setup") with production va
    (max-age 1 year, ops-security.md) in Cloudflare; `api.` gets HSTS from the Caddyfile. **Admin panel:** a
    Cloudflare Access policy (or a WAF IP rule) on `admin.<domain>` with the same ranges as `PROD_ADMIN_ALLOWED_IPS`; the
    API refuses the admin routes from elsewhere twice over (Caddy 404 + `ADMIN_IP_ALLOWLIST` 403 — the release refuses a
-   `PROD_APP_ENV` without it).
+   `PROD_APP_ENV` without it). Caddy's check also covers mixed-case and encoded admin paths (`/api/v1/ADMIN/…`), which
+   Express would route: CI job "Caddy admin edge" (`infra/tests/caddy-admin-edge.sh`) proves it on every PR (D-274).
+   **The addresses are never committed** (the repository is public): they live only in `PROD_ADMIN_ALLOWED_IPS`, in the
+   `ADMIN_IP_ALLOWLIST` line of `PROD_APP_ENV` and in the Cloudflare rule — keep the three identical, and change all
+   three (then re-run the release) when your office or home address changes.
 4. **Deploy key** — a new `ssh-keygen -t ed25519 -C deploy-production` key (never the staging one); host key from
    `ssh-keyscan -t ed25519 <host>`, checked against the provider console's fingerprint.
 5. **GitHub → Settings → Environments → `production`:**
@@ -53,7 +57,8 @@ Same shape as staging ([deploy.md](deploy.md), "First setup") with production va
      keys; a release refuses to migrate without it). The dump runs on a GitHub-hosted runner, so the managed database
      must accept TLS connections from outside the host (password + `verify-full`); if you restrict it to the host's IP,
      move the dump onto the host first. Values in `PROD_APP_ENV` are taken literally: no quotes, and no `$` (compose
-     would expand it);
+     would expand it). The release refuses a `PROD_APP_ENV` without `ADMIN_IP_ALLOWLIST` or with
+     `EMAIL_VERIFICATION_ENFORCED` other than `true` (D-274);
    - variables: `PROD_SSH_TARGET` (`deploy@<host>`), `PROD_API_DOMAIN` (`api.<domain>`), `PROD_ADMIN_ALLOWED_IPS`
      (CIDRs separated by spaces).
 6. **Repository variable** `PROD_DEPLOY=true` switches the deploy job on. Until then a tag runs only the resolve job —

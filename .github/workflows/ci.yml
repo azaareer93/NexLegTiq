@@ -177,10 +177,18 @@ jobs:
           done
           exit $status
 
+  # The admin edge check of the production Caddyfile, mixed-case and encoded paths included (D-274).
+  caddy-admin-edge:
+    name: Caddy admin edge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh infra/tests/caddy-admin-edge.sh
+
   # Only a green develop is deployed (D-103), and only images that passed the scan.
   deploy-staging:
     name: Deploy staging
-    needs: [workspace, secrets, image-scan]
+    needs: [workspace, secrets, image-scan, caddy-admin-edge]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     permissions:
       contents: read
