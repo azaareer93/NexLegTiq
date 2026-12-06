@@ -42,6 +42,10 @@ export const AI_ENV = {
   AI_RESEARCH_PROVIDER: z.enum(RESEARCH_PROVIDERS).default('none'),
   PERPLEXITY_API_KEY: required.optional(),
   PERPLEXITY_MODEL: required.optional(),
+  // Embeddings (D-271): their own switch, no fallback (vectors of two models cannot be compared). `openai` uses
+  // OPENAI_API_KEY; the model must give 1536 dimensions. `fake` for tests and local work, refused in production.
+  AI_EMBEDDING_PROVIDER: z.enum(['openai', 'fake', 'none']).default('none'),
+  AI_EMBEDDING_MODEL: required.default('text-embedding-3-small'),
 };
 
 /** The key and model each provider needs when it is configured. */

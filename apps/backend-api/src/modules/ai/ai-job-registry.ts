@@ -22,15 +22,37 @@ export type AiJobHandler = (
 @Injectable()
 export class AiJobRegistry {
   private readonly handlers = new Map<string, AiJobHandler>();
+  private readonly systemHandlers = new Map<string, SystemJobHandler>();
 
   register(type: string, handler: AiJobHandler): void {
-    // The platform cost check runs under this name outside any office (D-144): no feature may use it.
-    if (type === AI_COST_ALERT_JOB) throw new Error(`AI job type reserved: ${type}`);
-    if (this.handlers.has(type)) throw new Error(`AI job handler already registered: ${type}`);
+    this.assertFree(type);
     this.handlers.set(type, handler);
+  }
+
+  /** Work the system starts on its own (embeddings, D-271): no AiJob row, no creator, nobody is told. */
+  registerSystem(type: string, handler: SystemJobHandler): void {
+    this.assertFree(type);
+    this.systemHandlers.set(type, handler);
   }
 
   get(type: string): AiJobHandler | undefined {
     return this.handlers.get(type);
   }
+
+  system(type: string): SystemJobHandler | undefined {
+    return this.systemHandlers.get(type);
+  }
+
+  private assertFree(type: string): void {
+    // The platform cost check runs under this name outside any office (D-144): no feature may use it.
+    if (type === AI_COST_ALERT_JOB) throw new Error(`AI job type reserved: ${type}`);
+    if (this.handlers.has(type) || this.systemHandlers.has(type)) {
+      throw new Error(`AI job handler already registered: ${type}`);
+    }
+  }
 }
+
+export type SystemJobHandler = (
+  data: Record<string, unknown>,
+  signal: AbortSignal,
+) => Promise<Record<string, unknown>>;

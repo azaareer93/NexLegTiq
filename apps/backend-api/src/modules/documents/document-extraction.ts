@@ -17,6 +17,7 @@ import { UnitOfWork } from '../../database/unit-of-work';
 import { Prisma } from '../../generated/prisma/client';
 import type { DocumentType } from '../../generated/prisma/client';
 import { AiJobs } from '../ai/ai-jobs';
+import { EmbeddingQueue } from '../embeddings/embedding-queue';
 import { NotificationService } from '../notifications/notification.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 
@@ -91,6 +92,7 @@ export class DocumentExtraction {
     private readonly entitlements: EntitlementsService,
     private readonly aiJobs: AiJobs,
     private readonly notifications: NotificationService,
+    private readonly embeddings: EmbeddingQueue,
   ) {
     this.logger.setContext(DocumentExtraction.name);
   }
@@ -139,8 +141,7 @@ export class DocumentExtraction {
 
   /** A legacy .doc (no reader, nothing to OCR) is not; an image only when the office's OCR is on (D-139). */
   private async worthReading(job: DocumentJob, mimeType: string): Promise<boolean> {
-    if (extractable(mimeType)) return true;
-    return ocrable(mimeType) && (await this.ocrEnabled(job));
+    return extractable(mimeType) || (ocrable(mimeType) && (await this.ocrEnabled(job)));
   }
 
   /** Tesseract OCR of a scan or an image (D-139); a scan longer than OCR_MAX_PAGES is read up to the cap. */
@@ -262,6 +263,8 @@ export class DocumentExtraction {
         async () => this.told(version.createdById, job.documentId, document.fileId),
         'realtime document.processed',
       );
+      // Also without text: the previous version's chunks go (D-271).
+      afterCommit(() => this.embeddings.document(job.documentId), 'enqueue embed');
       if (!text) return true;
       // Only when there is text to read: a legacy .doc or a scan with OCR off is READY without any.
       afterCommit(

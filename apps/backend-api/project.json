@@ -111,6 +111,13 @@
         "cwd": "apps/backend-api"
       }
     },
+    "backfill-embeddings": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx src/backfill-embeddings.ts",
+        "cwd": "apps/backend-api"
+      }
+    },
     "seed-perf": {
       "executor": "nx:run-commands",
       "options": {

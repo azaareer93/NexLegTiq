@@ -16,6 +16,7 @@ import {
 import { assignedFilesWhere } from '../../common/rbac/case-scope';
 import type { UnitOfWork } from '../../database/unit-of-work';
 import { Prisma } from '../../generated/prisma/client';
+import type { EmbeddingQueue } from '../embeddings/embedding-queue';
 import { testTimeline } from '../timeline/timeline.test-helper';
 
 const OFFICE = '01920000-0000-7000-8000-0000000000aa';
@@ -77,9 +78,13 @@ function setup(context: Partial<RequestContext> = caller('OFFICE_MANAGER')) {
     fileTeamMember: { createMany: jest.fn() },
     caseTimelineEvent: { create: jest.fn() },
     auditLog: { create: jest.fn() },
+    fileEmbedding: { deleteMany: jest.fn() },
+    documentChunk: { deleteMany: jest.fn() },
   };
   const uow = {
-    run: jest.fn((work: (t: typeof tx) => unknown) => work(tx)),
+    run: jest.fn((work: (t: typeof tx, after: (task: () => unknown) => void) => unknown) =>
+      work(tx, (task) => void task()),
+    ),
   } as unknown as UnitOfWork;
   const cls = {
     get: (key: keyof RequestContext) => context[key],
@@ -101,8 +106,18 @@ function setup(context: Partial<RequestContext> = caller('OFFICE_MANAGER')) {
     }),
     list: jest.fn().mockResolvedValue({ items: [], total: 0 }),
   } as unknown as CasesRepository;
+  const embeddings = { file: jest.fn().mockResolvedValue(undefined) };
   return {
-    service: new CasesService(cls, uow, access, numbers, cases, testTimeline(cls)),
+    service: new CasesService(
+      cls,
+      uow,
+      access,
+      numbers,
+      cases,
+      testTimeline(cls),
+      embeddings as unknown as EmbeddingQueue,
+    ),
+    embeddings,
     tx,
     access,
     numbers,
@@ -283,6 +298,22 @@ describe('CasesService', () => {
     await service.update('f1', { title: 'Old', isConfidential: false }, CLIENT_INFO);
     expect(tx.legalFile.updateMany).not.toHaveBeenCalled();
     expect(tx.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it('should queue the profile vector on open and on a profile change only, and drop vectors on delete (D-271)', async () => {
+    const { service, tx, embeddings } = setup();
+    await service.create(input(), CLIENT_INFO);
+    expect(embeddings.file).toHaveBeenLastCalledWith('f1');
+    embeddings.file.mockClear();
+    await service.update('f1', { priority: 'HIGH' }, CLIENT_INFO);
+    expect(embeddings.file).not.toHaveBeenCalled();
+    await service.update('f1', { title: 'New' }, CLIENT_INFO);
+    expect(embeddings.file).toHaveBeenCalledWith('f1');
+    await service.remove('f1', CLIENT_INFO);
+    expect(tx.fileEmbedding.deleteMany).toHaveBeenCalledWith({ where: { fileId: 'f1' } });
+    expect(tx.documentChunk.deleteMany).toHaveBeenCalledWith({
+      where: { document: { fileId: 'f1' } },
+    });
   });
 
   it('should refuse an inactive or foreign type and sub-type on a new file (400, D-261)', async () => {

@@ -104,6 +104,10 @@ BEGIN
   IF to_regclass('public.document_texts') IS NOT NULL THEN
     REVOKE ALL ON public.document_texts FROM nexlegtiq_readonly;
   END IF;
+  -- Embeddings are derived from document content (D-271).
+  IF to_regclass('public.document_chunks') IS NOT NULL THEN
+    REVOKE ALL ON public.document_chunks, public.file_embeddings FROM nexlegtiq_readonly;
+  END IF;
   IF to_regclass('public.witness_statements') IS NOT NULL THEN
     REVOKE ALL ON public.witness_statements FROM nexlegtiq_readonly;
   END IF;

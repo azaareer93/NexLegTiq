@@ -25,9 +25,17 @@ export class AiAccess {
   }
 
   /** Configured, switched on by the office and in the plan — checked before the cache. */
-  async assertEnabled({ research = false }: { research?: boolean } = {}): Promise<void> {
-    // Research runs on its own provider (D-256): the summary chain may be off.
-    if (!(research ? this.providers.researchConfigured : this.providers.configured)) {
+  async assertEnabled({
+    research = false,
+    embedding = false,
+  }: { research?: boolean; embedding?: boolean } = {}): Promise<void> {
+    // Research (D-256) and embeddings (D-271) run on their own providers: the summary chain may be off.
+    const configured = research
+      ? this.providers.researchConfigured
+      : embedding
+        ? this.providers.embeddingModel !== null
+        : this.providers.configured;
+    if (!configured) {
       throw new AiFinalException('AI-001', 'No AI provider is configured');
     }
     const settings = await this.prisma.db.officeSettings.findFirst({ select: { enableAi: true } });

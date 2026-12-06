@@ -253,6 +253,17 @@ export class AppConfig {
       timeoutMs: env.AI_TIMEOUT_MS,
       cacheTtlSeconds: env.AI_CACHE_TTL,
       prices: env.AI_MODEL_PRICES,
+      embedding:
+        env.AI_EMBEDDING_PROVIDER === 'none'
+          ? null
+          : {
+              provider: env.AI_EMBEDDING_PROVIDER,
+              // Fake vectors are labelled as such: a later switch to a real model never takes them as current.
+              model:
+                env.AI_EMBEDDING_PROVIDER === 'fake' ? 'fake-embedding' : env.AI_EMBEDDING_MODEL,
+              // Required by the env schema when the provider is openai.
+              apiKey: env.OPENAI_API_KEY ?? '',
+            },
     };
   }
 
@@ -278,4 +289,10 @@ export interface AiConfig {
   readonly timeoutMs: number;
   readonly cacheTtlSeconds: number;
   readonly prices: Readonly<Record<string, { readonly input: number; readonly output: number }>>;
+  /** Embeddings (D-271); null = off. */
+  readonly embedding: {
+    readonly provider: 'openai' | 'fake';
+    readonly model: string;
+    readonly apiKey: string;
+  } | null;
 }

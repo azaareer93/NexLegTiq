@@ -68,7 +68,7 @@ function setup({
     cls as unknown as ClsService<RequestContext>,
     redactor,
   );
-  return { executor, fake: providers.fake, access, cache, usage, cls };
+  return { executor, fake: providers.fake, providers, access, cache, usage, cls };
 }
 
 const prompt: AiPrompt = {
@@ -277,5 +277,54 @@ describe('AiExecutor (D-130)', () => {
     caller.abort();
     fake.script({ error: aborted });
     await expect(executor.execute(options({ signal: caller.signal }))).rejects.toBe(aborted);
+  });
+
+  describe('embed (D-271)', () => {
+    const embedOptions = {
+      texts: ['Ahmad Saleh rented the shop.', 'Rent unpaid.'],
+      redactionContext: { names: ['Ahmad Saleh'] },
+    };
+
+    it('should redact, embed in order and record one partial EMBEDDING usage row without the quota', async () => {
+      const { executor, providers, access, usage } = setup({
+        env: {
+          AI_EMBEDDING_PROVIDER: 'fake',
+          AI_MODEL_PRICES: '{"fake-embedding":{"input":0.02,"output":0}}',
+        },
+      });
+      const { vectors, model } = await executor.embed(embedOptions);
+      expect(model).toBe('fake-embedding');
+      expect(vectors).toHaveLength(2);
+      expect(vectors[0]).toHaveLength(1536);
+      expect(providers.fakeEmbeddings.embedded).toEqual([
+        '[PARTY_1] rented the shop.',
+        'Rent unpaid.',
+      ]);
+      expect(access.assertEnabled).toHaveBeenCalledWith({ embedding: true });
+      expect(access.assertQuota).not.toHaveBeenCalled();
+      expect(usage.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          feature: 'EMBEDDING',
+          partial: true,
+          outputTokens: 0,
+          userId: null,
+          redactionStats: { PARTY: 2 },
+        }),
+      );
+    });
+
+    it('should refuse when embeddings are off, the office is off, or a real provider runs without the redactor', async () => {
+      await expect(setup().executor.embed(embedOptions)).rejects.toMatchObject({ code: 'AI-001' });
+      const denied = new AppException('AI-005', 'off');
+      await expect(
+        setup({ env: { AI_EMBEDDING_PROVIDER: 'fake' }, denied }).executor.embed(embedOptions),
+      ).rejects.toBe(denied);
+      const blind = setup({
+        env: { AI_EMBEDDING_PROVIDER: 'openai', OPENAI_API_KEY: 'sk-test' },
+        redactor: new PassThroughRedactor(),
+      });
+      await expect(blind.executor.embed(embedOptions)).rejects.toMatchObject({ code: 'AI-001' });
+      expect(blind.usage.record).not.toHaveBeenCalled();
+    });
   });
 });

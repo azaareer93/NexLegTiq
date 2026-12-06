@@ -20,6 +20,7 @@ import {
 import { PrismaService } from '../../database/prisma.service';
 import { UnitOfWork } from '../../database/unit-of-work';
 import type { ScopedTransaction } from '../../database/unit-of-work';
+import { EmbeddingQueue } from '../embeddings/embedding-queue';
 import { CaseAccessService } from '../legal-files/case-access.service';
 import { TimelineService } from '../timeline/timeline.service';
 
@@ -36,6 +37,7 @@ export class PartiesService {
     private readonly access: CaseAccessService,
     private readonly conflicts: ConflictsService,
     private readonly timeline: TimelineService,
+    private readonly embeddings: EmbeddingQueue,
   ) {}
 
   async listForFile(fileId: string): Promise<FileParty[]> {
@@ -55,8 +57,9 @@ export class PartiesService {
   ): Promise<AddFilePartyResult> {
     await this.access.assertFileAccess(fileId, 'write');
     const officeId = this.registry.officeId();
-    const id = await this.uow.run(async (tx) => {
+    const id = await this.uow.run(async (tx, afterCommit) => {
       await this.lockFile(tx, fileId);
+      afterCommit(() => this.embeddings.file(fileId), 'enqueue embed');
       if (input.partyId) await this.lockParty(tx, input.partyId);
       const party = input.party
         ? await this.registry.create(tx, input.party, client)
@@ -104,7 +107,7 @@ export class PartiesService {
     client: ClientInfo,
   ): Promise<AddFilePartyResult> {
     await this.access.assertFileAccess(fileId, 'write');
-    const partyId = await this.uow.run(async (tx) => {
+    const partyId = await this.uow.run(async (tx, afterCommit) => {
       await this.lockFile(tx, fileId);
       const before = await tx.fileParty.findFirst({
         where: { id: filePartyId, fileId },
@@ -115,6 +118,7 @@ export class PartiesService {
       if (Object.keys(next).length === 0) return before.party.id;
       await this.lockParty(tx, before.party.id);
       await tx.fileParty.update({ where: { id: filePartyId }, data: next });
+      afterCommit(() => this.embeddings.file(fileId), 'enqueue embed');
       await tx.auditLog.create({
         data: this.registry.audit(client, 'FileParty', filePartyId, 'UPDATE', old, next),
       });
@@ -133,8 +137,9 @@ export class PartiesService {
    */
   async remove(fileId: string, filePartyId: string, client: ClientInfo): Promise<void> {
     await this.access.assertFileAccess(fileId, 'write');
-    await this.uow.run(async (tx) => {
+    await this.uow.run(async (tx, afterCommit) => {
       await this.lockFile(tx, fileId);
+      afterCommit(() => this.embeddings.file(fileId), 'enqueue embed');
       const row = await tx.fileParty.findFirst({
         where: { id: filePartyId, fileId },
         select: { partyId: true, partyType: true, party: { select: PARTY_SELECT } },
