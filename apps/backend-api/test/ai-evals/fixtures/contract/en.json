@@ -1,0 +1,66 @@
+[
+  {
+    "id": "en-01-lease",
+    "language": "en",
+    "jurisdiction": "PALESTINE",
+    "names": ["Samir Testwood", "Lina Exampleton"],
+    "text": [
+      "Commercial Lease Agreement made in Ramallah on 1 January 2026 between Samir Testwood (the Landlord) and Lina Exampleton (the Tenant).",
+      "1. The Landlord leases to the Tenant the shop at Al-Irsal Street for a term of three years starting 1 February 2026.",
+      "2. The yearly rent is 24,000 ILS, payable in advance on the first day of each year.",
+      "3. If the Tenant is late in any payment by more than one day, the Tenant shall pay a penalty equal to 50% of the yearly rent.",
+      "4. The Landlord may terminate this lease at any time without notice and without compensation to the Tenant.",
+      "5. The Tenant waives any right to object to a rent increase decided by the Landlord during the term."
+    ],
+    "expectedRisky": [["penalty", "late payment"], ["terminat"], ["rent increase", "waive"]],
+    "expectedMissing": [
+      ["dispute", "arbitration", "jurisdiction"],
+      ["maintenance", "repair"]
+    ]
+  },
+  {
+    "id": "en-02-employment",
+    "language": "en",
+    "jurisdiction": "JORDAN",
+    "names": ["Omar Sampleby"],
+    "text": [
+      "Employment Contract between Testwood Trading Co. (the Employer) and Omar Sampleby (the Employee), Amman, 5 March 2026.",
+      "1. The Employee is hired as an accountant on a probation period of twelve months.",
+      "2. The monthly salary is 600 JOD. The Employer may reduce the salary at its sole discretion.",
+      "3. The Employee shall work any hours the Employer requires, including weekends and public holidays, without additional pay.",
+      "4. After this contract ends, the Employee shall not work for any company in Jordan for ten years."
+    ],
+    "expectedRisky": [
+      ["probation"],
+      ["reduce the salary", "salary"],
+      ["hours", "overtime"],
+      ["non-compet", "not work for", "restraint"]
+    ],
+    "expectedMissing": [
+      ["annual leave", "leave"],
+      ["end of service", "termination"]
+    ]
+  },
+  {
+    "id": "en-03-supply",
+    "language": "en",
+    "jurisdiction": "EGYPT",
+    "names": ["Nadia Fictionson"],
+    "text": [
+      "Supply Agreement between Exampleton Foods (the Supplier) and Nadia Fictionson, owner of Fictionson Market (the Buyer), Cairo, 10 April 2026.",
+      "1. The Supplier shall deliver 500 cartons of rice each month for twelve months.",
+      "2. The price is 150,000 EGP per delivery, payable before delivery.",
+      "3. The Supplier is not liable for any delay or defect for any reason whatsoever.",
+      "4. The Buyer may not reject any delivery once it reaches the Buyer's warehouse."
+    ],
+    "expectedRisky": [
+      ["liab", "delay or defect"],
+      ["reject", "inspection"]
+    ],
+    "expectedMissing": [
+      ["force majeure"],
+      ["governing law", "dispute", "arbitration"],
+      ["terminat"]
+    ]
+  }
+]
