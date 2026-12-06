@@ -91,6 +91,9 @@
 - **ClientUpload** 🔒 — a file sent through the portal, waiting for review (D-187): fileId, clientId, clientUserId,
   the stored object (originalFilename, mimeType, sizeBytes, checksumSha256, storageKey), `status: SCANNING|
   PENDING_REVIEW|ACCEPTED|REJECTED|QUARANTINED|FAILED`, rejectionReason, reviewedById/At, documentId (once accepted).
+- **PortalThread** 🔒 / **PortalMessage** 🔒 — the conversation of one portal account on one file (D-280): thread
+  (fileId, clientId, clientUserId, `status: OPEN|CLOSED`, closedAt/ById, lastMessageAt, office/clientNotifiedAt);
+  message (threadId, senderUserId | senderClientUserId, encrypted body ≤ 4000, readAt by the other side).
 - **DocumentVersion** 🔒 — versionNumber, storageKey, originalFilename, mimeType, sizeBytes, checksum, createdById,
   changeNote; append-only, the first upload included (storage use = sum of version sizes, D-119).
 - **DocumentText** 🔒 — documentId, versionNumber, text, `searchVectorSimple tsvector`, `searchVectorEnglish tsvector`,
