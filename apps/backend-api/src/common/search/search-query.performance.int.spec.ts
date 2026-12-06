@@ -48,6 +48,12 @@ describe('searchQuery with 50k rows per table (performance)', () => {
           const title = `concat_ws(' ', ${pick}, ${pick}, ${pick}, g)`;
           // A constant expression (no input): Prisma.raw is safe here.
           const text = Prisma.raw(title);
+          // Search never reads folders. Each new file gets six default folders by trigger (D-119), and each folder's
+          // foreign-key check finds its file in a plan made from the table's statistics: when they are stale (a large
+          // delete just before, as the case-list performance test's cleanup), Postgres looks the file up by office and
+          // reads every row of this office per check — 300k checks over up to 50k rows, ~750 s instead of ~5 (D-275).
+          // Rolled back with the transaction, like the rows.
+          await tx.$executeRaw`ALTER TABLE legal_files DISABLE TRIGGER legal_files_default_folders`;
           await tx.$executeRaw`
               INSERT INTO legal_files (id, office_id, file_number, title, file_type, responsible_lawyer_id,
                                        jurisdiction, currency, updated_at)
