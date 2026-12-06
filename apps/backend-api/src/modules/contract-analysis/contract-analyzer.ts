@@ -26,6 +26,7 @@ import {
   CONTRACT_ANALYSIS_V1,
   ContractAnalysisOutputSchema,
   ContractPartNotesSchema,
+  riskLevelOf,
 } from '../ai/prompts/contract-analysis.v1';
 import type { ContractAnalysisOutput, ContractPartNotes } from '../ai/prompts/contract-analysis.v1';
 import { fileRedactionContext } from '../ai-summaries/redaction-context';
@@ -88,6 +89,8 @@ export class ContractAnalyzer extends BaseAiService implements OnModuleInit {
     });
     const text = stored?.text.trim() ?? '';
     if (!text) throw new BusinessRuleException('BIZ-020', 'The document has no text to analyse');
+    // shortcut: past MAX_PARTS (~200 pages) only the first parts are read (chunks = MAX_PARTS), so a clause in the tail
+    // may be reported missing; add a `truncated` flag when the UI shows it.
     const parts = splitText(text).slice(0, MAX_PARTS);
     const target: Target = {
       documentId,
@@ -207,6 +210,7 @@ export class ContractAnalyzer extends BaseAiService implements OnModuleInit {
             language,
             jurisdiction: target.jurisdiction,
             ...value,
+            riskLevel: riskLevelOf(value.riskScore),
             droppedClauses,
             provider,
             model,

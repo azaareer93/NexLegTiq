@@ -66,6 +66,7 @@ describe('Contract analysis (integration)', () => {
   let lawyer: Person;
   let otherLawyer: Person;
   let stranger: Person;
+  let admin: Person;
   const officeIds: string[] = [];
   const savedEnv = { ...process.env };
 
@@ -205,6 +206,8 @@ describe('Contract analysis (integration)', () => {
     manager = await person('OFFICE_MANAGER');
     lawyer = await person('LAWYER');
     otherLawyer = await person('SENIOR_LAWYER');
+    // The office's administrator: no `use:ai` in the matrix.
+    admin = await person('ADMIN');
     stranger = await (await seedOffice('Contract office B'))('OFFICE_MANAGER');
     providers.fake.define('CONTRACT_ANALYSIS', () => ANALYSIS);
   }, 120_000);
@@ -270,6 +273,42 @@ describe('Contract analysis (integration)', () => {
     expect(listed.body.data).toEqual([
       expect.objectContaining({ id: stored.id, missingClauses: ['Dispute resolution'] }),
     ]);
+  });
+
+  it('should join a queued request, and store a forced re-analysis as a newer row read first', async () => {
+    const document = await contractOf(lawyer);
+    const first = await post(lawyer, document.id);
+    const joined = await post(lawyer, document.id);
+    expect(joined.body.data.jobId).toBe(first.body.data.jobId);
+    await expect(
+      raw.auditLog.count({
+        where: { entityType: 'ContractAnalysis', entityId: first.body.data.jobId },
+      }),
+    ).resolves.toBe(1);
+    await runQueued(lawyer, first.body.data.jobId);
+    const forced = await post(lawyer, document.id, { language: 'EN', force: true });
+    expect(forced.status).toBe(202);
+    expect(forced.body.data.jobId).not.toBe(first.body.data.jobId);
+    await runQueued(lawyer, forced.body.data.jobId);
+    const rows = await raw.contractAnalysis.findMany({
+      where: { documentId: document.id },
+      orderBy: { regeneration: 'asc' },
+      select: { id: true, regeneration: true },
+    });
+    expect(rows.map((row) => row.regeneration)).toEqual([0, 1]);
+    const listed = await get(lawyer, document.id);
+    expect(listed.body.data.map((row: { id: string }) => row.id)).toEqual([rows[1]?.id]);
+  });
+
+  it('should refuse a role without use:ai (403) and validate the request', async () => {
+    const document = await contractOf(lawyer);
+    for (const response of [await post(admin, document.id), await get(admin, document.id)]) {
+      expect(response.status).toBe(403);
+    }
+    const invalid = await post(lawyer, document.id, { language: 'FR' });
+    expect([invalid.status, invalid.body.error.code]).toEqual([400, 'VAL-001']);
+    const notAnId = await get(lawyer, 'not-a-uuid');
+    expect([notAnId.status, notAnId.body.error.code]).toEqual([404, 'RES-001']);
   });
 
   it('should fail the job with AI-004 when the answer stays invalid after one repair', async () => {

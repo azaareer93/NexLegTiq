@@ -1,5 +1,5 @@
 import { keepQuoted } from './quoted-clauses';
-import { CONTRACT_ANALYSIS_V1, lawOf } from '../ai/prompts/contract-analysis.v1';
+import { CONTRACT_ANALYSIS_V1, lawOf, riskLevelOf } from '../ai/prompts/contract-analysis.v1';
 
 const SOURCE = [
   'Article 5: The buyer shall pay   a penalty of 50% of the price\nfor any delay.',
@@ -49,5 +49,16 @@ describe('CONTRACT_ANALYSIS_V1 (D-274)', () => {
 
   it('should fall back to general practice when the jurisdiction is OTHER', () => {
     expect(lawOf('OTHER')).toContain('not known');
+  });
+
+  it('should map a score to its band', () => {
+    expect([0, 33, 34, 66, 67, 100].map(riskLevelOf)).toEqual([
+      'LOW',
+      'LOW',
+      'MEDIUM',
+      'MEDIUM',
+      'HIGH',
+      'HIGH',
+    ]);
   });
 });

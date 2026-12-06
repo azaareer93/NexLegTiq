@@ -1,4 +1,5 @@
-import type { Jurisdiction } from '@nexlegtiq/shared-types';
+import { AI_RISK_LEVELS } from '@nexlegtiq/shared-types';
+import type { AiRiskLevel, Jurisdiction } from '@nexlegtiq/shared-types';
 import { z } from 'zod';
 
 import { system, wrap } from './document-summary.v1';
@@ -6,7 +7,11 @@ import type { Language } from './document-summary.v1';
 import type { AiPrompt } from '../ai-executor';
 
 const item = (max: number) => z.string().trim().min(1).max(max);
-const RISK = z.enum(['LOW', 'MEDIUM', 'HIGH']);
+const RISK = z.enum(AI_RISK_LEVELS);
+
+/** The level of a score, by the bands the prompt states: the stored level always matches the score (D-274). */
+export const riskLevelOf = (score: number): AiRiskLevel =>
+  score >= 67 ? 'HIGH' : score >= 34 ? 'MEDIUM' : 'LOW';
 
 const ClauseSchema = z.object({
   title: item(200),

@@ -87,7 +87,7 @@ export class ContractAnalysisService {
       sourceType: 'DOCUMENT',
       sourceId: documentId,
       fields: { documentId, versionNumber, language, ...(force ? { force } : {}) },
-      dedupeKey: contractAnalysisDedupeKey(documentId, versionNumber, language),
+      dedupeKey: contractAnalysisDedupeKey(documentId, versionNumber, language, force === true),
       // In the job row's transaction; a joined job was audited when it was created.
       onCreate: (tx, jobId) =>
         this.audit.log(tx, {
@@ -126,7 +126,7 @@ export class ContractAnalysisService {
       orderBy: [{ regeneration: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       // One row per language, the newest (append-only: a re-analysis adds a row).
       distinct: ['language'],
-      take: 2,
+      take: language ? 1 : 2,
       select: SELECT,
     });
   }

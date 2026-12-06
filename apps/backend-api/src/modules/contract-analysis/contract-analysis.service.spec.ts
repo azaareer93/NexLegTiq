@@ -86,7 +86,11 @@ describe('ContractAnalysisService (D-274)', () => {
     await expect(service.request(DOC, { language: 'EN', force: true })).resolves.toMatchObject({
       status: 202,
     });
-    expect((jobs.enqueue.mock.calls[0]?.[0] as NewAiJob).fields).toMatchObject({ force: true });
+    expect(jobs.enqueue.mock.calls[0]?.[0]).toMatchObject({
+      fields: { force: true },
+      // Never joins a plain job: that would answer with the old analysis.
+      dedupeKey: `contract:${DOC}:v2:EN:force`,
+    });
   });
 
   it('should refuse a quarantined, unready or text-less document', async () => {
