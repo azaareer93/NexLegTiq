@@ -236,6 +236,14 @@ describe('parseEnv', () => {
     expect(() => parseEnv(testEnv({ AI_RESEARCH_PROVIDER: 'fake' }))).toThrow(
       /fake research provider/,
     );
+    // Embeddings (D-271): off by default; openai needs the key; never fake in production.
+    expect(parseEnv(testEnv()).AI_EMBEDDING_PROVIDER).toBe('none');
+    expect(() => parseEnv(testEnv({ AI_EMBEDDING_PROVIDER: 'openai' }))).toThrow(
+      /OPENAI_API_KEY: is required for openai embeddings/,
+    );
+    expect(() => parseEnv(testEnv({ AI_EMBEDDING_PROVIDER: 'fake' }))).toThrow(
+      /fake embedding provider/,
+    );
     // Google Vision gets the key and unredacted scans (D-142): only Google's hosts in production.
     expect(() =>
       parseEnv(testEnv({ GOOGLE_VISION_ENDPOINT: 'https://vision.example.com' })),

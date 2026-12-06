@@ -439,6 +439,8 @@ model Office {
   clientUploads          ClientUpload[]
   documentVersions       DocumentVersion[]
   documentTexts          DocumentText[]
+  documentChunks         DocumentChunk[]
+  fileEmbeddings         FileEmbedding[]
   productEvents          ProductEvent[]
   courtReports           CourtReport[]
   retainedInvoices       RetainedInvoice[]
@@ -992,6 +994,7 @@ model LegalFile {
   conflictsAsB         ConflictOfInterest[] @relation("ConflictFileB")
   timeline             CaseTimelineEvent[]
   aiSummaries          AiSummary[]
+  embedding            FileEmbedding?
   notes                FileNote[]
   processTracker       FileProcessTracker?
   witnesses            Witness[]
@@ -1627,6 +1630,7 @@ model Document {
   uploadedBy   User              @relation("DocumentUploader", fields: [uploadedById, officeId], references: [id, officeId], onUpdate: Restrict)
   versions     DocumentVersion[]
   texts        DocumentText[]
+  chunks       DocumentChunk[]
   clientUpload ClientUpload?
 
   @@unique([id, officeId])
@@ -2028,6 +2032,49 @@ model AiJob {
 
   @@index([officeId, createdById, createdAt(sort: Desc)])
   @@map("ai_jobs")
+}
+
+/// One passage of a document's current version with its embedding (D-271): ~800 tokens, overlapping ~100, kept as
+/// character offsets into that version's `DocumentText` (the text is not copied). Replaced as a whole when a new version
+/// is embedded; deleted with the document (soft delete included). `embedding` is written by raw SQL only (HNSW cosine).
+model DocumentChunk {
+  id            String                       @id @default(uuid(7)) @db.Uuid
+  officeId      String                       @map("office_id") @db.Uuid
+  documentId    String                       @map("document_id") @db.Uuid
+  versionNumber Int                          @map("version_number")
+  chunkIndex    Int                          @map("chunk_index")
+  charStart     Int                          @map("char_start")
+  charEnd       Int                          @map("char_end")
+  /// The embedding model: vectors of different models are never compared.
+  model         String
+  embedding     Unsupported("vector(1536)")?
+  createdAt     DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office   Office   @relation(fields: [officeId], references: [id])
+  document Document @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([documentId, chunkIndex])
+  @@index([officeId, documentId])
+  @@map("document_chunks")
+}
+
+/// A legal file's profile vector (D-271): its title, type, sub-type, description and party roles, embedded; recomputed
+/// (debounced) when they change. `sourceHash` (SHA-256 of the embedded text and model) skips unchanged profiles.
+model FileEmbedding {
+  id         String                       @id @default(uuid(7)) @db.Uuid
+  officeId   String                       @map("office_id") @db.Uuid
+  fileId     String                       @map("file_id") @db.Uuid
+  model      String
+  sourceHash String                       @map("source_hash") @db.Char(64)
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([fileId, officeId])
+  @@map("file_embeddings")
 }
 
 /// A structured AI summary of a document (D-148; later also of a session or witness statement): one row per generation,

@@ -14,7 +14,13 @@ import { TenantContextMissingError } from '../tenancy/tenant.errors';
  * What a producer may choose per job. Retry, backoff and retention come from the queue policy only. A `jobId` (for
  * de-duplication or a later cancel) is stored prefixed with the office, so two offices can never collide on one id.
  */
-export type EnqueueOptions = Pick<JobsOptions, 'jobId' | 'delay' | 'priority'>;
+export type EnqueueOptions = Pick<JobsOptions, 'jobId' | 'delay' | 'priority'> & {
+  /**
+   * Debounce (D-271): another job with this id added within `ttlMs` of the first is dropped — the first one, run after
+   * its delay, reads the latest data anyway. Prefixed with the office like `jobId`.
+   */
+  readonly dedupe?: { readonly id: string; readonly ttlMs: number };
+};
 
 /**
  * The only way to enqueue a job (D-084). `officeId` and `requestId` come from the current request or TenantRunner
@@ -37,12 +43,13 @@ export class QueueProducer {
     const officeId = this.officeId(`enqueue ${queue}/${name}`);
     // Spread first: a caller that smuggles officeId/requestId past the types is overwritten by the context.
     const payload = { ...data, officeId, requestId: this.cls.getId() } as T & TenantJobData;
-    const { jobId, ...rest } = options;
+    const { jobId, dedupe, ...rest } = options;
     const add = () =>
       getQueue(this.moduleRef, queue).add(name, payload, {
         ...rest,
         // BullMQ forbids ':' in custom ids.
         ...(jobId ? { jobId: `${officeId}_${jobId}` } : {}),
+        ...(dedupe ? { deduplication: { id: `${officeId}_${dedupe.id}`, ttl: dedupe.ttlMs } } : {}),
       });
     // While Redis is down ioredis keeps the command queued and reconnects for minutes; the caller gets an error after
     // ENQUEUE_TIMEOUT_MS instead of a hanging request. The queued command may still run once Redis is back — fine for

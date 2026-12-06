@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { EMBEDDING_RESOURCES } from './tenant-isolation.embeddings';
 import {
   aiFeedbackIn,
   aiJobIn,
@@ -303,6 +304,7 @@ export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   { model: 'Document', create: documentIn, update: { name: 'Renamed' } },
   { model: 'DocumentVersion', create: versionIn, update: { changeNote: 'Changed' } },
   { model: 'DocumentText', create: documentTextIn, update: { text: 'Changed' } },
+  ...EMBEDDING_RESOURCES,
   { model: 'AiJob', create: aiJobIn, update: { status: 'RUNNING' } },
   { model: 'AiUsage', create: aiUsageIn, update: { cached: true } },
   { model: 'AiSummary', create: aiSummaryIn, update: { summary: 'Changed' } },

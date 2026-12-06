@@ -49,6 +49,7 @@ function setup(options: Partial<typeof DEFAULTS> = {}) {
       findFirst: jest.fn().mockResolvedValue(live ? BEFORE : null),
       update: jest.fn(),
     },
+    documentChunk: { deleteMany: jest.fn() },
     auditLog: { create: jest.fn() },
   };
   const state = { status, currentVersion: 2, ocrStatus: 'DONE' };
@@ -222,6 +223,8 @@ describe('DocumentRecordsService', () => {
       where: { id: 'd1' },
       data: { deletedAt: expect.any(Date) },
     });
+    // Its embedded chunks go with it (D-271).
+    expect(tx.documentChunk.deleteMany).toHaveBeenCalledWith({ where: { documentId: 'd1' } });
     expect(tx.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ action: 'DELETE', newValues: { name: 'a.pdf' } }),
     });

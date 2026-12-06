@@ -27,6 +27,7 @@ import { UnitOfWork } from '../../database/unit-of-work';
 import type { ScopedTransaction } from '../../database/unit-of-work';
 import { Prisma } from '../../generated/prisma/client';
 import { assertCourtRefs, nextCourtRefs } from '../courts/court-refs';
+import { EmbeddingQueue } from '../embeddings/embedding-queue';
 import { assertNewFileType, nextSubType } from '../legal-file-types/file-type-refs';
 import { applyTaskTemplates } from '../tasks/task-templates';
 import { TimelineService } from '../timeline/timeline.service';
@@ -41,6 +42,9 @@ export function todayIn(timeZone: string, now: Date): string {
   }).format(now);
 }
 
+/** What a file's profile vector is computed from (D-271), besides its type (never edited) and parties. */
+const PROFILE_FIELDS = ['title', 'description', 'subTypeId'] as const;
+
 /** Legal files API (MVP-57, W6/W7/W8, D-096). */
 @Injectable()
 export class CasesService {
@@ -51,6 +55,7 @@ export class CasesService {
     private readonly numbers: FileNumberService,
     private readonly cases: CasesRepository,
     private readonly timeline: TimelineService,
+    private readonly embeddings: EmbeddingQueue,
   ) {}
 
   /** Opens a file: number, client links, team, FILE_OPENED timeline event and audit row in one transaction. */
@@ -58,7 +63,7 @@ export class CasesService {
     const actorId = this.actorId();
     this.assertMayEditBilling(input);
     if (input.isConfidential) this.assertMayChangeConfidentiality(input.responsibleLawyerId);
-    const id = await this.uow.run(async (tx) => {
+    const id = await this.uow.run(async (tx, afterCommit) => {
       const [office, settings] = await Promise.all([
         tx.office.findFirstOrThrow({
           select: { currency: true, jurisdiction: true, timezone: true },
@@ -110,6 +115,7 @@ export class CasesService {
           fileType: input.fileType,
         }),
       });
+      afterCommit(() => this.embeddings.file(file.id), 'enqueue embed');
       return file.id;
     });
     // The creator may not be assigned (a paralegal opening a file for a lawyer): they still get what they sent.
@@ -133,7 +139,7 @@ export class CasesService {
   async update(id: string, input: UpdateCaseRequest, client: ClientInfo): Promise<Case> {
     await this.access.assertFileAccess(id, 'write');
     this.assertMayEditBilling(input);
-    await this.uow.run(async (tx) => {
+    await this.uow.run(async (tx, afterCommit) => {
       const before = await tx.legalFile.findFirst({ where: liveFile(id), select: EDITABLE });
       if (!before) throw new ResourceNotFoundException();
       const { old, next } = changes(before, {
@@ -146,6 +152,9 @@ export class CasesService {
       if ('isConfidential' in next) this.assertMayChangeConfidentiality(before.responsibleLawyerId);
       await writeLive(tx, id, next);
       await tx.auditLog.create({ data: this.audit(client, id, 'UPDATE', old, next) });
+      if (PROFILE_FIELDS.some((field) => field in next)) {
+        afterCommit(() => this.embeddings.file(id), 'enqueue embed');
+      }
     });
     return this.present(await this.cases.get(id));
   }
@@ -158,6 +167,9 @@ export class CasesService {
     await this.access.assertFileAccess(id, 'write');
     await this.uow.run(async (tx) => {
       await writeLive(tx, id, { deletedAt: new Date() });
+      // A deleted file and its documents are never found by meaning (D-271).
+      await tx.fileEmbedding.deleteMany({ where: { fileId: id } });
+      await tx.documentChunk.deleteMany({ where: { document: { fileId: id } } });
       await tx.auditLog.create({ data: this.audit(client, id, 'DELETE', null, null) });
     });
   }

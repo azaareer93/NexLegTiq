@@ -144,6 +144,11 @@ describe('AiJobRegistry', () => {
     expect(registry.get('x')).toBe(handler);
     expect(registry.get('y')).toBeUndefined();
     expect(() => registry.register('x', handler)).toThrow('already registered');
+    registry.registerSystem('s', handler);
+    expect(registry.system('s')).toBe(handler);
+    expect(registry.get('s')).toBeUndefined();
+    expect(() => registry.register('s', handler)).toThrow('already registered');
+    expect(() => registry.registerSystem('x', handler)).toThrow('already registered');
   });
 });
 
@@ -416,5 +421,37 @@ describe('AiProcessor', () => {
     jobs.fail.mockRejectedValueOnce(new Error('db down'));
     await processor.onFailed(job(2), new Error('x'));
     expect(log.error).toHaveBeenCalledWith(expect.anything(), 'AI job not marked FAILED');
+  });
+
+  it('should run a system job without an AiJob row, retrying only availability errors (D-271)', async () => {
+    const { processor, jobs } = processorSetup(jest.fn());
+    const system = jest.fn().mockResolvedValue({ chunks: 2 });
+    (processor as unknown as { registry: AiJobRegistry }).registry.registerSystem('embed', system);
+    const handle = (name: string, data: object) =>
+      (processor as unknown as { handle(job: Job, signal: AbortSignal): Promise<unknown> }).handle(
+        { name, data: { officeId: OFFICE, ...data } } as Job,
+        new AbortController().signal,
+      );
+    await expect(handle('embed', { documentId: 'd1' })).resolves.toEqual({ chunks: 2 });
+    expect(system).toHaveBeenCalledWith(
+      expect.objectContaining({ documentId: 'd1' }),
+      expect.any(AbortSignal),
+    );
+    expect(jobs.start).not.toHaveBeenCalled();
+    system.mockRejectedValueOnce(new AppException('AI-001', 'x'));
+    await expect(handle('embed', {})).rejects.toBeInstanceOf(AppException);
+    system.mockRejectedValueOnce(new Error('bug'));
+    await expect(handle('embed', {})).rejects.toThrow('bug');
+    // A feature job without its row is not ours to run; a failed system job marks no row.
+    await expect(handle('run', {})).rejects.toThrow(new UnrecoverableError('SYS-001'));
+    await processor.onFailed(
+      {
+        data: { officeId: OFFICE, requestId: null },
+        attemptsMade: 2,
+        opts: { attempts: 2 },
+      } as unknown as Job,
+      new Error('x'),
+    );
+    expect(jobs.fail).not.toHaveBeenCalled();
   });
 });

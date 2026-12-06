@@ -8,6 +8,7 @@ import { DocumentExtraction } from './document-extraction';
 import type { DocumentRecordsService } from './document-records.service';
 import { DocumentRetry } from './document-retry';
 import type { AiJobs } from '../ai/ai-jobs';
+import type { EmbeddingQueue } from '../embeddings/embedding-queue';
 import { MIME } from './extraction/extract-text';
 import { buildDocx, buildPdf } from './extraction/fixtures.test-helper';
 import { ocr } from './extraction/ocr';
@@ -114,6 +115,7 @@ function extractionSetup(overrides: Partial<Setup> = {}) {
   const storage = { getStream: jest.fn().mockResolvedValue(Readable.from([body])) };
   const logger = { setContext: jest.fn(), info: jest.fn(), warn: jest.fn() };
   const aiJobs = { enqueue: jest.fn().mockResolvedValue({ jobId: 'j1', status: 'QUEUED' }) };
+  const embeddings = { document: jest.fn().mockResolvedValue(undefined) };
   const entitlements = {
     current: jest.fn().mockResolvedValue({ readOnly, features: { googleVisionOcr: visionPlan } }),
     visionPagesLeft: jest.fn().mockResolvedValue(pagesLeft),
@@ -138,8 +140,9 @@ function extractionSetup(overrides: Partial<Setup> = {}) {
     entitlements as unknown as EntitlementsService,
     aiJobs as unknown as AiJobs,
     new NotificationService(queues as unknown as QueueProducer),
+    embeddings as unknown as EmbeddingQueue,
   );
-  return { service, tx, db, realtime, queues, storage, logger, entitlements, aiJobs };
+  return { service, tx, db, realtime, queues, storage, logger, entitlements, aiJobs, embeddings };
 }
 
 const LIVE_PROCESSING = {
@@ -151,7 +154,7 @@ const LIVE_PROCESSING = {
 
 describe('DocumentExtraction', () => {
   it('should store the text, make the document READY and tell the uploader of the version', async () => {
-    const { service, tx, db, realtime } = extractionSetup();
+    const { service, tx, db, realtime, embeddings } = extractionSetup();
     await expect(service.run(JOB)).resolves.toBe('READY');
     expect(db.documentVersion.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { ...JOB, document: LIVE_PROCESSING } }),
@@ -169,6 +172,8 @@ describe('DocumentExtraction', () => {
       documentId: JOB.documentId,
       fileId: 'f1',
     });
+    // The new text is embedded (D-271).
+    expect(embeddings.document).toHaveBeenCalledWith(JOB.documentId);
   });
 
   it('should queue a summary for the uploader in their language when auto-summary is on (D-148)', async () => {

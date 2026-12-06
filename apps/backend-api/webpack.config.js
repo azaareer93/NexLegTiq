@@ -33,6 +33,8 @@ module.exports = {
         { entryName: 'seed', entryPath: './prisma/seed-entry.ts' },
         // rotate-encryption: re-encrypts every field after an ENCRYPTION_KEY change, run by hand (D-270).
         { entryName: 'rotate-encryption', entryPath: './src/rotate-encryption.ts' },
+        // backfill-embeddings: queues embeddings of existing data once they are switched on, run by hand (D-271).
+        { entryName: 'backfill-embeddings', entryPath: './src/backfill-embeddings.ts' },
       ],
       tsConfig: './tsconfig.app.json',
       assets: ['./src/assets'],

@@ -207,6 +207,8 @@ export class DocumentRecordsService {
       await this.intake.recheck(tx, { fileId: document.fileId });
       const { name } = await this.lockDocument(tx, id);
       await tx.document.update({ where: { id }, data: { deletedAt: new Date() } });
+      // A deleted document is never found by meaning (D-271).
+      await tx.documentChunk.deleteMany({ where: { documentId: id } });
       await tx.auditLog.create({ data: this.auditRow(client, id, 'DELETE', null, { name }) });
     });
   }

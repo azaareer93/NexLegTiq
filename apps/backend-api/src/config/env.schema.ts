@@ -210,6 +210,11 @@ const PRODUCTION_RULES: readonly (readonly [keyof RawEnv, (env: RawEnv) => boole
     'must not use the fake research provider in production',
   ],
   [
+    'AI_EMBEDDING_PROVIDER',
+    (env) => env.AI_EMBEDDING_PROVIDER === 'fake',
+    'must not use the fake embedding provider in production',
+  ],
+  [
     'GOOGLE_VISION_ENDPOINT',
     // The key and unredacted scans go there (D-142): only Google's own hosts.
     (env) =>
@@ -279,6 +284,10 @@ export const EnvSchema = EnvObject.refine(
         message: 'must differ from the primary',
       });
     }
+  })
+  .refine((env) => env.AI_EMBEDDING_PROVIDER !== 'openai' || env.OPENAI_API_KEY !== undefined, {
+    message: 'is required for openai embeddings',
+    path: ['OPENAI_API_KEY'],
   })
   .refine(
     (env) =>
