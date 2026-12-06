@@ -66,7 +66,7 @@ describe('tenant isolation over HTTP (two offices)', () => {
     raw = app.get(PrismaService).unscoped();
     a = await seedOffice('HTTP isolation A');
     b = await seedOffice('HTTP isolation B');
-  });
+  }, 60_000); // boots the whole AppModule, as the other HTTP suites that allow 60 s (Jest's default 5 s is too tight in CI)
 
   afterAll(async () => {
     if (raw) {

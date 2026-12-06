@@ -142,7 +142,7 @@
     "integration": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "jest --config jest.integration.config.cjs --runInBand",
+        "command": "jest --config jest.integration.config.cjs --maxWorkers=1",
         "cwd": "apps/backend-api",
         "env": {
           "NODE_OPTIONS": "--experimental-vm-modules"
