@@ -156,6 +156,8 @@ jobs:
           done <<< "$(printf '%s\n' "$APP_ENV" | tr -d '\r')"
           # The edge allow-list is not enough alone: the app must refuse admin routes from elsewhere too (D-145).
           grep -Eq '^ADMIN_IP_ALLOWLIST=[0-9a-fA-F]' <<< "$APP_ENV" || { echo "::error::PROD_APP_ENV needs ADMIN_IP_ALLOWLIST"; exit 1; }
+          # Unverified signups must not keep a lawyer's email for good (D-083, D-274).
+          grep -Eqx 'EMAIL_VERIFICATION_ENFORCED=true' <<< "$(printf '%s\n' "$APP_ENV" | tr -d '\r')" || { echo "::error::PROD_APP_ENV needs EMAIL_VERIFICATION_ENFORCED=true"; exit 1; }
           scp -q infra/production/compose.yml infra/production/Caddyfile infra/production/deploy.sh "$SSH_TARGET:$DEPLOY_DIR/"
           printf '%s\n' "$APP_ENV" | ssh "$SSH_TARGET" "install -m 600 /dev/stdin $DEPLOY_DIR/app.env"
           printf 'DATABASE_URL=%s\n' "$MIGRATE_DATABASE_URL" | ssh "$SSH_TARGET" "install -m 600 /dev/stdin $DEPLOY_DIR/migrate.env"
