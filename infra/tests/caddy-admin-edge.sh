@@ -18,7 +18,11 @@ start() { # $1 = allow-list
     -e "API_DOMAIN=http://:8080" -e "ADMIN_ALLOWED_IPS=$1" \
     -v "$PWD/infra/production/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" >/dev/null
   i=0
-  until curl -s -o /dev/null --max-time 1 "http://127.0.0.1:$port/api/v1/admin"; do
+  # Up once it accepts the request: from inside the list Caddy holds a proxied request for lb_try_duration, so a
+  # timeout (curl exit 28) counts as up too; only "cannot connect" or an empty reply mean still starting.
+  while :; do
+    rc=0; curl -s -o /dev/null --max-time 1 "http://127.0.0.1:$port/api/v1/admin" || rc=$?
+    [ "$rc" = 0 ] || [ "$rc" = 28 ] && break
     i=$((i + 1)); [ "$i" -lt 30 ] || { docker logs nlq-caddy-test >&2; exit 1; }; sleep 1
   done
 }
