@@ -3,6 +3,7 @@ import { Form } from 'antd';
 import type { FormInstance } from 'antd';
 
 import { NexProvider } from '../NexProvider';
+import { processBody, processFormValues } from './CourtProcessFields';
 import { ProcessStepsField } from './ProcessStepsField';
 
 interface Step {
@@ -33,6 +34,27 @@ function setup(steps: Step[]) {
 
 const a = { id: 'a', nameAr: 'أ', nameEn: 'A', typicalDurationDays: 1 };
 const b = { id: 'b', nameAr: 'ب', nameEn: 'B', typicalDurationDays: 2 };
+
+describe('processFormValues and processBody', () => {
+  it('should map a null file type to "any" and back, trimming names', () => {
+    expect(processFormValues()).toMatchObject({ fileType: 'ANY', steps: [{ nameAr: '' }] });
+    const values = processFormValues({
+      courtType: 'APPEAL',
+      fileType: null,
+      nameAr: ' استئناف ',
+      nameEn: ' Appeal ',
+      steps: [{ ...a, nameEn: ' A ' }],
+    });
+    expect(processBody(values)).toEqual({
+      courtType: 'APPEAL',
+      fileType: null,
+      nameAr: 'استئناف',
+      nameEn: 'Appeal',
+      steps: [{ ...a, nameEn: 'A' }],
+    });
+    expect(processBody({ ...values, fileType: 'CIVIL' }).fileType).toBe('CIVIL');
+  });
+});
 
 describe('ProcessStepsField', () => {
   it('should move a step down and up, keeping its id', () => {

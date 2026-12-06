@@ -12,6 +12,13 @@
     "search": "Search",
     "retry": "Try again"
   },
+  "courtProcess": {
+    "courtType": "Court type",
+    "fileType": "Case type",
+    "anyType": "Every case type",
+    "nameAr": "Arabic name",
+    "nameEn": "English name"
+  },
   "processSteps": {
     "title": "Steps",
     "step": "Step {{number}}",

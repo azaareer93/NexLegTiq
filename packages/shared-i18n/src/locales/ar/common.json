@@ -12,6 +12,13 @@
     "search": "بحث",
     "retry": "إعادة المحاولة"
   },
+  "courtProcess": {
+    "courtType": "نوع المحكمة",
+    "fileType": "نوع الملف",
+    "anyType": "كل أنواع الملفات",
+    "nameAr": "الاسم بالعربية",
+    "nameEn": "الاسم بالإنجليزية"
+  },
   "processSteps": {
     "title": "المراحل",
     "step": "المرحلة {{number}}",
