@@ -51,7 +51,7 @@ describe('contract evals (D-274)', () => {
       { json: invented },
       { text: 'no' },
       { text: 'still no' },
-      { error: new ProviderUnavailableError('down') },
+      { error: new ProviderUnavailableError('fake', 'rate-limited', 429) },
     );
     const run = await runContractEvals([lease, lease, lease], fake);
     expect(run.results.map((r) => [r.schemaValid, r.providerError, r.droppedClauses])).toEqual([
