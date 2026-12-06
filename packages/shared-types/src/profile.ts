@@ -4,16 +4,23 @@ export type DigitStyle = (typeof DIGIT_STYLES)[number];
 
 /**
  * What a user can switch notifications off for, channel by channel (D-146); labels: `enums.notificationCategory.<VALUE>`.
- * Hearing reminders and the daily task email (D-177) also go by email.
+ * Hearing reminders, the daily task email (D-177) and portal messages (D-280) also go by email.
  */
-export const NOTIFICATION_CATEGORIES = ['TASKS', 'HEARINGS', 'FILES', 'TEAM', 'DOCUMENTS'] as const;
+export const NOTIFICATION_CATEGORIES = [
+  'TASKS',
+  'HEARINGS',
+  'FILES',
+  'TEAM',
+  'DOCUMENTS',
+  'MESSAGES',
+] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export const NOTIFICATION_CHANNELS = ['email', 'inApp'] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
 /** The categories that have an email at all; for the others only the in-app switch means something. */
-export const EMAIL_CATEGORIES: readonly NotificationCategory[] = ['TASKS', 'HEARINGS'];
+export const EMAIL_CATEGORIES: readonly NotificationCategory[] = ['TASKS', 'HEARINGS', 'MESSAGES'];
 
 /**
  * Every kind of in-app notification (D-149). The text is the row's `titleKey` with its params, so the types have no labels
@@ -33,5 +40,6 @@ export const NOTIFICATION_TYPES = [
   'CONFLICT_DETECTED',
   'CLIENT_UPLOAD',
   'COURT_REPORT_RESOLVED',
+  'PORTAL_MESSAGE',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

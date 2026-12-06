@@ -186,7 +186,8 @@
     "HEARINGS": "تذكيرات الجلسات",
     "FILES": "الملفات المسندة إليّ أو التي انضممت إليها",
     "TEAM": "قبول الدعوات إلى الفريق",
-    "DOCUMENTS": "تعذّر معالجة المستندات التي رفعتها"
+    "DOCUMENTS": "تعذّر معالجة المستندات التي رفعتها",
+    "MESSAGES": "رسائل الموكلين عبر البوابة"
   },
   "ocrStatus": {
     "NOT_NEEDED": "غير مطلوب",
@@ -218,6 +219,10 @@
     "CASH": "نقدًا",
     "BANK_TRANSFER": "تحويل بنكي",
     "OTHER": "أخرى"
+  },
+  "portalThreadStatus": {
+    "OPEN": "مفتوحة",
+    "CLOSED": "مغلقة"
   },
   "priority": {
     "LOW": "منخفضة",
@@ -298,6 +303,7 @@
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
-    "RETAINER_DEPOSITED": "دفعة مقدمة"
+    "RETAINER_DEPOSITED": "دفعة مقدمة",
+    "CLIENT_MESSAGE": "رسالة من الموكل"
   }
 }

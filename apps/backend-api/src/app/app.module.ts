@@ -43,6 +43,7 @@ import { PlatformPlansModule } from '../modules/platform-plans/platform-plans.mo
 import { PlatformUsageModule } from '../modules/platform-usage/platform-usage.module';
 import { PortalModule } from '../modules/portal/portal.module';
 import { PortalAuthModule } from '../modules/portal-auth/portal-auth.module';
+import { PortalMessagesModule } from '../modules/portal-messages/portal-messages.module';
 import { SearchModule } from '../modules/search/search.module';
 import { SessionsModule } from '../modules/sessions/sessions.module';
 import { SubscriptionGuard } from '../modules/subscriptions/subscription.guard';
@@ -74,6 +75,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     PlatformPaymentsModule,
     PortalAuthModule,
     PortalModule,
+    PortalMessagesModule,
     SubscriptionsModule,
     NotificationsModule,
     TimelineModule,

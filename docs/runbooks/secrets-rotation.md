@@ -33,7 +33,8 @@ blind indexes (D-135) from the same key. Every value carries the version of the 
    old one still writes with the old key. New writes now use the new key; everything stored keeps reading with the old.
 3. Re-encrypt: from the environment's deploy directory (`/opt/nexlegtiq/<env>`), run
    `docker compose exec worker node --enable-source-maps rotate-encryption.js` (locally:
-   `pnpm nx run backend-api:rotate-encryption`). It moves every office in its own transaction and recomputes the blind
+   `pnpm nx run backend-api:rotate-encryption`). It moves every office in its own transaction (clients, parties, confidential
+   notes, portal messages, users' MFA secrets) and recomputes the blind
    indexes, then the platform admins' MFA secrets, and writes one `ENCRYPTION_KEY_ROTATED` row with the counts to the
    platform audit log (no admin: an operator action — note who ran it in the incident log after a leak). Safe to run
    again: an interrupted run continues, and a row someone edited during the run is left for the next run, never

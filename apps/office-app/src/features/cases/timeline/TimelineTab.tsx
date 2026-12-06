@@ -6,6 +6,7 @@ import {
   DollarOutlined,
   FileTextOutlined,
   FolderOpenOutlined,
+  MessageOutlined,
   RobotOutlined,
   ShareAltOutlined,
   SwapOutlined,
@@ -54,6 +55,7 @@ const ICONS: Readonly<Record<string, React.ReactNode>> = {
   INVOICE_SENT: <DollarOutlined />,
   INVOICE_PAID: <DollarOutlined />,
   INVOICE_SHARED: <DollarOutlined />,
+  CLIENT_MESSAGE: <MessageOutlined />,
 };
 
 /** Where an event's "open" goes: a hearing opens its drawer, documents and tasks their tab of the file. */

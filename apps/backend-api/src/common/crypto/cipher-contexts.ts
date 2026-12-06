@@ -13,6 +13,10 @@ export const CipherContexts = {
   note(officeId: string, noteId: string): string {
     return `file_notes.body:${officeId}:${noteId}`;
   },
+  /** A portal message (D-280): bound to its thread too, so a body moved to another conversation fails to decrypt. */
+  portalMessage(officeId: string, threadId: string, messageId: string): string {
+    return `portal_messages.body:${officeId}:${threadId}:${messageId}`;
+  },
   userMfaSecret(userId: string): string {
     return `users.mfa_secret:${userId}`;
   },

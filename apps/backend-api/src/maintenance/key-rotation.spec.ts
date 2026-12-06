@@ -37,6 +37,11 @@ function database() {
     notes: v1.encrypt('Opposing counsel', CipherContexts.party('notes', OFFICE, 'p1')),
   };
   const note = { id: 'n1', body: v1.encrypt('Secret', CipherContexts.note(OFFICE, 'n1')) };
+  const message = {
+    id: 'm1',
+    threadId: 't1',
+    body: v1.encrypt('مرحبا', CipherContexts.portalMessage(OFFICE, 't1', 'm1')),
+  };
   const user = { id: 'u1', mfaSecret: v1.encrypt('JBSWY3DP', CipherContexts.userMfaSecret('u1')) };
   const admin = {
     id: 'a1',
@@ -52,6 +57,10 @@ function database() {
     client: { findMany: jest.fn(async () => [client]), updateMany: record('client') },
     party: { findMany: jest.fn(async () => [party]), updateMany: record('party') },
     fileNote: { findMany: jest.fn(async () => [note]), updateMany: record('fileNote') },
+    portalMessage: {
+      findMany: jest.fn(async () => [message]),
+      updateMany: record('portalMessage'),
+    },
     user: { findMany: jest.fn(async () => [user]), updateMany: record('user') },
   };
   const raw = {
@@ -72,6 +81,7 @@ describe('rotateEncryption (D-270)', () => {
       clients: 1,
       parties: 1,
       notes: 1,
+      messages: 1,
       users: 1,
       admins: 1,
     });
@@ -104,6 +114,12 @@ describe('rotateEncryption (D-270)', () => {
     expect(v2.decrypt(String(written('fileNote')['body']), CipherContexts.note(OFFICE, 'n1'))).toBe(
       'Secret',
     );
+    expect(
+      v2.decrypt(
+        String(written('portalMessage')['body']),
+        CipherContexts.portalMessage(OFFICE, 't1', 'm1'),
+      ),
+    ).toBe('مرحبا');
     expect(written('user')['mfaSecret']).toMatch(/^v2:/);
     expect(
       v2.decrypt(
@@ -129,6 +145,7 @@ describe('rotateEncryption (D-270)', () => {
     tx.client.findMany.mockResolvedValue([]);
     tx.party.findMany.mockResolvedValue([]);
     tx.fileNote.findMany.mockResolvedValue([]);
+    tx.portalMessage.findMany.mockResolvedValue([]);
     tx.user.findMany.mockResolvedValue([]);
     await expect(rotateEncryption(prisma, v2)).resolves.toMatchObject({ offices: 0, clients: 0 });
     expect(tx.client.findMany).toHaveBeenCalledWith(

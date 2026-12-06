@@ -46,7 +46,8 @@
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
-    "RETAINER_DEPOSITED": "استلام دفعة مقدمة"
+    "RETAINER_DEPOSITED": "استلام دفعة مقدمة",
+    "CLIENT_MESSAGE": "استلام رسالة من الموكل"
   },
   "separator": " · ",
   "unknownPerson": "زميل",

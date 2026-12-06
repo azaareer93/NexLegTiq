@@ -28,6 +28,7 @@ const VARS = {
   officeName: 'مكتب',
   inviterName: 'سارة',
   clientName: 'شركة النور',
+  client: 'شركة النور',
   link: `${APP}/x?token=abc`,
   days: 7,
   minutes: 60,

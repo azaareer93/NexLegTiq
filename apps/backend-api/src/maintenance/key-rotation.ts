@@ -14,6 +14,8 @@ export interface OfficeRotation {
   clients: number;
   parties: number;
   notes: number;
+  /** Portal messages (D-280). */
+  messages: number;
   users: number;
 }
 
@@ -64,7 +66,7 @@ export async function rotateOffice(
   cipher: FieldCipher,
 ): Promise<OfficeRotation> {
   const { prefix, stale, open, reseal } = sealer(cipher);
-  const done: OfficeRotation = { clients: 0, parties: 0, notes: 0, users: 0 };
+  const done: OfficeRotation = { clients: 0, parties: 0, notes: 0, messages: 0, users: 0 };
 
   const clients = await tx.client.findMany({
     where: { officeId, OR: [stale('nationalId'), stale('taxId')] },
@@ -134,6 +136,23 @@ export async function rotateOffice(
     done.notes += count;
   }
 
+  const messages = await tx.portalMessage.findMany({
+    where: { officeId, NOT: { body: { startsWith: prefix } } },
+    select: { id: true, threadId: true, body: true },
+  });
+  for (const message of messages) {
+    const body = reseal(
+      message.body,
+      CipherContexts.portalMessage(officeId, message.threadId, message.id),
+    );
+    if (body === null) continue;
+    const { count } = await tx.portalMessage.updateMany({
+      where: { id: message.id, officeId, body: message.body },
+      data: { body },
+    });
+    done.messages += count;
+  }
+
   const users = await tx.user.findMany({
     where: { officeId, ...stale('mfaSecret') },
     select: { id: true, mfaSecret: true },
@@ -165,6 +184,7 @@ export async function rotateEncryption(
     clients: 0,
     parties: 0,
     notes: 0,
+    messages: 0,
     users: 0,
     admins: 0,
   };
@@ -177,8 +197,10 @@ export async function rotateEncryption(
     counts.clients += done.clients;
     counts.parties += done.parties;
     counts.notes += done.notes;
+    counts.messages += done.messages;
     counts.users += done.users;
-    if (done.clients + done.parties + done.notes + done.users > 0) counts.offices += 1;
+    if (done.clients + done.parties + done.notes + done.messages + done.users > 0)
+      counts.offices += 1;
   }
 
   const admins = await raw.platformAdmin.findMany({

@@ -56,6 +56,8 @@ export const ERROR_CODES = [
   'BIZ-027',
   'BIZ-028',
   'BIZ-029',
+  'BIZ-030',
+  'BIZ-031',
   'AI-001',
   'AI-002',
   'AI-003',

@@ -273,6 +273,7 @@ enum TimelineEventType {
   INVOICE_PAID
   RETAINER_DEPOSITED
   INVOICE_SHARED
+  CLIENT_MESSAGE
 }
 
 enum DocumentType {
@@ -435,6 +436,8 @@ model Office {
   documentFolders        DocumentFolder[]
   documents              Document[]
   clientUploads          ClientUpload[]
+  portalThreads          PortalThread[]
+  portalMessages         PortalMessage[]
   documentVersions       DocumentVersion[]
   documentTexts          DocumentText[]
   documentChunks         DocumentChunk[]
@@ -533,6 +536,8 @@ model User {
   createdSessions       Session[]                @relation("SessionCreator")
   uploadedDocuments     Document[]               @relation("DocumentUploader")
   reviewedClientUploads ClientUpload[]           @relation("ClientUploadReviewer")
+  closedPortalThreads   PortalThread[]           @relation("PortalThreadCloser")
+  portalMessages        PortalMessage[]
   documentVersions      DocumentVersion[]        @relation("DocumentVersionCreator")
 
   /// Target of the composite (user_id, office_id) FKs: a child row can never name a user of another office (D-079).
@@ -898,6 +903,7 @@ model Client {
   invoices          Invoice[]
   portalAccesses    ClientPortalAccess[]
   uploads           ClientUpload[]
+  portalThreads     PortalThread[]
   portalInvitations ClientInvitation[]
 
   @@unique([id, officeId])
@@ -1002,6 +1008,7 @@ model LegalFile {
   documentFolders      DocumentFolder[]
   documents            Document[]
   clientUploads        ClientUpload[]
+  portalThreads        PortalThread[]
   retainerEntries      RetainerEntry[]
 
   @@unique([officeId, fileNumber])
@@ -2133,6 +2140,8 @@ model ClientUser {
   resetTokens ClientPasswordResetToken[]
   auditLogs   AuditLog[]
   uploads     ClientUpload[]
+  portalThreads  PortalThread[]
+  portalMessages PortalMessage[]
 
   @@map("client_users")
 }
@@ -2374,4 +2383,64 @@ model RetainedInvoice {
   @@unique([officeId, invoiceNumber])
   @@index([retainUntil])
   @@map("retained_invoices")
+}
+
+enum PortalThreadStatus {
+  OPEN
+  CLOSED
+}
+
+/// A conversation between the office and one portal account about one file (MVP-202, D-280): one per (file, client user),
+/// created by the client's first message. CLOSED is read-only for both sides; the office closes it once the file is closed.
+model PortalThread {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  officeId         String             @map("office_id") @db.Uuid
+  fileId           String             @map("file_id") @db.Uuid
+  /// The client of the account's grant in this office (one live grant per office and account, D-158).
+  clientId         String             @map("client_id") @db.Uuid
+  clientUserId     String             @map("client_user_id") @db.Uuid
+  status           PortalThreadStatus @default(OPEN)
+  closedAt         DateTime?          @map("closed_at") @db.Timestamptz(3)
+  closedById       String?            @map("closed_by_id") @db.Uuid
+  lastMessageAt    DateTime           @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  /// When the office side was last told (in-app + email) about client messages; batching window (D-280).
+  officeNotifiedAt DateTime?          @map("office_notified_at") @db.Timestamptz(3)
+  /// When the client was last emailed about office messages; batching window (D-280).
+  clientNotifiedAt DateTime?          @map("client_notified_at") @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office          @relation(fields: [officeId], references: [id])
+  file       LegalFile       @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  client     Client          @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  clientUser ClientUser      @relation(fields: [clientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closedBy   User?           @relation("PortalThreadCloser", fields: [closedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  messages   PortalMessage[]
+
+  @@unique([id, officeId])
+  @@unique([officeId, fileId, clientUserId])
+  @@index([clientUserId])
+  @@map("portal_threads")
+}
+
+/// One message of a portal thread (MVP-202, D-280). Sent by an office user or the thread's portal account (exactly one,
+/// CHECK in the migration). `body` is encrypted with the field cipher (context office + thread + message); `readAt` is
+/// when the other side first read it.
+model PortalMessage {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  officeId           String    @map("office_id") @db.Uuid
+  threadId           String    @map("thread_id") @db.Uuid
+  senderUserId       String?   @map("sender_user_id") @db.Uuid
+  senderClientUserId String?   @map("sender_client_user_id") @db.Uuid
+  body               String
+  readAt             DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office           Office       @relation(fields: [officeId], references: [id])
+  thread           PortalThread @relation(fields: [threadId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  senderUser       User?        @relation(fields: [senderUserId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  senderClientUser ClientUser?  @relation(fields: [senderClientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, threadId, id(sort: Desc)])
+  @@map("portal_messages")
 }

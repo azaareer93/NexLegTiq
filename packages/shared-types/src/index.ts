@@ -71,6 +71,7 @@ export { REMINDER_STATUSES, SESSION_OUTCOMES, SESSION_STATUSES, SESSION_TYPES } 
 export type { ReminderStatus, SessionOutcome, SessionStatus, SessionType } from './session.js';
 export {
   CLIENT_UPLOAD_STATUSES,
+  PORTAL_THREAD_STATUSES,
   DOCUMENT_LANGUAGES,
   DOCUMENT_STATUSES,
   DOCUMENT_TYPES,
@@ -79,6 +80,7 @@ export {
 } from './document.js';
 export type {
   ClientUploadStatus,
+  PortalThreadStatus,
   DocumentLanguage,
   DocumentStatus,
   DocumentType,
