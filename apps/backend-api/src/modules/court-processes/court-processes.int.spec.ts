@@ -261,9 +261,10 @@ describe('court processes (HTTP + PostgreSQL)', () => {
     const fresh = (await http().get(`/api/v1/cases/${fileId}/process`).set(as(manager)).expect(200))
       .body as Body<{ tracker: null; suggestions: Process[] }>;
     expect(fresh.data.tracker).toBeNull();
-    // The office's own copy first, then the platform row.
-    expect(fresh.data.suggestions.map((p) => p.isPlatform)).toEqual([false, true]);
-    expect(fresh.data.suggestions[1]?.id).toBe(platform);
+    // The office's own copy first, then the platform rows (a seeded dev database adds its own platform rows).
+    expect(fresh.data.suggestions[0]?.isPlatform).toBe(false);
+    expect(fresh.data.suggestions.slice(1).every((p) => p.isPlatform)).toBe(true);
+    expect(fresh.data.suggestions.map((p) => p.id)).toContain(platform);
 
     await http()
       .put(`/api/v1/cases/${fileId}/process`)
