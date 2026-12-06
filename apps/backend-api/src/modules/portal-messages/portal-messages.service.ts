@@ -77,10 +77,14 @@ export class PortalMessagesService {
     return this.withFile(clientUserId, fileId, async (grant) => {
       const { officeId } = grant;
       const now = new Date();
-      const id = uuidV7();
       const { row, threadId, due, responsibleLawyerId } = await this.uow.run(async (tx) => {
         // Serialises writes on the file (and the thread's creation); deleted → 404, archived → BIZ-007.
         const file = await lockFile(tx, officeId, fileId);
+        // Re-checked under the lock: the client may have been unlinked from the file since the request began.
+        const linked = await tx.fileClient.count({ where: { fileId, clientId: grant.clientId } });
+        if (linked === 0) throw new ResourceNotFoundException();
+        // After the lock: ids (UUID v7) follow the order the file's writes commit in.
+        const id = uuidV7();
         const thread =
           (await tx.portalThread.findFirst({
             where: { fileId, clientUserId },
@@ -116,7 +120,12 @@ export class PortalMessagesService {
         const isDue = dueForNotice(thread.officeNotifiedAt, now);
         await tx.portalThread.updateMany({
           where: { id: thread.id },
-          data: { lastMessageAt: now, ...(isDue ? { officeNotifiedAt: now } : {}) },
+          // The client answered: its side's next office message is news again (the window restarts).
+          data: {
+            lastMessageAt: now,
+            clientNotifiedAt: null,
+            ...(isDue ? { officeNotifiedAt: now } : {}),
+          },
         });
         if (!previous || previous.senderUserId !== null) {
           await this.timeline.record(tx, {
@@ -151,8 +160,11 @@ export class PortalMessagesService {
           responsibleLawyerId: file.responsibleLawyerId,
         };
       });
-      const recipients = await this.notifier.officeRecipients(threadId, responsibleLawyerId);
-      await this.notifier.clientWrote({ threadId, fileId, messageId: id }, recipients, due);
+      await this.notifier.clientWrote(
+        { threadId, fileId, messageId: row.id },
+        responsibleLawyerId,
+        due,
+      );
       return toMessage(this.cipher, officeId, row);
     });
   }

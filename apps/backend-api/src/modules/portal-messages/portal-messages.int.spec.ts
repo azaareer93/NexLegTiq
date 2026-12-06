@@ -7,6 +7,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import type {
   OfficePortalConversation,
   PortalConversation,
+  PortalFileDetail,
   PortalInvitation,
   PortalMessage,
   PortalSession,
@@ -382,5 +383,65 @@ describe('portal messages (HTTP + PostgreSQL)', () => {
     await raw.legalFile.update({ where: { id: f.id }, data: { status: 'OPEN' } });
     await http().post(`${path}/reopen`).set(bearerFor(jwt, o)).expect(200);
     await clientSend(layla, f.id, 'Back again').expect(201);
+  }, 60_000);
+
+  it('should re-notify after the other side answered, keep the turn off the portal timeline, and stop with the grant', async () => {
+    const o = await office();
+    const f = await file(o, [o.clients[0].id]);
+    const layla = await portalUser(o, o.clients[0].id);
+    await clientSend(layla, f.id, 'First').expect(201);
+    const [thread] = dataOf<PortalThreadSummary[]>(await threadsOf(o, f.id));
+    const path = `/api/v1/cases/${f.id}/portal-threads/${thread?.id}`;
+    await http()
+      .post(`${path}/messages`)
+      .set(bearerFor(jwt, o))
+      .send({ body: 'Answer' })
+      .expect(201);
+
+    // The office answered, so the client's next message is a fresh notice inside the window.
+    enqueue.mockClear();
+    await clientSend(layla, f.id, 'Follow-up').expect(201);
+    expect(queued(QUEUE.NOTIFICATION)).toHaveLength(1);
+
+    // The client never sees its own message turns on the public timeline.
+    const detail = dataOf<PortalFileDetail>(
+      await http().get(`/api/v1/portal/files/${f.id}`).set('Authorization', layla).expect(200),
+    );
+    expect(detail.timeline.map((e) => e.eventType)).not.toContain('CLIENT_MESSAGE');
+
+    // An archived file refuses new messages from both sides.
+    await raw.legalFile.update({ where: { id: f.id }, data: { status: 'ARCHIVED' } });
+    expect(codeOf(await clientSend(layla, f.id, 'Archived?').expect(422))).toBe('BIZ-007');
+    expect(
+      codeOf(
+        await http()
+          .post(`${path}/messages`)
+          .set(bearerFor(jwt, o))
+          .send({ body: 'x' })
+          .expect(422),
+      ),
+    ).toBe('BIZ-007');
+    await raw.legalFile.update({ where: { id: f.id }, data: { status: 'OPEN' } });
+
+    // Once the portal grant is revoked: the client is refused (403, the portal guard), the office cannot write to it, and no email goes.
+    await raw.clientPortalAccess.updateMany({
+      where: { officeId: o.officeId },
+      data: { revokedAt: new Date() },
+    });
+    await http()
+      .get(`/api/v1/portal/files/${f.id}/messages`)
+      .set('Authorization', layla)
+      .expect(403);
+    enqueue.mockClear();
+    expect(
+      codeOf(
+        await http()
+          .post(`${path}/messages`)
+          .set(bearerFor(jwt, o))
+          .send({ body: 'Hello?' })
+          .expect(422),
+      ),
+    ).toBe('BIZ-030');
+    expect(templatesQueued()).toEqual([]);
   }, 60_000);
 });

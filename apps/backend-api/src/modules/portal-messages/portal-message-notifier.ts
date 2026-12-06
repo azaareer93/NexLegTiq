@@ -1,17 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { permissionsFor, ROLES } from '@nexlegtiq/shared-types';
 import { PinoLogger } from 'nestjs-pino';
 
+import { clientStillReaches } from './conversation';
 import { MailService } from '../../common/mail/mail.service';
 import type { MailLocale } from '../../common/mail/templates';
 import { RealtimePublisher } from '../../common/realtime/realtime.publisher';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../database/prisma.service';
+import type { ScopedTransaction } from '../../database/unit-of-work';
+import { CaseAccessService } from '../legal-files/case-access.service';
 import { wants } from '../notifications/notification-preferences';
 import { NotificationService } from '../notifications/notification.service';
-
-/** Roles that may read and answer portal messages: the office side of a conversation is limited to them. */
-const MESSAGING_ROLES = ROLES.filter((role) => permissionsFor(role).includes('message:portal'));
 
 export interface ThreadRef {
   readonly threadId: string;
@@ -39,24 +38,36 @@ export class PortalMessageNotifier {
     this.logger.setContext(PortalMessageNotifier.name);
   }
 
-  /** The office people of a thread: the file's responsible lawyer and the office users who wrote in it. */
-  async officeRecipients(threadId: string, responsibleLawyerId: string): Promise<string[]> {
+  /**
+   * The office people of a thread: the file's responsible lawyer and the office users who wrote in it, kept to those who
+   * are active, hold `message:portal` and still see the file by their own scope (someone taken off a confidential file
+   * hears nothing more of it).
+   */
+  async officeRecipients(
+    threadId: string,
+    fileId: string,
+    responsibleLawyerId: string,
+  ): Promise<string[]> {
     const writers = await this.prisma.db.portalMessage.findMany({
       where: { threadId, senderUserId: { not: null } },
       distinct: ['senderUserId'],
       select: { senderUserId: true },
     });
-    const ids = [responsibleLawyerId, ...writers.map((w) => w.senderUserId as string)];
-    const users = await this.prisma.db.user.findMany({
-      where: { id: { in: [...new Set(ids)] }, isActive: true, role: { in: [...MESSAGING_ROLES] } },
-      select: { id: true },
-    });
-    return users.map((u) => u.id);
+    const candidates = new Set([responsibleLawyerId]);
+    for (const { senderUserId } of writers) if (senderUserId) candidates.add(senderUserId);
+    const db = this.prisma.db as unknown as ScopedTransaction;
+    const allowed = await Promise.all(
+      [...candidates].map(async (id) =>
+        (await CaseAccessService.colleagueMay(db, id, 'message:portal', fileId)) ? id : null,
+      ),
+    );
+    return allowed.filter((id): id is string => id !== null);
   }
 
   /** A client wrote: realtime to the office people; when due, an in-app notification and an email to each who wants it. */
-  async clientWrote(ref: ThreadRef, recipients: readonly string[], due: boolean): Promise<void> {
+  async clientWrote(ref: ThreadRef, responsibleLawyerId: string, due: boolean): Promise<void> {
     try {
+      const recipients = await this.officeRecipients(ref.threadId, ref.fileId, responsibleLawyerId);
       this.realtime.toUsers(recipients, 'portal.message', {
         threadId: ref.threadId,
         fileId: ref.fileId,
@@ -114,8 +125,9 @@ export class PortalMessageNotifier {
   }
 
   /** The office wrote: realtime to the office people (other tabs, colleagues); when due, an email to the client. */
-  async officeWrote(ref: ThreadRef, recipients: readonly string[], due: boolean): Promise<void> {
+  async officeWrote(ref: ThreadRef, responsibleLawyerId: string, due: boolean): Promise<void> {
     try {
+      const recipients = await this.officeRecipients(ref.threadId, ref.fileId, responsibleLawyerId);
       this.realtime.toUsers(recipients, 'portal.message', {
         threadId: ref.threadId,
         fileId: ref.fileId,
@@ -124,12 +136,16 @@ export class PortalMessageNotifier {
       const thread = await this.prisma.db.portalThread.findFirstOrThrow({
         where: { id: ref.threadId },
         select: {
+          clientId: true,
+          clientUserId: true,
+          fileId: true,
           clientUser: { select: { email: true, fullName: true, isActive: true } },
           file: { select: { fileNumber: true } },
           office: { select: { name: true, defaultLanguage: true } },
         },
       });
       if (!thread.clientUser.isActive) return;
+      if (!(await clientStillReaches(this.prisma.db, thread))) return;
       const locale: MailLocale = thread.office.defaultLanguage === 'EN' ? 'EN' : 'AR';
       await this.mail.send(
         thread.clientUser.email,

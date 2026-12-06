@@ -220,6 +220,10 @@
     "BANK_TRANSFER": "Bank transfer",
     "OTHER": "Other"
   },
+  "portalThreadStatus": {
+    "OPEN": "Open",
+    "CLOSED": "Closed"
+  },
   "priority": {
     "LOW": "Low",
     "MEDIUM": "Medium",

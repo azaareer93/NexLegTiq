@@ -220,6 +220,10 @@
     "BANK_TRANSFER": "تحويل بنكي",
     "OTHER": "أخرى"
   },
+  "portalThreadStatus": {
+    "OPEN": "مفتوحة",
+    "CLOSED": "مغلقة"
+  },
   "priority": {
     "LOW": "منخفضة",
     "MEDIUM": "متوسطة",

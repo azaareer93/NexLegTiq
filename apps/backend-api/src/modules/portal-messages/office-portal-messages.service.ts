@@ -8,7 +8,13 @@ import type {
 } from '@nexlegtiq/shared-contracts';
 import { ClsService } from 'nestjs-cls';
 
-import { dueForNotice, MESSAGE_SELECT, readPage, toMessage } from './conversation';
+import {
+  clientStillReaches,
+  dueForNotice,
+  MESSAGE_SELECT,
+  readPage,
+  toMessage,
+} from './conversation';
 import { PortalMessageNotifier } from './portal-message-notifier';
 import { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
@@ -101,13 +107,19 @@ export class OfficePortalMessagesService {
     const officeId = this.officeId();
     const userId = this.userId();
     const now = new Date();
-    const id = uuidV7();
     const { row, due, responsibleLawyerId } = await this.uow.run(async (tx) => {
       const file = await lockFile(tx, officeId, fileId);
-      const thread = await this.thread(tx, fileId, threadId);
-      if (thread.status === 'CLOSED') {
+      const thread = await tx.portalThread.findFirst({
+        where: { id: threadId, fileId },
+        select: { status: true, clientId: true, clientUserId: true, clientNotifiedAt: true },
+      });
+      if (!thread) throw new ResourceNotFoundException();
+      // A closed thread, or one whose client can no longer read it (access revoked, unlinked from the file).
+      if (thread.status === 'CLOSED' || !(await clientStillReaches(tx, { ...thread, fileId }))) {
         throw new BusinessRuleException('BIZ-030', 'The conversation is closed');
       }
+      // After the lock: ids (UUID v7) follow the order the file's writes commit in.
+      const id = uuidV7();
       const created = await tx.portalMessage.create({
         data: {
           id,
@@ -123,14 +135,15 @@ export class OfficePortalMessagesService {
         where: { threadId, senderClientUserId: { not: null }, readAt: null },
         data: { readAt: now },
       });
-      const { clientNotifiedAt } = await tx.portalThread.findFirstOrThrow({
-        where: { id: threadId },
-        select: { clientNotifiedAt: true },
-      });
-      const isDue = dueForNotice(clientNotifiedAt, now);
+      const isDue = dueForNotice(thread.clientNotifiedAt, now);
       await tx.portalThread.updateMany({
         where: { id: threadId },
-        data: { lastMessageAt: now, ...(isDue ? { clientNotifiedAt: now } : {}) },
+        // The office answered: its side's next client message is news again (the window restarts).
+        data: {
+          lastMessageAt: now,
+          officeNotifiedAt: null,
+          ...(isDue ? { clientNotifiedAt: now } : {}),
+        },
       });
       await this.audit.log(tx, {
         entityType: 'PortalMessage',
@@ -141,8 +154,11 @@ export class OfficePortalMessagesService {
       });
       return { row: created, due: isDue, responsibleLawyerId: file.responsibleLawyerId };
     });
-    const recipients = await this.notifier.officeRecipients(threadId, responsibleLawyerId);
-    await this.notifier.officeWrote({ threadId, fileId, messageId: id }, recipients, due);
+    await this.notifier.officeWrote(
+      { threadId, fileId, messageId: row.id },
+      responsibleLawyerId,
+      due,
+    );
     return toMessage(this.cipher, officeId, row);
   }
 

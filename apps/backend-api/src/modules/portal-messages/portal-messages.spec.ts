@@ -78,6 +78,8 @@ function database(overrides: { thread?: object | null; fileStatus?: string } = {
       count: jest.fn().mockResolvedValue(2),
     },
     legalFile: { count: jest.fn().mockResolvedValue(1) },
+    fileClient: { count: jest.fn().mockResolvedValue(1) },
+    clientPortalAccess: { count: jest.fn().mockResolvedValue(1) },
     auditLog: { create: jest.fn() },
     $queryRaw: jest.fn().mockResolvedValue([
       {
@@ -93,7 +95,6 @@ function database(overrides: { thread?: object | null; fileStatus?: string } = {
 function officeSetup(overrides: Parameters<typeof database>[0] = {}) {
   const db = database(overrides);
   const notifier = {
-    officeRecipients: jest.fn().mockResolvedValue([USER]),
     officeWrote: jest.fn(),
     clientWrote: jest.fn(),
   };
@@ -121,7 +122,6 @@ const grant = { officeId: OFFICE, officeName: 'Office', clientId: CLIENT };
 function portalSetup(overrides: Parameters<typeof database>[0] & { grants?: object[] } = {}) {
   const db = database(overrides);
   const notifier = {
-    officeRecipients: jest.fn().mockResolvedValue([USER]),
     officeWrote: jest.fn(),
     clientWrote: jest.fn(),
   };
@@ -222,19 +222,31 @@ describe('OfficePortalMessagesService (D-280)', () => {
       fileId: FILE,
       length: 11,
     });
-    expect(notifier.officeWrote).toHaveBeenCalledWith(expect.anything(), [USER], true);
+    expect(notifier.officeWrote).toHaveBeenCalledWith(expect.anything(), USER, true);
 
     const recent = officeSetup();
-    recent.db.portalThread.findFirstOrThrow.mockResolvedValue(
-      thread({ clientNotifiedAt: new Date() }),
-    );
+    recent.db.portalThread.findFirst.mockResolvedValue(thread({ clientNotifiedAt: new Date() }));
     await recent.service.send(FILE, THREAD, 'Again');
-    expect(recent.notifier.officeWrote).toHaveBeenCalledWith(expect.anything(), [USER], false);
+    expect(recent.notifier.officeWrote).toHaveBeenCalledWith(expect.anything(), USER, false);
   });
 
-  it('should refuse to write in a closed thread', async () => {
+  it('should refuse a closed thread, one the client no longer reads, or a missing one', async () => {
     const { service } = officeSetup({ thread: thread({ status: 'CLOSED' }) });
     await expect(service.send(FILE, THREAD, 'x')).rejects.toMatchObject({ code: 'BIZ-030' });
+    const revoked = officeSetup();
+    revoked.db.clientPortalAccess.count.mockResolvedValue(0);
+    await expect(revoked.service.send(FILE, THREAD, 'x')).rejects.toMatchObject({
+      code: 'BIZ-030',
+    });
+    const unlinked = officeSetup();
+    unlinked.db.fileClient.count.mockResolvedValue(0);
+    await expect(unlinked.service.send(FILE, THREAD, 'x')).rejects.toMatchObject({
+      code: 'BIZ-030',
+    });
+    const missing = officeSetup({ thread: null });
+    await expect(missing.service.send(FILE, THREAD, 'x')).rejects.toMatchObject({
+      code: 'RES-001',
+    });
   });
 
   it('should mark read', async () => {
@@ -322,7 +334,19 @@ describe('PortalMessagesService (D-280)', () => {
       expect.objectContaining({ eventType: 'CLIENT_MESSAGE', actorId: null }),
     );
     expect(db.auditLog.create.mock.calls[0]?.[0].data).toMatchObject({ clientUserId: ACCOUNT });
-    expect(notifier.clientWrote).toHaveBeenCalledWith(expect.anything(), [USER], true);
+    expect(notifier.clientWrote).toHaveBeenCalledWith(expect.anything(), USER, true);
+    expect(db.portalThread.updateMany.mock.calls[0]?.[0].data).toMatchObject({
+      clientNotifiedAt: null,
+      officeNotifiedAt: expect.any(Date),
+    });
+  });
+
+  it('should 404 a client unlinked from the file meanwhile', async () => {
+    const { service, db } = portalSetup();
+    db.fileClient.count.mockResolvedValue(0);
+    await expect(service.send(ACCOUNT, FILE, 'x', REQUEST)).rejects.toMatchObject({
+      code: 'RES-001',
+    });
   });
 
   it('should keep a client run of messages as one turn and refuse a closed thread', async () => {
@@ -362,11 +386,22 @@ describe('PortalMessageNotifier (D-280)', () => {
                   notificationPrefs: prefs,
                 },
               ]
-            : [{ id: USER }, { id: 'u2' }],
+            : [],
         ),
+        // colleagueMay: u2 has left the firm's messaging roles (a paralegal now), the lawyer may.
+        findFirst: jest.fn().mockImplementation(({ where }: { where: { id: string } }) => ({
+          id: where.id,
+          role: where.id === USER ? 'LAWYER' : 'PARALEGAL',
+        })),
       },
+      legalFile: { count: jest.fn().mockResolvedValue(1) },
+      fileClient: { count: jest.fn().mockResolvedValue(1) },
+      clientPortalAccess: { count: jest.fn().mockResolvedValue(1) },
       portalThread: {
         findFirstOrThrow: jest.fn().mockResolvedValue({
+          clientId: CLIENT,
+          clientUserId: ACCOUNT,
+          fileId: FILE,
           client: { displayName: 'Layla Client' },
           file: { fileNumber: '2026-LIT-1' },
           clientUser: { email: 'layla@c.test', fullName: 'Layla', isActive: true },
@@ -394,13 +429,13 @@ describe('PortalMessageNotifier (D-280)', () => {
 
   it('should find the responsible lawyer and the office writers who may message', async () => {
     const { notifier, db } = notifierSetup();
-    await expect(notifier.officeRecipients(THREAD, USER)).resolves.toEqual([USER, 'u2']);
-    expect(db.user.findMany.mock.calls[0]?.[0].where.id.in).toEqual([USER, 'u2']);
+    await expect(notifier.officeRecipients(THREAD, FILE, USER)).resolves.toEqual([USER]);
+    expect(db.user.findFirst).toHaveBeenCalledTimes(2);
   });
 
   it('should push, notify and email the office when due, and only push otherwise', async () => {
     const { notifier, notifications, mail, realtime } = notifierSetup();
-    await notifier.clientWrote(ref, [USER], true);
+    await notifier.clientWrote(ref, USER, true);
     expect(realtime.toUsers).toHaveBeenCalledWith([USER], 'portal.message', {
       threadId: THREAD,
       fileId: FILE,
@@ -415,16 +450,16 @@ describe('PortalMessageNotifier (D-280)', () => {
     );
 
     const quiet = notifierSetup();
-    await quiet.notifier.clientWrote(ref, [USER], false);
+    await quiet.notifier.clientWrote(ref, USER, false);
     expect(quiet.notifications.notify).not.toHaveBeenCalled();
     const optedOut = notifierSetup({ MESSAGES: { email: false } });
-    await optedOut.notifier.clientWrote(ref, [USER], true);
+    await optedOut.notifier.clientWrote(ref, USER, true);
     expect(optedOut.mail.send).not.toHaveBeenCalled();
   });
 
   it('should email the client in the office language when due, and swallow failures', async () => {
     const { notifier, mail, db, logger } = notifierSetup();
-    await notifier.officeWrote(ref, [USER], true);
+    await notifier.officeWrote(ref, USER, true);
     expect(mail.send).toHaveBeenCalledWith(
       'layla@c.test',
       'portal-message-client',
@@ -432,7 +467,7 @@ describe('PortalMessageNotifier (D-280)', () => {
       expect.objectContaining({ link: `https://portal.test/files/${FILE}?tab=messages` }),
       { jobId: 'portal-message-email-m1' },
     );
-    await notifier.officeWrote(ref, [USER], false);
+    await notifier.officeWrote(ref, USER, false);
     expect(mail.send).toHaveBeenCalledTimes(1);
 
     db.portalThread.findFirstOrThrow.mockResolvedValue({
@@ -440,12 +475,25 @@ describe('PortalMessageNotifier (D-280)', () => {
       file: { fileNumber: '1' },
       office: { name: 'O', defaultLanguage: 'EN' },
     });
-    await notifier.officeWrote(ref, [USER], true);
+    await notifier.officeWrote(ref, USER, true);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+
+    db.portalThread.findFirstOrThrow.mockResolvedValue({
+      clientId: 'c1',
+      clientUserId: 'cu1',
+      fileId: FILE,
+      clientUser: { email: 'y', fullName: 'y', isActive: true },
+      file: { fileNumber: '1' },
+      office: { name: 'O', defaultLanguage: 'EN' },
+    });
+    db.clientPortalAccess.count.mockResolvedValueOnce(0);
+    await notifier.officeWrote(ref, USER, true);
     expect(mail.send).toHaveBeenCalledTimes(1);
 
     db.portalThread.findFirstOrThrow.mockRejectedValue(new Error('down'));
-    await notifier.officeWrote(ref, [USER], true);
-    await notifier.clientWrote(ref, [USER], true);
+    db.user.findMany.mockRejectedValue(new Error('down'));
+    await notifier.officeWrote(ref, USER, true);
+    await notifier.clientWrote(ref, USER, true);
     expect(logger.warn).toHaveBeenCalledTimes(2);
   });
 });

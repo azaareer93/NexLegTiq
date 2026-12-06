@@ -56,6 +56,23 @@ export async function readPage(
   };
 }
 
+/**
+ * Whether the thread's portal account still reaches the file: a live grant for the thread's client in this office, and
+ * that client still linked to the file (D-158). A revoked or unlinked account's conversation takes no more office messages.
+ */
+export async function clientStillReaches(
+  db: Pick<ScopedTransaction, 'clientPortalAccess' | 'fileClient'>,
+  thread: { readonly clientUserId: string; readonly clientId: string; readonly fileId: string },
+): Promise<boolean> {
+  const [grants, links] = await Promise.all([
+    db.clientPortalAccess.count({
+      where: { clientUserId: thread.clientUserId, clientId: thread.clientId, revokedAt: null },
+    }),
+    db.fileClient.count({ where: { fileId: thread.fileId, clientId: thread.clientId } }),
+  ]);
+  return grants > 0 && links > 0;
+}
+
 /** Whether the other side is due a notification: never told, or told longer ago than the batching window. */
 export function dueForNotice(lastNotified: Date | null, now: Date): boolean {
   return lastNotified === null || now.getTime() - lastNotified.getTime() >= NOTIFY_WINDOW_MS;
