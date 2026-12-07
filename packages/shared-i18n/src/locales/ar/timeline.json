@@ -46,7 +46,9 @@
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
-    "RETAINER_DEPOSITED": "استلام دفعة مقدمة"
+    "RETAINER_DEPOSITED": "استلام دفعة مقدمة",
+    "PROCESS_STEP_COMPLETED": "إنجاز المرحلة القضائية: {{stepAr}}",
+    "PROCESS_STEP_UNDONE": "إلغاء إنجاز المرحلة القضائية: {{stepAr}}"
   },
   "separator": " · ",
   "unknownPerson": "زميل",

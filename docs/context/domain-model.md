@@ -118,8 +118,11 @@
   dedupeKey? (one live job per key, D-148), createdById, startedAt, finishedAt; the row id is the queue job id (D-130).
 - **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded
   (D-144), partial (D-148), redactionStats (D-131), userId.
-- Phase 2: ContractAnalysis, EvidenceSuggestion, DocumentTemplate, GeneratedDocument, LocalCourtProcess,
-  FileProcessTracker, VoiceNote, IngestedEmail.
+- **LocalCourtProcess** (reference, D-037/D-273) — officeId? (null = platform row), jurisdiction, courtType, fileType?
+  (code, null = any), nameAr, nameEn, isActive, steps JSON `[{id, nameAr, nameEn, description?, typicalDurationDays}]`.
+- **FileProcessTracker** 🔒 — one per file (D-273): processId? (SET NULL), snapshot of the process (courtType, names, steps
+  + completedOn/completedById/note), startedOn, nextDueOn (current step's expected date; overdue = before today).
+- Phase 2: ContractAnalysis, EvidenceSuggestion, DocumentTemplate, GeneratedDocument, VoiceNote, IngestedEmail.
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|

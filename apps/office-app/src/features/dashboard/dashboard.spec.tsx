@@ -51,6 +51,7 @@ const FULL: Dashboard = {
       file: null,
     },
   ],
+  overdueProcessSteps: [],
   activity: {
     items: [
       {

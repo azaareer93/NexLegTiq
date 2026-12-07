@@ -273,6 +273,8 @@ enum TimelineEventType {
   INVOICE_PAID
   RETAINER_DEPOSITED
   INVOICE_SHARED
+  PROCESS_STEP_COMPLETED
+  PROCESS_STEP_UNDONE
 }
 
 enum DocumentType {
@@ -442,6 +444,8 @@ model Office {
   productEvents          ProductEvent[]
   courtReports           CourtReport[]
   retainedInvoices       RetainedInvoice[]
+  courtProcesses         LocalCourtProcess[]
+  processTrackers        FileProcessTracker[]
 
   @@map("offices")
 }
@@ -992,6 +996,7 @@ model LegalFile {
   aiSummaries          AiSummary[]
   embedding            FileEmbedding?
   notes                FileNote[]
+  processTracker       FileProcessTracker?
   witnesses            Witness[]
   tasks                Task[]
   timeEntries          TimeEntry[]
@@ -1366,6 +1371,58 @@ model Judge {
   @@index([courtId])
   @@index([officeId])
   @@map("judges")
+}
+
+/// A court process checklist (MVP-192, D-273): reference data like Court — `officeId` null = a platform row, set = an
+/// office's copy. `steps` is the ordered JSON array `{id, nameAr, nameEn, description, typicalDurationDays}`.
+model LocalCourtProcess {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  officeId     String?      @map("office_id") @db.Uuid
+  jurisdiction Jurisdiction
+  courtType    CourtType    @map("court_type")
+  /// A LegalFileType code of the jurisdiction (D-261); null = any file type. No FK: codes are checked by the API.
+  fileType     String?      @map("file_type")
+  nameAr       String       @map("name_ar")
+  nameEn       String       @map("name_en")
+  steps        Json
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: SetNull would turn an office's rows into platform rows.
+  office   Office?              @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  trackers FileProcessTracker[]
+
+  @@index([jurisdiction, officeId])
+  @@index([officeId])
+  @@map("local_court_processes")
+}
+
+/// The court process of one file (D-273): a snapshot of a LocalCourtProcess, its steps carrying `completedOn`,
+/// `completedById` and `note`. `nextDueOn` is the current step's expected date (null once all are done).
+model FileProcessTracker {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  fileId    String    @map("file_id") @db.Uuid
+  /// Where it was started from; the snapshot stays when that process is deleted.
+  processId String?   @map("process_id") @db.Uuid
+  courtType CourtType @map("court_type")
+  nameAr    String    @map("name_ar")
+  nameEn    String    @map("name_en")
+  steps     Json
+  startedOn DateTime  @map("started_on") @db.Date
+  nextDueOn DateTime? @map("next_due_on") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office  Office             @relation(fields: [officeId], references: [id])
+  file    LegalFile          @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  process LocalCourtProcess? @relation(fields: [processId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@unique([fileId, officeId])
+  @@index([officeId, nextDueOn])
+  @@index([processId])
+  @@map("file_process_trackers")
 }
 
 model PublicProsecutor {

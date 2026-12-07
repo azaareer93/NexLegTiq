@@ -12,6 +12,8 @@
   "publicProsecutor": "Public prosecutor",
   "judge": "Judge",
   "court": "Court",
+  "courtProcess": "Court process",
+  "courtProcessStep": "Step",
   "session": "Hearing",
   "adjourned": "Adjourned",
   "judgment": "Judgment",

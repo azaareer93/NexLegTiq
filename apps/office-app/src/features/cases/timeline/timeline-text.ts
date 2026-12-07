@@ -68,6 +68,15 @@ const SENTENCES: Readonly<Record<string, (r: Reader) => [string, Params]>> = {
     { name: r.person('userId'), role: r.label('fileTeamRole', 'role') },
   ],
   TEAM_MEMBER_REMOVED: (r) => ['TEAM_MEMBER_REMOVED', { name: r.person('userId') }],
+  // Both names travel in the payload (D-273); each language's sentence picks its own.
+  PROCESS_STEP_COMPLETED: (r) => [
+    'PROCESS_STEP_COMPLETED',
+    { stepAr: r.value('stepAr'), stepEn: r.value('stepEn') },
+  ],
+  PROCESS_STEP_UNDONE: (r) => [
+    'PROCESS_STEP_UNDONE',
+    { stepAr: r.value('stepAr'), stepEn: r.value('stepEn') },
+  ],
 };
 
 /**

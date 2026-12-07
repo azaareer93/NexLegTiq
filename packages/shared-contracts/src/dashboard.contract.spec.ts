@@ -34,6 +34,7 @@ describe('DashboardSchema (D-151)', () => {
       newDocuments: 0,
       newClientsThisMonth: null,
       deadlines: [],
+      overdueProcessSteps: [],
       activity: { items: [], names: {} },
       team: null,
       finance: {
