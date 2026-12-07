@@ -118,7 +118,10 @@
   dedupeKey? (one live job per key, D-148), createdById, startedAt, finishedAt; the row id is the queue job id (D-130).
 - **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded
   (D-144), partial (D-148), redactionStats (D-131), userId.
-- Phase 2: ContractAnalysis, EvidenceSuggestion, DocumentTemplate, GeneratedDocument, LocalCourtProcess,
+- **DocumentTemplate** (reference, D-037, D-272) — officeId? (null = platform), nameAr, nameEn?, `category: TemplateCategory`,
+  `language: AR|EN`, country? (Jurisdiction, null = any), body (sanitized HTML subset with `{{merge.fields}}` from the
+  shared-contracts catalogue). Platform rows read-only to offices (duplicate to change).
+- Phase 2: ContractAnalysis, EvidenceSuggestion, GeneratedDocument, LocalCourtProcess,
   FileProcessTracker, VoiceNote, IngestedEmail.
 
 ## Cross-cutting
