@@ -61,3 +61,17 @@ export const CLIENT_UPLOAD_STATUSES = [
   'FAILED',
 ] as const;
 export type ClientUploadStatus = (typeof CLIENT_UPLOAD_STATUSES)[number];
+
+/** Kinds of document template (MVP-188). Mirrors the Prisma enum; labels: `enums.templateCategory.<VALUE>`. */
+export const TEMPLATE_CATEGORIES = [
+  'NDA',
+  'EMPLOYMENT',
+  'RENTAL',
+  'LEGAL_NOTICE',
+  'POA',
+  'COMPANY_FORMATION',
+  'DEMAND_LETTER',
+  'WILL',
+  'OTHER',
+] as const;
+export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
