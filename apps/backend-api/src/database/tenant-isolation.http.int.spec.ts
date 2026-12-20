@@ -66,7 +66,7 @@ describe('tenant isolation over HTTP (two offices)', () => {
     raw = app.get(PrismaService).unscoped();
     a = await seedOffice('HTTP isolation A');
     b = await seedOffice('HTTP isolation B');
-  });
+  }, 60_000);
 
   afterAll(async () => {
     if (raw) {
@@ -81,7 +81,7 @@ describe('tenant isolation over HTTP (two offices)', () => {
     }
     await app?.close();
     process.env = savedEnv;
-  });
+  }, 60_000);
 
   it('should cover at least the legal files', () => {
     expect(WITH_HTTP.map((resource) => resource.model)).toContain('LegalFile');
