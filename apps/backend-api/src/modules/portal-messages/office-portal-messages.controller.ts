@@ -90,7 +90,7 @@ export class OfficePortalMessagesController {
   @Post(':threadId/close')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Close the conversation (read-only) once the file is closed (else 422 BIZ-031)',
+    summary: 'Close the conversation (read-only) once the file is closed (else 422 BIZ-033)',
   })
   @ApiZodResponse(HttpStatus.OK, PortalThreadSummarySchema)
   close(

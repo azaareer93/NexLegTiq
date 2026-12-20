@@ -51,6 +51,15 @@ const FULL: Dashboard = {
       file: null,
     },
   ],
+  overdueProcessSteps: [
+    {
+      file: FILE,
+      stepId: '01920000-0000-7000-8000-0000000003b1',
+      nameAr: 'تبليغ المدعى عليه',
+      nameEn: 'Serve the defendant',
+      expectedOn: '2026-11-02',
+    },
+  ],
   activity: {
     items: [
       {
@@ -125,6 +134,9 @@ describe('Dashboard (D-151)', () => {
         within(screen.getByTestId('dashboard-activity')).getByText('File ⁦2026-LIT-00007⁩ opened'),
       ).toBeTruthy();
       expect(within(screen.getByTestId('dashboard-team')).getByText('⁨Omar Lawyer⁩')).toBeTruthy();
+      const steps = within(screen.getByTestId('dashboard-overdue-steps'));
+      expect(steps.getByText('Serve the defendant')).toBeTruthy();
+      expect(steps.getByText(/^Expected /)).toBeTruthy();
       const unpaid = within(screen.getByTestId('kpi-unpaid'));
       expect(unpaid.getByText('₪1,500.50')).toBeTruthy();
       expect(unpaid.getByText('2 overdue')).toBeTruthy();
@@ -144,7 +156,9 @@ describe('Dashboard (D-151)', () => {
         newClientsThisMonth: null,
         team: null,
         finance: null,
+        overdueProcessSteps: [],
       });
+      expect(screen.queryByTestId('dashboard-overdue-steps')).toBeNull();
       expect(screen.queryByTestId('kpi-clients')).toBeNull();
       expect(screen.queryByTestId('kpi-unpaid')).toBeNull();
       expect(screen.queryByTestId('dashboard-team')).toBeNull();

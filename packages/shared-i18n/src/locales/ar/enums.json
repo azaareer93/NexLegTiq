@@ -315,6 +315,8 @@
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
     "RETAINER_DEPOSITED": "دفعة مقدمة",
+    "PROCESS_STEP_COMPLETED": "إنجاز مرحلة قضائية",
+    "PROCESS_STEP_UNDONE": "إلغاء إنجاز مرحلة قضائية",
     "CLIENT_MESSAGE": "رسالة من الموكل"
   }
 }

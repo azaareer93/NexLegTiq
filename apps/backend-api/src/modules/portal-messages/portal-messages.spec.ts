@@ -241,16 +241,16 @@ describe('OfficePortalMessagesService (D-280)', () => {
 
   it('should refuse a closed thread, one the client no longer reads, or a missing one', async () => {
     const { service } = officeSetup({ thread: thread({ status: 'CLOSED' }) });
-    await expect(service.send(FILE, THREAD, 'x')).rejects.toMatchObject({ code: 'BIZ-030' });
+    await expect(service.send(FILE, THREAD, 'x')).rejects.toMatchObject({ code: 'BIZ-032' });
     const revoked = officeSetup();
     revoked.db.clientPortalAccess.count.mockResolvedValue(0);
     await expect(revoked.service.send(FILE, THREAD, 'x')).rejects.toMatchObject({
-      code: 'BIZ-030',
+      code: 'BIZ-032',
     });
     const unlinked = officeSetup();
     unlinked.db.fileClient.count.mockResolvedValue(0);
     await expect(unlinked.service.send(FILE, THREAD, 'x')).rejects.toMatchObject({
-      code: 'BIZ-030',
+      code: 'BIZ-032',
     });
     const missing = officeSetup({ thread: null });
     await expect(missing.service.send(FILE, THREAD, 'x')).rejects.toMatchObject({
@@ -265,7 +265,7 @@ describe('OfficePortalMessagesService (D-280)', () => {
 
   it('should close only an ended file, reopen only an open one, and change nothing twice', async () => {
     await expect(officeSetup().service.close(FILE, THREAD)).rejects.toMatchObject({
-      code: 'BIZ-031',
+      code: 'BIZ-033',
     });
     const closedFile = officeSetup({ fileStatus: 'CLOSED' });
     await closedFile.service.close(FILE, THREAD);
@@ -281,7 +281,7 @@ describe('OfficePortalMessagesService (D-280)', () => {
     await expect(already.service.reopen(FILE, THREAD)).rejects.toMatchObject({ code: 'BIZ-007' });
     await expect(
       officeSetup({ fileStatus: 'CLOSED' }).service.reopen(FILE, THREAD),
-    ).rejects.toMatchObject({ code: 'BIZ-031' });
+    ).rejects.toMatchObject({ code: 'BIZ-033' });
 
     const reopened = officeSetup({ thread: thread({ status: 'CLOSED' }) });
     await reopened.service.reopen(FILE, THREAD);
@@ -375,7 +375,7 @@ describe('PortalMessagesService (D-280)', () => {
 
     const closed = portalSetup({ thread: thread({ status: 'CLOSED' }) });
     await expect(closed.service.send(ACCOUNT, FILE, 'x', REQUEST)).rejects.toMatchObject({
-      code: 'BIZ-030',
+      code: 'BIZ-032',
     });
   });
 

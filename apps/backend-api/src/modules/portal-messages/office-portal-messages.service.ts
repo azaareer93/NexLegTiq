@@ -47,13 +47,13 @@ type ThreadRow = Prisma.PortalThreadGetPayload<{ select: typeof THREAD_SELECT }>
 function assertMayBecome(status: 'OPEN' | 'CLOSED', fileStatus: string): void {
   const fileEnded = fileStatus === 'CLOSED' || fileStatus === 'ARCHIVED';
   if (status === 'CLOSED' && !fileEnded) {
-    throw new BusinessRuleException('BIZ-031', 'Close the file before its conversations');
+    throw new BusinessRuleException('BIZ-033', 'Close the file before its conversations');
   }
   if (status === 'OPEN' && fileStatus === 'ARCHIVED') {
     throw new BusinessRuleException('BIZ-007', 'The file is archived and read-only');
   }
   if (status === 'OPEN' && fileEnded) {
-    throw new BusinessRuleException('BIZ-031', 'Reopen the file before its conversations');
+    throw new BusinessRuleException('BIZ-033', 'Reopen the file before its conversations');
   }
 }
 
@@ -63,8 +63,8 @@ const MAX_THREADS = 100;
 /**
  * The office side of portal messaging (MVP-202, D-280): everyone with `message:portal` who sees the file reads its
  * conversations and answers them; a thread of another file or office is 404. Answers need the file open to contributions
- * (an archived file is read-only, BIZ-007) and the thread open (BIZ-030). Replying marks the client's messages read.
- * A thread is closed once the file is closed or archived (else BIZ-031) and reopened while the file is open again.
+ * (an archived file is read-only, BIZ-007) and the thread open (BIZ-032). Replying marks the client's messages read.
+ * A thread is closed once the file is closed or archived (else BIZ-033) and reopened while the file is open again.
  */
 @Injectable()
 export class OfficePortalMessagesService {
@@ -116,7 +116,7 @@ export class OfficePortalMessagesService {
       if (!thread) throw new ResourceNotFoundException();
       // A closed thread, or one whose client can no longer read it (access revoked, unlinked from the file).
       if (thread.status === 'CLOSED' || !(await clientStillReaches(tx, { ...thread, fileId }))) {
-        throw new BusinessRuleException('BIZ-030', 'The conversation is closed');
+        throw new BusinessRuleException('BIZ-032', 'The conversation is closed');
       }
       // After the lock: ids (UUID v7) follow the order the file's writes commit in.
       const id = uuidV7();

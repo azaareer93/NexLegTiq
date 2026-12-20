@@ -8,6 +8,7 @@ import {
   FolderOpenOutlined,
   MessageOutlined,
   RobotOutlined,
+  RollbackOutlined,
   ShareAltOutlined,
   SwapOutlined,
   TeamOutlined,
@@ -55,6 +56,8 @@ const ICONS: Readonly<Record<string, React.ReactNode>> = {
   INVOICE_SENT: <DollarOutlined />,
   INVOICE_PAID: <DollarOutlined />,
   INVOICE_SHARED: <DollarOutlined />,
+  PROCESS_STEP_COMPLETED: <CheckCircleOutlined />,
+  PROCESS_STEP_UNDONE: <RollbackOutlined />,
   CLIENT_MESSAGE: <MessageOutlined />,
 };
 

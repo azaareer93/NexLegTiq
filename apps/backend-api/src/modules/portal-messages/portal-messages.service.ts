@@ -95,7 +95,7 @@ export class PortalMessagesService {
             select: { id: true, status: true, officeNotifiedAt: true },
           }));
         if (thread.status === 'CLOSED') {
-          throw new BusinessRuleException('BIZ-030', 'The conversation is closed');
+          throw new BusinessRuleException('BIZ-032', 'The conversation is closed');
         }
         const previous = await tx.portalMessage.findFirst({
           where: { threadId: thread.id },

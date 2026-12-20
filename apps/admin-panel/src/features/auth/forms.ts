@@ -42,7 +42,7 @@ export function parseForm<S extends z.ZodType>(
   }
   form.setFields(
     result.error.issues.map((issue) => ({
-      name: issue.path.map(String),
+      name: issue.path.map((part) => (typeof part === 'number' ? part : String(part))),
       errors: [message(keyOf(issue))],
     })),
   );

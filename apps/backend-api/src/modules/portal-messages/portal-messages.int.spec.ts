@@ -355,7 +355,7 @@ describe('portal messages (HTTP + PostgreSQL)', () => {
     const path = `/api/v1/cases/${f.id}/portal-threads/${thread?.id}`;
 
     expect(codeOf(await http().post(`${path}/close`).set(bearerFor(jwt, o)).expect(422))).toBe(
-      'BIZ-031',
+      'BIZ-033',
     );
     await raw.legalFile.update({ where: { id: f.id }, data: { status: 'CLOSED' } });
     const closed = dataOf<PortalThreadSummary>(
@@ -364,7 +364,7 @@ describe('portal messages (HTTP + PostgreSQL)', () => {
     expect(closed.status).toBe('CLOSED');
     expect(closed.closedAt).not.toBeNull();
 
-    expect(codeOf(await clientSend(layla, f.id, 'Still there?').expect(422))).toBe('BIZ-030');
+    expect(codeOf(await clientSend(layla, f.id, 'Still there?').expect(422))).toBe('BIZ-032');
     expect(
       codeOf(
         await http()
@@ -373,11 +373,11 @@ describe('portal messages (HTTP + PostgreSQL)', () => {
           .send({ body: 'Closing remarks' })
           .expect(422),
       ),
-    ).toBe('BIZ-030');
+    ).toBe('BIZ-032');
     // Reading stays possible.
     await http().get(`${path}/messages`).set(bearerFor(jwt, o)).expect(200);
     expect(codeOf(await http().post(`${path}/reopen`).set(bearerFor(jwt, o)).expect(422))).toBe(
-      'BIZ-031',
+      'BIZ-033',
     );
 
     await raw.legalFile.update({ where: { id: f.id }, data: { status: 'OPEN' } });
@@ -441,7 +441,7 @@ describe('portal messages (HTTP + PostgreSQL)', () => {
           .send({ body: 'Hello?' })
           .expect(422),
       ),
-    ).toBe('BIZ-030');
+    ).toBe('BIZ-032');
     expect(templatesQueued()).toEqual([]);
   }, 60_000);
 });

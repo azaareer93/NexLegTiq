@@ -26,6 +26,16 @@ export const DashboardDeadlineSchema = z.discriminatedUnion('kind', [
 ]);
 export type DashboardDeadline = z.infer<typeof DashboardDeadlineSchema>;
 
+/** The current step of a court process on one of my files, past its expected date (D-273). */
+export const DashboardProcessStepSchema = z.object({
+  file: DashboardFileSchema,
+  stepId: z.uuid(),
+  nameAr: z.string(),
+  nameEn: z.string(),
+  expectedOn: z.iso.date(),
+});
+export type DashboardProcessStep = z.infer<typeof DashboardProcessStepSchema>;
+
 export const DashboardWorkloadSchema = z.object({
   userId: z.uuid(),
   fullName: z.string(),
@@ -72,6 +82,8 @@ export const DashboardSchema = z.object({
   newDocuments: z.number().int(),
   newClientsThisMonth: z.number().int().nullable(),
   deadlines: z.array(DashboardDeadlineSchema),
+  /** Overdue court process steps of my open files, oldest expected date first, at most 20 (D-273). */
+  overdueProcessSteps: z.array(DashboardProcessStepSchema),
   activity: z.object({
     items: z.array(TimelineEventSchema.extend({ file: DashboardFileSchema })),
     names: z.record(z.uuid(), z.string()),
