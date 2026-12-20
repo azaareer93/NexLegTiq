@@ -76,6 +76,7 @@ export {
   DOCUMENT_TYPES,
   FOLDER_SYSTEM_KEYS,
   OCR_STATUSES,
+  TEMPLATE_CATEGORIES,
 } from './document.js';
 export type {
   ClientUploadStatus,
@@ -84,6 +85,7 @@ export type {
   DocumentType,
   FolderSystemKey,
   OcrStatus,
+  TemplateCategory,
 } from './document.js';
 export {
   conditionFor,

@@ -7,10 +7,20 @@ import { ValidationException } from '../errors/app.exception';
 
 /** `title` / `clients.0.id` / `(root)` for whole-body errors. */
 export function zodIssuesToDetails(issues: readonly z.core.$ZodIssue[]): ApiErrorDetail[] {
-  return issues.map((issue) => ({
-    field: issue.path.length > 0 ? issue.path.map(String).join('.') : '(root)',
-    message: issue.message,
-  }));
+  return issues.map((issue) => {
+    // A contract's custom issue may name facts for the message (e.g. the unknown merge field, D-272): strings only.
+    const params =
+      issue.code === 'custom' && issue.params
+        ? Object.fromEntries(
+            Object.entries(issue.params).filter(([, value]) => typeof value === 'string'),
+          )
+        : {};
+    return {
+      field: issue.path.length > 0 ? issue.path.map(String).join('.') : '(root)',
+      message: issue.message,
+      ...(Object.keys(params).length > 0 && { params }),
+    };
+  });
 }
 
 /**

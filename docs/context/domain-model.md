@@ -122,7 +122,10 @@
   (code, null = any), nameAr, nameEn, isActive, steps JSON `[{id, nameAr, nameEn, description?, typicalDurationDays}]`.
 - **FileProcessTracker** 🔒 — one per file (D-273): processId? (SET NULL), snapshot of the process (courtType, names, steps
   + completedOn/completedById/note), startedOn, nextDueOn (current step's expected date; overdue = before today).
-- Phase 2: ContractAnalysis, EvidenceSuggestion, DocumentTemplate, GeneratedDocument, VoiceNote, IngestedEmail.
+- **DocumentTemplate** (reference, D-037, D-272) — officeId? (null = platform), nameAr, nameEn?, `category: TemplateCategory`,
+  `language: AR|EN`, country? (Jurisdiction, null = any), body (sanitized HTML subset with `{{merge.fields}}` from the
+  shared-contracts catalogue). Platform rows read-only to offices (duplicate to change).
+- Phase 2: ContractAnalysis, EvidenceSuggestion, GeneratedDocument, VoiceNote, IngestedEmail.
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|

@@ -80,6 +80,7 @@ export const REFERENCE_MODELS = [
   'Court',
   'Judge',
   'LocalCourtProcess',
+  'DocumentTemplate',
 ] as const satisfies readonly Prisma.ModelName[];
 
 /**
