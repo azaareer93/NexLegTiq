@@ -201,6 +201,15 @@ describe('OfficePortalMessagesService (D-280)', () => {
     expect(empty.db.portalMessage.groupBy).not.toHaveBeenCalled();
   });
 
+  it('should show a closed thread with nothing unread', async () => {
+    const closedAt = new Date('2026-12-07T10:00:00Z');
+    const { service, db } = officeSetup({ thread: thread({ status: 'CLOSED', closedAt }) });
+    db.portalMessage.groupBy.mockResolvedValue([]);
+    const { thread: summary } = await service.conversation(FILE, THREAD, { limit: 30 });
+    expect(summary).toMatchObject({ unreadCount: 0, closedAt: closedAt.toISOString() });
+    await expect(service.threads(FILE)).resolves.toMatchObject([{ unreadCount: 0 }]);
+  });
+
   it('should read a conversation and 404 a thread of another file', async () => {
     const { service } = officeSetup();
     const page = await service.conversation(FILE, THREAD, { limit: 30 });
@@ -318,6 +327,13 @@ describe('PortalMessagesService (D-280)', () => {
     await expect(service.read(ACCOUNT, FILE)).rejects.toMatchObject({ code: 'RES-001' });
     const none = portalSetup({ grants: [] });
     await expect(none.service.unreadCount(ACCOUNT)).resolves.toEqual({ count: 0 });
+  });
+
+  it('should find the file in the second office of an account with two', async () => {
+    const { service, db } = portalSetup({ grants: [grant, { ...grant, officeId: 'o2' }] });
+    db.legalFile.count.mockResolvedValueOnce(0);
+    await expect(service.read(ACCOUNT, FILE)).resolves.toEqual({ count: 2 });
+    expect(db.portalMessage.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('should create the thread on the first message, record the turn and tell the office', async () => {
@@ -455,6 +471,26 @@ describe('PortalMessageNotifier (D-280)', () => {
     const optedOut = notifierSetup({ MESSAGES: { email: false } });
     await optedOut.notifier.clientWrote(ref, USER, true);
     expect(optedOut.mail.send).not.toHaveBeenCalled();
+  });
+
+  it('should notify and email nobody when no one in the office may message', async () => {
+    const { notifier, db, notifications, mail, logger } = notifierSetup();
+    db.user.findFirst.mockResolvedValue(null);
+    await notifier.clientWrote(ref, USER, true);
+    expect(notifications.notify).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('should email the client in English for an English office', async () => {
+    const { notifier, db, mail } = notifierSetup();
+    const row = await db.portalThread.findFirstOrThrow();
+    db.portalThread.findFirstOrThrow.mockResolvedValue({
+      ...row,
+      office: { name: 'Office', defaultLanguage: 'EN' },
+    });
+    await notifier.officeWrote(ref, USER, true);
+    expect(mail.send.mock.calls[0]?.[2]).toBe('EN');
   });
 
   it('should email the client in the office language when due, and swallow failures', async () => {
