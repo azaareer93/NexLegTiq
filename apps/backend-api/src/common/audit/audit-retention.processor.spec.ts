@@ -38,6 +38,7 @@ function build(queue: unknown = { upsertJobScheduler: jest.fn() }) {
     receipts as never,
     { run: jest.fn() } as never,
     { run: jest.fn().mockResolvedValue({ purged: 1, expired: 0 }) } as never,
+    { run: jest.fn() } as never,
   );
   return { processor, logger, overdue, pdfs, receipts };
 }

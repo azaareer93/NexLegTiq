@@ -8,6 +8,8 @@ import { extractable, extractText } from './extraction/extract-text';
 import { ocr, ocrable } from './extraction/ocr';
 import type { OcrResult } from './extraction/ocr';
 import { processedNotification } from './extraction/processed-notification';
+import { tesseractText, templateText } from './extraction/version-text';
+import type { VersionText } from './extraction/version-text';
 import { visionWithin, weakRead } from './extraction/vision';
 import { RealtimePublisher } from '../../common/realtime/realtime.publisher';
 import { StorageService } from '../../common/storage/storage.service';
@@ -32,15 +34,6 @@ interface ProcessedVersion {
     readonly name: string;
     readonly documentType: DocumentType;
   };
-}
-
-interface VersionText {
-  readonly text: string;
-  readonly pageCount: number | null;
-  readonly ocrEngine: string;
-  readonly ocrConfidence?: number | null;
-  readonly pageConfidences?: (number | null)[];
-  readonly ocrCostUsd?: string;
 }
 
 /** Why processing failed: EXT-002 (could not finish — a retry may succeed) or VAL-005 (unreadable — it will not). */
@@ -72,14 +65,6 @@ async function readAll(stream: NodeJS.ReadableStream, signal: AbortSignal): Prom
  * — `document.processed` (ids only) when it is ready or failed, and an in-app notification when it failed. A version
  * replaced or a document deleted meanwhile changes nothing.
  */
-const tesseractText = (result: OcrResult): VersionText => ({
-  text: result.text,
-  pageCount: result.pageCount,
-  ocrEngine: 'tesseract',
-  ocrConfidence: result.confidence,
-  pageConfidences: [...result.pageConfidences],
-});
-
 @Injectable()
 export class DocumentExtraction {
   constructor(
@@ -115,6 +100,9 @@ export class DocumentExtraction {
       },
     });
     if (!version) return 'SUPERSEDED';
+    // A generated document (D-283) brings its text: read back from a PDF, Arabic comes out in visual order.
+    const generated = await templateText(this.prisma.db, job);
+    if (generated) return this.finish(job, version, generated);
     const { mimeType } = version;
     if (!(await this.worthReading(job, mimeType))) return this.finish(job, version, null);
     const content = await readAll(await this.storage.getStream(version.storageKey), signal);

@@ -14,6 +14,12 @@ import {
   OfficeExportJobSchema,
 } from '../../modules/data-export/office-export.builder';
 import type { OfficeExportJob } from '../../modules/data-export/office-export.builder';
+import {
+  GENERATE_DOCUMENT_JOB,
+  GenerateDocumentJobSchema,
+} from '../../modules/generated-documents/generated-document-rows';
+import type { GenerateDocumentJob } from '../../modules/generated-documents/generated-document-rows';
+import { GeneratedDocumentBuilder } from '../../modules/generated-documents/generated-document.builder';
 import { InvoiceOverdueSweep } from '../../modules/invoices/invoice-overdue.sweep';
 import {
   InvoicePdfJobSchema,
@@ -61,10 +67,14 @@ export const PURGE_SCHEDULE = { pattern: '0 3 * * *', tz: 'UTC' } as const;
 @Injectable()
 @Processor(QUEUE.REPORT, workerOptions(QUEUE.REPORT))
 export class AuditRetentionProcessor
-  extends TenantProcessor<InvoicePdfJob | ReceiptJob>
+  extends TenantProcessor<InvoicePdfJob | ReceiptJob | GenerateDocumentJob>
   implements OnApplicationBootstrap
 {
-  protected readonly schema = z.union([InvoicePdfJobSchema, ReceiptJobSchema]);
+  protected readonly schema = z.union([
+    InvoicePdfJobSchema,
+    ReceiptJobSchema,
+    GenerateDocumentJobSchema,
+  ]);
 
   constructor(
     tenant: TenantRunner,
@@ -76,6 +86,7 @@ export class AuditRetentionProcessor
     private readonly receipts: ReceiptPdfRenderer,
     private readonly exports: OfficeExportBuilder,
     private readonly offices: OfficePurge,
+    private readonly generated: GeneratedDocumentBuilder,
   ) {
     super(tenant, prisma, logger);
   }
@@ -102,7 +113,9 @@ export class AuditRetentionProcessor
   }
 
   /** The purge spans every office, so it runs before the tenant checks of `TenantProcessor.process`. */
-  override async process(job: Job<(InvoicePdfJob | ReceiptJob) & TenantJobData>): Promise<unknown> {
+  override async process(
+    job: Job<(InvoicePdfJob | ReceiptJob | GenerateDocumentJob) & TenantJobData>,
+  ): Promise<unknown> {
     if (job.name === PURGE_AUDIT_LOGS_JOB) return this.purge();
     // A platform job: only the scheduler's (no office in its data) may run it, never a job someone queued for an office.
     if (job.name === MARK_OVERDUE_INVOICES_JOB && !('officeId' in (job.data ?? {}))) {
@@ -115,7 +128,7 @@ export class AuditRetentionProcessor
   }
 
   protected handle(
-    job: Job<(InvoicePdfJob | ReceiptJob | OfficeExportJob) & TenantJobData>,
+    job: Job<(InvoicePdfJob | ReceiptJob | OfficeExportJob | GenerateDocumentJob) & TenantJobData>,
     signal: AbortSignal,
   ): Promise<unknown> {
     const id = String(job.id);
@@ -127,6 +140,10 @@ export class AuditRetentionProcessor
     }
     if (job.name === OFFICE_EXPORT_JOB)
       return this.exports.run(payload(OfficeExportJobSchema, job.data));
+    if (job.name === GENERATE_DOCUMENT_JOB) {
+      const last = job.attemptsMade + 1 >= (job.opts?.attempts ?? 1);
+      return this.generated.run(payload(GenerateDocumentJobSchema, job.data), signal, last);
+    }
     throw new UnrecoverableError(`Unknown report job ${job.name}`);
   }
 

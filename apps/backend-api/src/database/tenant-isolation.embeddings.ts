@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { documentIn, fileIn } from './tenant-isolation.fixtures';
 import type { TenantResource } from './tenant-isolation.matrix';
 
@@ -34,5 +36,25 @@ export const EMBEDDING_RESOURCES: readonly TenantResource[] = [
         },
       }),
     update: { sourceHash: '1'.repeat(64) },
+  },
+  // A generation job (D-283), kept here with the other rows derived from documents; HTTP isolation in
+  // generated-documents.int.spec.ts.
+  {
+    model: 'GeneratedDocument',
+    create: async (db, office) =>
+      db.generatedDocument.create({
+        data: {
+          id: randomUUID(),
+          officeId: office.officeId,
+          fileId: (await fileIn(db, office)).id,
+          templateId: randomUUID(),
+          templateName: 'Isolation template',
+          templateUpdatedAt: new Date(),
+          language: 'AR',
+          format: 'PDF',
+          createdById: office.userId,
+        },
+      }),
+    update: { templateName: 'Renamed' },
   },
 ];
