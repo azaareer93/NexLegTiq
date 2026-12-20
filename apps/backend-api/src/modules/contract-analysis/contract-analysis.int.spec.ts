@@ -55,7 +55,7 @@ const ANALYSIS = {
   recommendations: ['Cap the penalty at a reasonable rate.'],
 };
 
-/** D-274 end to end on real PostgreSQL and Redis, with the fake provider (never a real one in CI). */
+/** D-282 end to end on real PostgreSQL and Redis, with the fake provider (never a real one in CI). */
 describe('Contract analysis (integration)', () => {
   let app: NestExpressApplication;
   let raw: PrismaClient;

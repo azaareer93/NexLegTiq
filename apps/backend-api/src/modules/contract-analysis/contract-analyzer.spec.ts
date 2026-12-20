@@ -89,7 +89,7 @@ function setup({
   return { service, registry, executor, access, tx, db };
 }
 
-describe('ContractAnalyzer (D-274)', () => {
+describe('ContractAnalyzer (D-282)', () => {
   it('should register its job, analyse a short contract in one counted call and drop invented excerpts', async () => {
     const { registry, executor, access, tx } = setup();
     await expect(registry.get('analyze-contract')?.(FIELDS, CONTEXT)).resolves.toEqual({

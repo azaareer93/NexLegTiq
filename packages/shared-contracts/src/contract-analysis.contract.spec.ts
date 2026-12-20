@@ -5,7 +5,7 @@ import {
 
 const ID = '01920000-0000-7000-8000-000000000001';
 
-describe('contract analysis contracts (D-274)', () => {
+describe('contract analysis contracts (D-282)', () => {
   it('should accept a request in Arabic or English only, not forced by default', () => {
     expect(CreateContractAnalysisSchema.parse({ language: 'AR' })).toEqual({
       language: 'AR',

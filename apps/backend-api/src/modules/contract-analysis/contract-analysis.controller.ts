@@ -21,7 +21,7 @@ import { RequirePermissions } from '../../common/rbac/permissions.decorator';
 
 const documentId = new ParseUUIDPipe({ exceptionFactory: () => new ResourceNotFoundException() });
 
-/** AI contract analysis of a document (D-274): asked for here, followed through `GET /jobs/:id`. */
+/** AI contract analysis of a document (D-282): asked for here, followed through `GET /jobs/:id`. */
 @ApiTags('ai')
 @ApiBearerAuth('JWT')
 @Controller('documents/:id/contract-analysis')

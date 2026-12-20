@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-/** The `ai` job that analyses a contract (D-274). */
+/** The `ai` job that analyses a contract (D-282). */
 export const ANALYZE_CONTRACT_JOB = 'analyze-contract';
 
-/** The usage feature the office's AI quota counts it under (D-274). */
+/** The usage feature the office's AI quota counts it under (D-282). */
 export const CONTRACT_ANALYSIS_FEATURE = 'CONTRACT_ANALYSIS';
 
 /**

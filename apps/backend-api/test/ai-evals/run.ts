@@ -1,5 +1,5 @@
 /**
- * AI evals (D-195, D-274): `pnpm nx run backend-api:ai-evals --feature summary|contract [--provider openai|gemini|fake]`.
+ * AI evals (D-195, D-282): `pnpm nx run backend-api:ai-evals --feature summary|contract [--provider openai|gemini|fake]`.
  * Manual and local only — a real provider needs its key and model exported in the shell (OPENAI_API_KEY + OPENAI_MODEL
  * or GEMINI_API_KEY + GEMINI_MODEL; optional AI_MODEL_PRICES, AI_TIMEOUT_MS). Never run in CI. A real run writes
  * `docs/ai-evals/<date>-<promptVersion>.md`; `--provider fake` (answers with the references) only checks the harness.
@@ -101,7 +101,7 @@ async function summary(env: Env, date: string): Promise<Outcome> {
   };
 }
 
-/** The contract analysis set (D-274). */
+/** The contract analysis set (D-282). */
 async function contract(env: Env, date: string): Promise<Outcome> {
   const fixtures = loadContractFixtures(join(__dirname, 'fixtures', 'contract'));
   const provider = buildProvider(values.provider, env, fixtures.map(fakeAnalysis));

@@ -2069,7 +2069,7 @@ model AiSummary {
   @@map("ai_summaries")
 }
 
-/// An AI contract analysis of a document version against its file's jurisdiction (MVP-181, D-274). Append-only like
+/// An AI contract analysis of a document version against its file's jurisdiction (MVP-181, D-282). Append-only like
 /// summaries (D-148): UPDATE is revoked from the app role; a forced re-analysis adds a newer row and reads take the newest.
 model ContractAnalysis {
   id              String       @id @default(uuid(7)) @db.Uuid

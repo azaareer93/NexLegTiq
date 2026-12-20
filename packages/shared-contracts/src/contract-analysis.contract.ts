@@ -1,7 +1,7 @@
 import { AI_RISK_LEVELS, JURISDICTIONS } from '@nexlegtiq/shared-types';
 import { z } from 'zod';
 
-/** `POST /documents/:id/contract-analysis` (D-274): analyse the document's current version — 202 `{jobId}`, or 200 when stored. */
+/** `POST /documents/:id/contract-analysis` (D-282): analyse the document's current version — 202 `{jobId}`, or 200 when stored. */
 export const CreateContractAnalysisSchema = z.object({
   language: z.enum(['AR', 'EN']),
   /** Analyse again although an analysis of this version, language and prompt is stored (counts against the quota). */
@@ -19,7 +19,7 @@ export const ContractClauseSchema = z.object({
 export type ContractClause = z.infer<typeof ContractClauseSchema>;
 
 /**
- * A contract analysis against the file's jurisdiction (D-274): always shown with the AI disclaimer (D-057);
+ * A contract analysis against the file's jurisdiction (D-282): always shown with the AI disclaimer (D-057);
  * recommendations are suggestions a lawyer confirms, never applied on their own.
  */
 export const ContractAnalysisSchema = z.object({

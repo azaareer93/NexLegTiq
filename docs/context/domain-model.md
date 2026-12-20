@@ -116,7 +116,7 @@
   chunks, aiJobId?, createdById, createdAt; append-only, unique per source + version + language + prompt version (D-148).
 - **ContractAnalysis** 🔒 — documentId, fileId, versionNumber, language, jurisdiction (the file's), riskScore 0–100,
   riskLevel, clauses JSON `[{title, excerpt, risk, explanation}]`, missingClauses JSON, recommendations JSON,
-  droppedClauses, model, provider, promptVersion, chunks, regeneration, aiJobId?, createdById; append-only (D-274).
+  droppedClauses, model, provider, promptVersion, chunks, regeneration, aiJobId?, createdById; append-only (D-282).
 - **AiJob** 🔒 — type, sourceType, sourceId, status QUEUED|RUNNING|SUCCEEDED|FAILED, errorCode, attempts, result (ids only),
   dedupeKey? (one live job per key, D-148), createdById, startedAt, finishedAt; the row id is the queue job id (D-130).
 - **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded

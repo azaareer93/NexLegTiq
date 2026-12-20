@@ -9,19 +9,19 @@ import type { AiPrompt } from '../ai-executor';
 const item = (max: number) => z.string().trim().min(1).max(max);
 const RISK = z.enum(AI_RISK_LEVELS);
 
-/** The level of a score, by the bands the prompt states: the stored level always matches the score (D-274). */
+/** The level of a score, by the bands the prompt states: the stored level always matches the score (D-282). */
 export const riskLevelOf = (score: number): AiRiskLevel =>
   score >= 67 ? 'HIGH' : score >= 34 ? 'MEDIUM' : 'LOW';
 
 const ClauseSchema = z.object({
   title: item(200),
-  /** Quoted word for word from the contract; checked against the text after the answer (D-274). */
+  /** Quoted word for word from the contract; checked against the text after the answer (D-282). */
   excerpt: item(1000),
   risk: RISK,
   explanation: item(1000),
 });
 
-/** The analysis the model returns (D-274); the stored row carries the same fields plus what the job knows. */
+/** The analysis the model returns (D-282); the stored row carries the same fields plus what the job knows. */
 export const ContractAnalysisOutputSchema = z.object({
   riskScore: z.number().int().min(0).max(100),
   riskLevel: RISK,
@@ -82,7 +82,7 @@ export const lawOf = (jurisdiction: Jurisdiction): string =>
     : `Assess it under the law and the usual contract practice of ${COUNTRY[jurisdiction]}.`;
 
 /**
- * Contract analysis prompts, version 1 (D-274). A contract that fits one call is analysed directly; a long one is read
+ * Contract analysis prompts, version 1 (D-282). A contract that fits one call is analysed directly; a long one is read
  * in parts (`part`), whose notes are then merged (`merge`). The jurisdiction (the file's country) is stated in every
  * prompt. Never edit a released version in place: add `contract-analysis.v2.ts`.
  */

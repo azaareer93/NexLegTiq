@@ -8,7 +8,7 @@ const fold = (text: string): string =>
     .trim();
 
 /**
- * The clauses whose excerpt really is in the contract (D-274): an excerpt is kept when every piece of it (an ellipsis
+ * The clauses whose excerpt really is in the contract (D-282): an excerpt is kept when every piece of it (an ellipsis
  * splits pieces) appears in the source, in order. The rest are hallucinated quotes: dropped and counted.
  */
 export function keepQuoted<T extends { readonly excerpt: string }>(

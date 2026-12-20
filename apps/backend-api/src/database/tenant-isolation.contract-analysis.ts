@@ -1,7 +1,7 @@
 import { documentIn } from './tenant-isolation.fixtures';
 import type { TenantResource } from './tenant-isolation.matrix';
 
-/** Contract analyses (D-274): their HTTP isolation (another office → 404) is in contract-analysis.int.spec.ts. */
+/** Contract analyses (D-282): their HTTP isolation (another office → 404) is in contract-analysis.int.spec.ts. */
 export const CONTRACT_ANALYSIS_RESOURCES: readonly TenantResource[] = [
   {
     model: 'ContractAnalysis',

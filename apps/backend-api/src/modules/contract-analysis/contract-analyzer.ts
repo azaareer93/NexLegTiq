@@ -45,7 +45,7 @@ interface Target {
 const PARALLEL_PARTS = 4;
 
 /**
- * Analyses the contract version asked for against its file's jurisdiction (D-274), like a document summary (D-148): read
+ * Analyses the contract version asked for against its file's jurisdiction (D-282), like a document summary (D-148): read
  * whole when it fits one part, else part by part (four at a time, the first part counted, the rest and the merge
  * `partial`) and the notes merged. Clauses whose excerpt is not in the text are dropped and counted. An analysis of
  * that version and language under the current prompt is reused instead of paying again.

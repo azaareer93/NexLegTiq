@@ -37,7 +37,7 @@ export const ContractFixtureSchema = z.object({
 });
 export type ContractFixture = z.infer<typeof ContractFixtureSchema>;
 
-/** Provisional thresholds (D-274) until the first approved baseline. */
+/** Provisional thresholds (D-282) until the first approved baseline. */
 export const CONTRACT_THRESHOLDS = { recall: 0.7, schemaPassRate: 0.95 } as const;
 
 export interface ContractResult {
@@ -207,7 +207,7 @@ export function renderContractReport(run: ContractRun, date: string): string {
     `Provider **${run.provider}**, model **${run.model}**, ${run.results.length} contracts, total cost **$${total.toFixed(4)}**, latency p95 ${(p95 / 1000).toFixed(1)} s.`,
     run.provider === 'fake'
       ? 'Result: **HARNESS CHECK ONLY** — the fake provider answers from the expectations; never paste this as an eval.'
-      : `Result: **${all.every((c) => c.pass) ? 'PASS' : 'FAIL'}** (thresholds: D-274).`,
+      : `Result: **${all.every((c) => c.pass) ? 'PASS' : 'FAIL'}** (thresholds: D-282).`,
     '',
     '| Check | Value | Target | |',
     '| --- | --- | --- | --- |',

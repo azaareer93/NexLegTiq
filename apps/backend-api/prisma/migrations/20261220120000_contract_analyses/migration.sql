@@ -44,7 +44,7 @@ ALTER TABLE "contract_analyses" ADD CONSTRAINT "contract_analyses_file_id_office
 -- AddForeignKey
 ALTER TABLE "contract_analyses" ADD CONSTRAINT "contract_analyses_created_by_id_office_id_fkey" FOREIGN KEY ("created_by_id", "office_id") REFERENCES "users"("id", "office_id") ON DELETE RESTRICT ON UPDATE RESTRICT;
 
--- Analyses are history: append-only for the app role, like ai_summaries (D-148, D-274).
+-- Analyses are history: append-only for the app role, like ai_summaries (D-148, D-282).
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nexlegtiq_app') THEN

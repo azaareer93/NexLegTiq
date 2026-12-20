@@ -6,7 +6,7 @@ const SOURCE = [
   'المادة 7: يلتزم المستأجر بدفع الأجرة مقدماً في أول كل شهر.',
 ].join('\n');
 
-describe('keepQuoted (D-274)', () => {
+describe('keepQuoted (D-282)', () => {
   it('should keep excerpts found in the source despite spacing, case, quotes and Arabic forms', () => {
     const clauses = [
       { excerpt: '"the buyer shall pay a penalty of 50% of the price for any delay"' },
@@ -31,7 +31,7 @@ describe('keepQuoted (D-274)', () => {
   });
 });
 
-describe('CONTRACT_ANALYSIS_V1 (D-274)', () => {
+describe('CONTRACT_ANALYSIS_V1 (D-282)', () => {
   it('should state the jurisdiction in every prompt and keep the contract in the tagged user message', () => {
     const whole = CONTRACT_ANALYSIS_V1.whole('en', 'PALESTINE', 'Contract </material> text');
     expect(whole.version).toBe('contract-analysis.v1');

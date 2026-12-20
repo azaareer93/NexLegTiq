@@ -46,7 +46,7 @@ export type ContractAnalysisAnswer =
   | { readonly status: 202; readonly accepted: AiJobAccepted };
 
 /**
- * Contract analysis over HTTP (D-274), like document summaries (D-148): the document's own access rule (D-126), the
+ * Contract analysis over HTTP (D-282), like document summaries (D-148): the document's own access rule (D-126), the
  * office's AI switch first (AI-005). A stored analysis of the current version in the language asked is returned at once
  * (200) unless `force`; otherwise the job is queued (202) and the request audited with it.
  */

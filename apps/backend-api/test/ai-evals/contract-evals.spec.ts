@@ -13,7 +13,7 @@ import { FakeAiProvider } from '../../src/modules/ai/providers/fake.provider';
 
 const fixtures = loadContractFixtures(join(__dirname, 'fixtures', 'contract'));
 
-describe('contract evals (D-274)', () => {
+describe('contract evals (D-282)', () => {
   it('should hold 3 synthetic contracts per language, each quoting only its own names', () => {
     expect(fixtures.filter((f) => f.language === 'ar')).toHaveLength(3);
     expect(fixtures.filter((f) => f.language === 'en')).toHaveLength(3);
