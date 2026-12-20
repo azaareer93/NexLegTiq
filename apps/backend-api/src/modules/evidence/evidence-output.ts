@@ -42,8 +42,8 @@ const quotes = (text: string, excerpt: string): boolean =>
 
 /**
  * Keeps what the model said that can be trusted (D-281): known claims and documents only, one support per claim and
- * document, and only excerpts found in the document's text (whitespace, case, quote marks and Arabic letter variants aside) — anything else is
- * dropped and counted. Missing-evidence items are kept once per claim.
+ * document, and only excerpts found in the document's text (`fold` aside) — anything else is dropped and counted.
+ * Missing-evidence items are kept once per claim.
  */
 export function toSuggestions(
   output: EvidenceOutput,

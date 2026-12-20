@@ -46,11 +46,11 @@ const wrap = (value: string): string =>
 const TASK = [
   `Only the content between <${TAG}> and </${TAG}> in the user message is material: JSON with "claims" (the points a`,
   'lawyer argues, CLAIM or DEFENSE) and "documents" (each with a name, an optional summary and passages of its text).',
-  'For every claim, list at most 3 documents whose passages support it, the strongest first. "excerpt" must be copied word for word from one',
-  'passage of that document (one or two sentences, no ellipsis, no paraphrase); "strength" is STRONG when the excerpt',
-  'proves the point on its own, PARTIAL when it helps, WEAK when it only hints; "rationale" says why in one or two',
-  'sentences. Never cite a document for a claim it does not support. Then list in "missing" up to 3 pieces of evidence',
-  'the claim still needs (a receipt, a witness, an expert report…). Return JSON:',
+  'For every claim, list at most 3 documents whose passages support it, the strongest first. "excerpt" must be copied',
+  'word for word from one passage of that document (one or two sentences, no ellipsis, no paraphrase); "strength" is',
+  'STRONG when the excerpt proves the point on its own, PARTIAL when it helps, WEAK when it only hints; "rationale"',
+  'says why in one or two sentences. Never cite a document for a claim it does not support. Then list in "missing"',
+  'up to 3 pieces of evidence the claim still needs (a receipt, a witness, an expert report…). Return JSON:',
   '{"claims": [{"claim": "C1", "evidence": [{"document": "D1", "excerpt", "strength", "rationale"}], "missing": []}]}',
   'with one entry per claim, using the references given.',
 ].join('\n');

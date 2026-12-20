@@ -53,9 +53,9 @@ const chunk = <T>(items: readonly T[], size: number): T[][] =>
  * (those its creator could see), each with its newest summary of the current version and its passages
  * (`EvidencePassages`), go to the model five claims at a time (the suggestions of 30 claims do not fit one answer), as one
  * operation of the quota: feature `EVIDENCE`, the first call counts, the others are `partial` (D-148), each cached per
- * job so a retry does not pay twice. Only supports
- * whose excerpt is found in the document survive (`toSuggestions`). The file's PROPOSED rows its creator could see are then replaced; decided
- * ones stay, and a claim–document pair already decided is not proposed again.
+ * job so a retry does not pay twice. Only supports whose excerpt is found in the document survive (`toSuggestions`).
+ * The file's PROPOSED rows its creator could see are then replaced; decided ones stay, and a claim–document pair already
+ * decided is not proposed again.
  */
 @Injectable()
 export class EvidenceSuggester extends BaseAiService implements OnModuleInit {

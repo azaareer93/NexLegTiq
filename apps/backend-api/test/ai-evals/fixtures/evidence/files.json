@@ -1,0 +1,106 @@
+[
+  {
+    "id": "en-01-unpaid-rent",
+    "language": "en",
+    "names": ["Samir Testwood", "Hala Sampleton"],
+    "documents": [
+      {
+        "name": "Lease contract",
+        "text": "Lease of a shop in Ramallah signed on 1 January 2025. The landlord Samir Testwood lets the shop to Hala Sampleton for 3,000 shekels a month, due on the first day of each month. The tenant must give two months of written notice before leaving."
+      },
+      {
+        "name": "Bank statement",
+        "text": "Account statement for January to June 2025. Transfers received from Hala Sampleton: 3,000 shekels on 2 January, 3,000 shekels on 1 February. No transfer was received from her in March, April, May or June."
+      },
+      {
+        "name": "Building maintenance offer",
+        "text": "Price offer for repainting the stairs of the building and replacing two windows on the third floor. The offer is valid for thirty days."
+      }
+    ],
+    "claims": [
+      {
+        "kind": "CLAIM",
+        "text": "The tenant did not pay the rent from March to June 2025.",
+        "supportedBy": ["Bank statement"]
+      },
+      {
+        "kind": "CLAIM",
+        "text": "The monthly rent agreed is 3,000 shekels.",
+        "supportedBy": ["Lease contract"]
+      },
+      {
+        "kind": "CLAIM",
+        "text": "The tenant damaged the shop's electrical installation.",
+        "supportedBy": []
+      }
+    ]
+  },
+  {
+    "id": "ar-01-labour-dismissal",
+    "language": "ar",
+    "names": ["رامي التجريبي", "شركة النموذج للتجارة"],
+    "documents": [
+      {
+        "name": "عقد العمل",
+        "text": "عقد عمل غير محدد المدة بدأ بتاريخ 1 أيار 2019 بين شركة النموذج للتجارة والعامل رامي التجريبي بوظيفة محاسب، براتب شهري قدره 4,500 شيكل."
+      },
+      {
+        "name": "كتاب إنهاء الخدمة",
+        "text": "نحيطكم علماً بأنه تقرر إنهاء خدمات العامل رامي التجريبي اعتباراً من تاريخ هذا الكتاب الواقع في 10 آذار 2025، وذلك دون حاجة إلى إشعار مسبق ولأسباب تتعلق بإعادة الهيكلة."
+      },
+      {
+        "name": "كشف الحضور",
+        "text": "كشف حضور وانصراف المحاسب للفترة من كانون الثاني إلى آذار 2025: لا يوجد أي غياب مسجل، وعدد ساعات العمل الأسبوعية 45 ساعة."
+      }
+    ],
+    "claims": [
+      {
+        "kind": "CLAIM",
+        "text": "فُصل العامل من العمل دون إشعار مسبق.",
+        "supportedBy": ["كتاب إنهاء الخدمة"]
+      },
+      {
+        "kind": "CLAIM",
+        "text": "كان راتب العامل الشهري 4,500 شيكل.",
+        "supportedBy": ["عقد العمل"]
+      },
+      {
+        "kind": "DEFENSE",
+        "text": "كان العامل يتغيب عن العمل باستمرار وقد وُجهت إليه إنذارات خطية.",
+        "supportedBy": []
+      }
+    ]
+  },
+  {
+    "id": "ar-02-supply-contract",
+    "language": "ar",
+    "names": ["مؤسسة المثال للتوريد", "ليلى النموذجية"],
+    "documents": [
+      {
+        "name": "أمر التوريد",
+        "text": "أمر توريد رقم 77 بتاريخ 5 شباط 2025: تلتزم مؤسسة المثال للتوريد بتسليم 200 طاولة مدرسية إلى ليلى النموذجية في موعد أقصاه 1 آذار 2025 بثمن إجمالي قدره 40,000 شيكل."
+      },
+      {
+        "name": "سند الاستلام",
+        "text": "استلمت المشترية بتاريخ 25 نيسان 2025 عدد 200 طاولة مدرسية، وقد تبين عند الفحص وجود كسور في 35 طاولة منها، وسُجل هذا التحفظ على السند بتوقيع السائق."
+      }
+    ],
+    "claims": [
+      {
+        "kind": "CLAIM",
+        "text": "تأخرت المورّدة في التسليم عن الموعد المتفق عليه.",
+        "supportedBy": ["أمر التوريد", "سند الاستلام"]
+      },
+      {
+        "kind": "CLAIM",
+        "text": "كان جزء من البضاعة معيباً عند الاستلام.",
+        "supportedBy": ["سند الاستلام"]
+      },
+      {
+        "kind": "DEFENSE",
+        "text": "كان التأخير بسبب قوة قاهرة هي إغلاق المعبر.",
+        "supportedBy": []
+      }
+    ]
+  }
+]
