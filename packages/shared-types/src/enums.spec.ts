@@ -7,6 +7,7 @@ import {
   DOCUMENT_TYPES,
   FOLDER_SYSTEM_KEYS,
   OCR_STATUSES,
+  TEMPLATE_CATEGORIES,
 } from './document.js';
 import { INVOICE_PAYMENT_METHODS, INVOICE_STATUSES, RETAINER_ENTRY_KINDS } from './invoice.js';
 import {
@@ -55,6 +56,7 @@ describe('enum value lists', () => {
       DOCUMENT_LANGUAGES,
       CLIENT_UPLOAD_STATUSES,
       FOLDER_SYSTEM_KEYS,
+      TEMPLATE_CATEGORIES,
       SUBSCRIPTION_STATUSES,
       PLATFORM_PAYMENT_METHODS,
       DIGIT_STYLES,

@@ -278,6 +278,17 @@
     "BLOCKED": "متوقفة",
     "DONE": "منجزة"
   },
+  "templateCategory": {
+    "NDA": "اتفاقية عدم إفصاح",
+    "EMPLOYMENT": "عمل",
+    "RENTAL": "إيجار",
+    "LEGAL_NOTICE": "إنذار عدلي",
+    "POA": "وكالة",
+    "COMPANY_FORMATION": "تأسيس شركة",
+    "DEMAND_LETTER": "كتاب مطالبة",
+    "WILL": "وصية",
+    "OTHER": "أخرى"
+  },
   "timelineEventType": {
     "FILE_OPENED": "فتح الملف",
     "FILE_CLOSED": "إغلاق الملف",

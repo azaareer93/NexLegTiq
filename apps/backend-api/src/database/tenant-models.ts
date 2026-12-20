@@ -74,7 +74,11 @@ export type TenantModel = (typeof TENANT_MODELS)[number];
  * Reference models (D-037, D-115): `officeId` null = a platform row (seeded) every office reads, set = an office's own
  * row. The tenant extension lets an office read both and write only its own.
  */
-export const REFERENCE_MODELS = ['Court', 'Judge'] as const satisfies readonly Prisma.ModelName[];
+export const REFERENCE_MODELS = [
+  'Court',
+  'Judge',
+  'DocumentTemplate',
+] as const satisfies readonly Prisma.ModelName[];
 
 /**
  * To-one relations into reference models that a database trigger keeps visible to the row's office (migration
