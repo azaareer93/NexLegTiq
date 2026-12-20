@@ -306,6 +306,7 @@
     "TEAM_MEMBER_REMOVED": "إزالة عضو من الفريق",
     "WITNESS_STATEMENT_ADDED": "إضافة شهادة",
     "SUMMARY_GENERATED": "ملخص بالذكاء الاصطناعي",
+    "EVIDENCE_ACCEPTED": "ربط دليل",
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",

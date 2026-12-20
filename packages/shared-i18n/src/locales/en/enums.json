@@ -306,6 +306,7 @@
     "TEAM_MEMBER_REMOVED": "Team member removed",
     "WITNESS_STATEMENT_ADDED": "Testimony added",
     "SUMMARY_GENERATED": "AI summary",
+    "EVIDENCE_ACCEPTED": "Evidence linked",
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
