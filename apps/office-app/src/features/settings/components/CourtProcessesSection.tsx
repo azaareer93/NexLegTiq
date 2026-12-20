@@ -6,16 +6,18 @@ import {
   ApiErrorAlert,
   Bdi,
   ConfirmModal,
-  CourtProcessFields,
   ErrorState,
   isApiError,
-  processBody,
-  processFormValues,
   StatusTag,
   useApiErrorHandler,
   useFormat,
 } from '@nexlegtiq/shared-ui';
-import type { CourtProcessFormValues } from '@nexlegtiq/shared-ui';
+import {
+  CourtProcessFields,
+  processBody,
+  processFormValues,
+} from '@nexlegtiq/shared-ui/court-process';
+import type { CourtProcessFormValues } from '@nexlegtiq/shared-ui/court-process';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Form, Modal, Table, Typography } from 'antd';
 import { useState } from 'react';

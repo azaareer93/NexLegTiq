@@ -9,6 +9,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./court-process": {
+      "types": "./src/court-process.ts",
+      "import": "./src/court-process.ts",
+      "default": "./src/court-process.ts"
+    },
     "./package.json": "./package.json"
   },
   "private": true,

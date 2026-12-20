@@ -1,14 +1,13 @@
 import { CreateCourtProcessSchema, UpdateCourtProcessSchema } from '@nexlegtiq/shared-contracts';
 import type { CourtProcess } from '@nexlegtiq/shared-contracts';
 import type { Jurisdiction } from '@nexlegtiq/shared-types';
+import { ApiErrorAlert, useApiErrorHandler } from '@nexlegtiq/shared-ui';
 import {
-  ApiErrorAlert,
   CourtProcessFields,
   processBody,
   processFormValues,
-  useApiErrorHandler,
-} from '@nexlegtiq/shared-ui';
-import type { CourtProcessFormValues } from '@nexlegtiq/shared-ui';
+} from '@nexlegtiq/shared-ui/court-process';
+import type { CourtProcessFormValues } from '@nexlegtiq/shared-ui/court-process';
 import { App, Form, Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
 
