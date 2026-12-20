@@ -28,6 +28,7 @@ import {
   AI_JOB_STATUSES,
   AI_SOURCE_TYPES,
   TIMELINE_EVENT_TYPES,
+  TEMPLATE_CATEGORIES,
 } from '@nexlegtiq/shared-types';
 
 import {
@@ -60,6 +61,7 @@ import {
   AiJobStatus,
   AiSourceType,
   TimelineEventType,
+  TemplateCategory,
 } from '../generated/prisma/enums';
 
 /** The enums in shared-types are hand-written copies of the Prisma enums used by the apps and contracts. */
@@ -94,6 +96,7 @@ describe('shared-types enums match the Prisma schema', () => {
     ['FolderSystemKey', FOLDER_SYSTEM_KEYS, FolderSystemKey],
     ['ReminderStatus', REMINDER_STATUSES, ReminderStatus],
     ['ProductEventType', PRODUCT_EVENT_TYPES, ProductEventType],
+    ['TemplateCategory', TEMPLATE_CATEGORIES, TemplateCategory],
   ] as const)('%s', (_name, shared, prisma) => {
     expect([...shared].sort()).toEqual(Object.values(prisma).sort());
   });

@@ -442,6 +442,7 @@ model Office {
   productEvents          ProductEvent[]
   courtReports           CourtReport[]
   retainedInvoices       RetainedInvoice[]
+  documentTemplates      DocumentTemplate[]
 
   @@map("offices")
 }
@@ -2374,4 +2375,38 @@ model RetainedInvoice {
   @@unique([officeId, invoiceNumber])
   @@index([retainUntil])
   @@map("retained_invoices")
+}
+
+enum TemplateCategory {
+  NDA
+  EMPLOYMENT
+  RENTAL
+  LEGAL_NOTICE
+  POA
+  COMPANY_FORMATION
+  DEMAND_LETTER
+  WILL
+  OTHER
+}
+
+/// A document template (MVP-188, D-037, D-272): `officeId` null = a platform template every office reads and duplicates,
+/// set = the office's own. `body` is the sanitized HTML subset with `{{merge.fields}}` from the shared catalogue.
+model DocumentTemplate {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  officeId     String?          @map("office_id") @db.Uuid
+  nameAr       String           @map("name_ar")
+  nameEn       String?          @map("name_en")
+  category     TemplateCategory
+  language     UiLanguage
+  /// Null = any country.
+  country      Jurisdiction?
+  body         String
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: SetNull would turn an office's templates into platform templates.
+  office Office? @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, category])
+  @@map("document_templates")
 }

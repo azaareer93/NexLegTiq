@@ -26,6 +26,7 @@ import { ClientsModule } from '../modules/clients/clients.module';
 import { CourtsModule } from '../modules/courts/courts.module';
 import { DashboardModule } from '../modules/dashboard/dashboard.module';
 import { DataExportModule } from '../modules/data-export/data-export.module';
+import { DocumentTemplatesModule } from '../modules/document-templates/document-templates.module';
 import { DocumentsModule } from '../modules/documents/documents.module';
 import { FileParticipantsModule } from '../modules/file-participants/file-participants.module';
 import { InvoicesModule } from '../modules/invoices/invoices.module';
@@ -94,6 +95,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     OfficeDeletionModule,
     SessionsModule,
     DocumentsModule,
+    DocumentTemplatesModule,
     TasksModule,
     DataExportModule,
     AuditLogModule,
