@@ -24,6 +24,7 @@ import { AuthModule } from '../modules/auth/auth.module';
 import { JwtAuthGuard } from '../modules/auth/jwt-auth.guard';
 import { ClientsModule } from '../modules/clients/clients.module';
 import { ContractAnalysisModule } from '../modules/contract-analysis/contract-analysis.module';
+import { CourtProcessesModule } from '../modules/court-processes/court-processes.module';
 import { CourtsModule } from '../modules/courts/courts.module';
 import { DashboardModule } from '../modules/dashboard/dashboard.module';
 import { DataExportModule } from '../modules/data-export/data-export.module';
@@ -92,6 +93,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     ClientsModule,
     CourtsModule,
     LegalFileTypesModule,
+    CourtProcessesModule,
     LegalFilesModule,
     OfficesModule,
     OfficeDeletionModule,

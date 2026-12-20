@@ -121,11 +121,14 @@
   dedupeKey? (one live job per key, D-148), createdById, startedAt, finishedAt; the row id is the queue job id (D-130).
 - **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded
   (D-144), partial (D-148), redactionStats (D-131), userId.
+- **LocalCourtProcess** (reference, D-037/D-273) — officeId? (null = platform row), jurisdiction, courtType, fileType?
+  (code, null = any), nameAr, nameEn, isActive, steps JSON `[{id, nameAr, nameEn, description?, typicalDurationDays}]`.
+- **FileProcessTracker** 🔒 — one per file (D-273): processId? (SET NULL), snapshot of the process (courtType, names, steps
+  + completedOn/completedById/note), startedOn, nextDueOn (current step's expected date; overdue = before today).
 - **DocumentTemplate** (reference, D-037, D-272) — officeId? (null = platform), nameAr, nameEn?, `category: TemplateCategory`,
   `language: AR|EN`, country? (Jurisdiction, null = any), body (sanitized HTML subset with `{{merge.fields}}` from the
   shared-contracts catalogue). Platform rows read-only to offices (duplicate to change).
-- Phase 2: EvidenceSuggestion, GeneratedDocument, LocalCourtProcess,
-  FileProcessTracker, VoiceNote, IngestedEmail.
+- Phase 2: EvidenceSuggestion, GeneratedDocument, VoiceNote, IngestedEmail.
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|

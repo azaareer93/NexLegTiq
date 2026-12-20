@@ -14,6 +14,7 @@ import { useBlocker } from 'react-router';
 import { HelpLink } from '../../help';
 import { useOfficeProfile, useOfficeSettings } from '../api/use-office';
 import { AuditLink } from '../components/AuditLink';
+import { CourtProcessesSection } from '../components/CourtProcessesSection';
 import { DataSection } from '../components/DataSection';
 import { DefaultsSection, SecuritySection } from '../components/DefaultsSections';
 import { DeletionSection } from '../components/DeletionSection';
@@ -95,6 +96,7 @@ export function SettingsPage(): React.JSX.Element {
         <DefaultsSection settings={settings.data} onDirtyChange={reporters.defaults} />
         <SecuritySection settings={settings.data} onDirtyChange={reporters.security} />
         <TaskTemplatesSection />
+        <CourtProcessesSection />
       </>
     );
   };

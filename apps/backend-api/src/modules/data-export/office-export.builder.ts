@@ -175,6 +175,7 @@ export class OfficeExportBuilder {
       retainerEntries: db.retainerEntry.findMany(),
       witnesses: db.witness.findMany(),
       witnessStatements: db.witnessStatement.findMany(),
+      processTrackers: db.fileProcessTracker.findMany(),
       timeline: db.caseTimelineEvent.findMany(),
       auditLog: db.auditLog.findMany({
         orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],

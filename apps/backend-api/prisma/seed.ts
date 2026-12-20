@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 
+import { seedCourtProcesses } from './court-processes.seed';
 import { COURTS, seedCourts } from './courts.seed';
 import { PrismaClient } from '../src/generated/prisma/client';
 import type { Prisma } from '../src/generated/prisma/client';
@@ -122,13 +123,15 @@ export function createSeedClient(): PrismaClient {
 
 /**
  * Plans always; the platform courts only for development and demo databases (D-266: in production the platform admin
- * manages courts, so the migrate image passes `courts: false` and never overwrites their edits).
+ * manages courts, so the migrate image passes `courts: false` and never overwrites their edits). Court processes always:
+ * only the missing ones are inserted, so the platform admin's edits stay (D-273).
  */
 export async function main({ courts = true }: { courts?: boolean } = {}): Promise<void> {
   const prisma = createSeedClient();
   try {
     await seedPlans(prisma);
     console.info(`Seeded ${PLANS.length} plans`);
+    console.info(`Seeded ${await seedCourtProcesses(prisma)} new platform court processes`);
     if (courts) {
       await seedCourts(prisma);
       console.info(`Seeded ${COURTS.length} platform courts`);

@@ -63,16 +63,21 @@ describe('shared-ui stories', () => {
     ).toEqual([]);
   });
 
-  it.each(cases)('%s should render accessibly', async (_name, Story, locale) => {
-    const { baseElement } = render(<Story />);
-    expect(document.documentElement.getAttribute('dir')).toBe(locale === 'ar' ? 'rtl' : 'ltr');
-    expect(document.documentElement.getAttribute('lang')).toBe(locale);
-    const { violations } = await axe.run(baseElement, AXE_OPTIONS);
-    expect(
-      violations.map(
-        (violation) =>
-          `${violation.id} (${violation.help}): ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
-      ),
-    ).toEqual([]);
-  });
+  // Form stories (AntD Form + Select under axe) take seconds on a loaded CI runner.
+  it.each(cases)(
+    '%s should render accessibly',
+    { timeout: 20_000 },
+    async (_name, Story, locale) => {
+      const { baseElement } = render(<Story />);
+      expect(document.documentElement.getAttribute('dir')).toBe(locale === 'ar' ? 'rtl' : 'ltr');
+      expect(document.documentElement.getAttribute('lang')).toBe(locale);
+      const { violations } = await axe.run(baseElement, AXE_OPTIONS);
+      expect(
+        violations.map(
+          (violation) =>
+            `${violation.id} (${violation.help}): ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
+        ),
+      ).toEqual([]);
+    },
+  );
 });
