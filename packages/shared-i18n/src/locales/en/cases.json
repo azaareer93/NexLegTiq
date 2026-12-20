@@ -1,4 +1,25 @@
 {
+  "process": {
+    "none": "No court process has been started on this case.",
+    "noSuggestions": "No court process fits this case's country and court yet. The office manager can add one in Settings.",
+    "choose": "Choose a court process",
+    "startedOn": "Start date",
+    "startedOnToday": "Started today",
+    "start": "Start the process",
+    "change": "Change process",
+    "complete": "Complete step",
+    "completeTitle": "Complete \"{{step}}\"",
+    "completedOn": "Completed on",
+    "today": "Today",
+    "note": "Note (optional)",
+    "undo": "Undo last step",
+    "undoTitle": "Undo the last completed step?",
+    "undoBody": "\"{{step}}\" will be marked as not done again.",
+    "completedAt": "Completed {{date}}",
+    "expectedAt": "Expected {{date}}",
+    "overdue": "Overdue",
+    "finished": "All steps completed"
+  },
   "list": {
     "title": "Cases",
     "newFile": "New case",

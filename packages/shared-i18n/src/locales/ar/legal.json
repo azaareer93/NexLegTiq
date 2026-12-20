@@ -12,6 +12,8 @@
   "publicProsecutor": "وكيل النيابة",
   "judge": "القاضي",
   "court": "المحكمة",
+  "courtProcess": "إجراء قضائي",
+  "courtProcessStep": "مرحلة",
   "session": "الجلسة",
   "adjourned": "مؤجلة",
   "judgment": "الحكم",

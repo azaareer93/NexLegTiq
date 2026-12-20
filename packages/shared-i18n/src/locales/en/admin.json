@@ -373,7 +373,8 @@
     "tabs": {
       "courts": "Platform courts",
       "reports": "Missing-court reports",
-      "officeCourts": "Office courts"
+      "officeCourts": "Office courts",
+      "processes": "Court processes"
     },
     "country": "Country",
     "search": "Search by name or city",
@@ -437,5 +438,17 @@
       "promoteHint": "Every office of this country will be able to pick it. It needs an English name.",
       "promoted": "The court is now a platform court."
     }
+  },
+  "processes": {
+    "new": "New court process",
+    "createTitle": "New platform court process",
+    "editTitle": "Edit court process",
+    "name": "Name",
+    "steps": "Steps",
+    "empty": "No court processes in this country yet",
+    "created": "The court process was added.",
+    "updated": "The court process was updated. Case files that started it keep their copy.",
+    "activated": "The court process is active again.",
+    "deactivated": "The court process was deactivated. Case files that started it keep their copy."
   }
 }

@@ -175,6 +175,7 @@ export class OfficeExportBuilder {
       retainerEntries: db.retainerEntry.findMany(),
       witnesses: db.witness.findMany(),
       witnessStatements: db.witnessStatement.findMany(),
+      processTrackers: db.fileProcessTracker.findMany(),
       claims: db.fileClaim.findMany(),
       evidenceSuggestions: db.evidenceSuggestion.findMany(),
       timeline: db.caseTimelineEvent.findMany(),
