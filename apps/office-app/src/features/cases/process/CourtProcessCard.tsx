@@ -61,7 +61,7 @@ function StartForm({
         aria-label={t('cases.process.choose')}
         options={suggestions.map((process) => ({
           value: process.id,
-          label: `${name(process)} — ${t(`enums.courtType.${process.courtType}`)}`,
+          label: `${isolate(name(process))} — ${t(`enums.courtType.${process.courtType}`)}`,
         }))}
         data-testid="process-choose"
       />
@@ -167,12 +167,12 @@ function Tracker({
 
   const description = (step: TrackedStep) => {
     if (step.completedOn) {
-      return t('cases.process.completedAt', { date: format.date(step.completedOn) });
+      return t('cases.process.completedAt', { date: isolate(format.date(step.completedOn)) });
     }
     if (!step.expectedOn) return null;
     return (
       <Flex gap={4} wrap align="center">
-        {t('cases.process.expectedAt', { date: format.date(step.expectedOn) })}
+        {t('cases.process.expectedAt', { date: isolate(format.date(step.expectedOn)) })}
         {step.isOverdue ? <StatusTag tone="error">{t('cases.process.overdue')}</StatusTag> : null}
       </Flex>
     );

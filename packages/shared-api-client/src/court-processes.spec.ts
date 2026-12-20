@@ -60,6 +60,7 @@ afterAll(() => server.close());
 const client = () =>
   createApiClient({
     baseURL: ORIGIN,
+    realm: 'office',
     getToken: () => 'access',
     setToken: () => undefined,
     onAuthFailure: vi.fn(),

@@ -56,7 +56,8 @@ describe('processFormValues and processBody', () => {
   });
 });
 
-describe('ProcessStepsField', () => {
+// AntD Form renders slowly on a loaded runner.
+describe('ProcessStepsField', { timeout: 20_000 }, () => {
   it('should move a step down and up, keeping its id', () => {
     const steps = setup([a, b]);
     expect(screen.getByRole('button', { name: 'Move up — Step 1' })).toHaveProperty(
@@ -76,7 +77,7 @@ describe('ProcessStepsField', () => {
     expect(steps()[1]).toMatchObject({ typicalDurationDays: 7 });
     fireEvent.click(screen.getByTestId('process-step-remove-0'));
     expect(steps()).toHaveLength(1);
-    expect(steps()[0].id).toBeUndefined();
+    expect(steps()[0]?.id).toBeUndefined();
   });
 
   it('should refuse an empty list', async () => {

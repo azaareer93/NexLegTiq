@@ -1,6 +1,6 @@
 import { courtProcessesApi } from '@nexlegtiq/shared-api-client';
 import { UpdateCourtProcessSchema } from '@nexlegtiq/shared-contracts';
-import type { CourtProcess } from '@nexlegtiq/shared-contracts';
+import type { CourtProcess, UpdateCourtProcessRequest } from '@nexlegtiq/shared-contracts';
 import { isErrorCode } from '@nexlegtiq/shared-types';
 import {
   ApiErrorAlert,
@@ -22,10 +22,21 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { apiClient } from '../../auth';
-import { useFileTypeLabel, useFileTypes } from '../../cases';
+import { parseForm } from '../../auth/forms';
+import { useFileTypeLabel, useFileTypes, useLocalName } from '../../cases';
 
 const processes = courtProcessesApi(apiClient);
 const KEY = ['office', 'court-processes'] as const;
+const FIELDS = ['courtType', 'fileType', 'nameAr', 'nameEn', 'steps'];
+
+/** The library refetches, and so do the files' process suggestions (`cases/detail/{id}/process`). */
+function useRefresh() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: KEY });
+    void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[3] === 'process' });
+  };
+}
 
 /** Edit one of the office's own processes; files that started it keep their snapshot (D-273). */
 function ProcessModal({
@@ -38,16 +49,22 @@ function ProcessModal({
   const { t } = useTranslation();
   const types = useFileTypes();
   const typeLabel = useFileTypeLabel(types.data);
-  const queryClient = useQueryClient();
+  const { translateKey, applyToForm } = useApiErrorHandler();
+  const refresh = useRefresh();
   const [form] = Form.useForm<CourtProcessFormValues>();
   const save = useMutation({
-    mutationFn: (values: CourtProcessFormValues) =>
-      processes.update(process.id, UpdateCourtProcessSchema.parse(processBody(values))),
+    mutationFn: (body: UpdateCourtProcessRequest) => processes.update(process.id, body),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: KEY });
+      refresh();
       onClose();
     },
+    onError: (error) => applyToForm(form, error, FIELDS),
   });
+  const submit = () => {
+    const values = processBody(form.getFieldsValue(true) as CourtProcessFormValues);
+    const body = parseForm(UpdateCourtProcessSchema, values, form, translateKey);
+    if (body) save.mutate(body);
+  };
   const fileTypes = (types.data ?? []).map((type) => ({
     value: type.code,
     label: typeLabel(type.code),
@@ -71,9 +88,9 @@ function ProcessModal({
         form={form}
         layout="vertical"
         initialValues={processFormValues(process)}
-        onFinish={() => save.mutate(form.getFieldsValue(true) as CourtProcessFormValues)}
+        onFinish={submit}
       >
-        {save.error ? <ApiErrorAlert error={save.error} /> : null}
+        {save.error ? <ApiErrorAlert error={save.error} fields={FIELDS} /> : null}
         <CourtProcessFields fileTypes={fileTypes} />
       </Form>
     </Modal>
@@ -85,14 +102,14 @@ function ProcessModal({
  * the office's own copies (edited and deleted). Managed by the office manager, like the rest of the settings page.
  */
 export function CourtProcessesSection(): React.JSX.Element {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const format = useFormat();
+  const name = useLocalName();
   const { notify, referenceOf } = useApiErrorHandler();
-  const queryClient = useQueryClient();
   const list = useQuery({ queryKey: KEY, queryFn: ({ signal }) => processes.list({}, signal) });
   const [editing, setEditing] = useState<CourtProcess | null>(null);
   const [deleting, setDeleting] = useState<CourtProcess | null>(null);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
+  const refresh = useRefresh();
   const copy = useMutation({
     mutationFn: (id: string) => processes.copy(id),
     onSuccess: (created) => {
@@ -107,7 +124,6 @@ export function CourtProcessesSection(): React.JSX.Element {
     onError: notify,
     onSettled: () => setDeleting(null),
   });
-  const arabic = i18n.language === 'ar';
   return (
     <Card
       title={
@@ -126,77 +142,78 @@ export function CourtProcessesSection(): React.JSX.Element {
           requestId={referenceOf(list.error)}
           onRetry={() => void list.refetch()}
         />
-      ) : null}
-      <Table<CourtProcess>
-        rowKey="id"
-        size="small"
-        loading={list.isPending}
-        pagination={false}
-        scroll={{ x: true }}
-        dataSource={list.data ?? []}
-        columns={[
-          {
-            key: 'name',
-            title: t('settings.processes.name'),
-            render: (_, row) => <Bdi>{arabic ? row.nameAr : row.nameEn}</Bdi>,
-          },
-          {
-            key: 'court',
-            title: t('common.courtProcess.courtType'),
-            render: (_, row) => t(`enums.courtType.${row.courtType}`),
-          },
-          {
-            key: 'steps',
-            title: t('common.processSteps.title'),
-            render: (_, row) => format.number(row.steps.length),
-          },
-          {
-            key: 'source',
-            title: t('settings.processes.source'),
-            render: (_, row) => (
-              <StatusTag tone={row.isPlatform ? 'info' : 'neutral'}>
-                {t(row.isPlatform ? 'settings.processes.platform' : 'settings.processes.office')}
-              </StatusTag>
-            ),
-          },
-          {
-            key: 'actions',
-            title: t('settings.templates.actions'),
-            render: (_, row) =>
-              row.isPlatform ? (
-                <Button
-                  size="small"
-                  type="link"
-                  loading={copy.isPending && copy.variables === row.id}
-                  onClick={() => copy.mutate(row.id)}
-                  data-testid={`process-copy-${row.id}`}
-                >
-                  {t('settings.processes.copy')}
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    size="small"
-                    type="link"
-                    onClick={() => setEditing(row)}
-                    data-testid={`process-edit-${row.id}`}
-                  >
-                    {t('common.actions.edit')}
-                  </Button>
-                  <Button
-                    size="small"
-                    type="link"
-                    danger
-                    onClick={() => setDeleting(row)}
-                    data-testid={`process-delete-${row.id}`}
-                  >
-                    {t('common.actions.delete')}
-                  </Button>
-                </>
+      ) : (
+        <Table<CourtProcess>
+          rowKey="id"
+          size="small"
+          loading={list.isPending}
+          pagination={false}
+          scroll={{ x: true }}
+          dataSource={list.data ?? []}
+          columns={[
+            {
+              key: 'name',
+              title: t('settings.processes.name'),
+              render: (_, row) => <Bdi>{name(row)}</Bdi>,
+            },
+            {
+              key: 'court',
+              title: t('common.courtProcess.courtType'),
+              render: (_, row) => t(`enums.courtType.${row.courtType}`),
+            },
+            {
+              key: 'steps',
+              title: t('common.processSteps.title'),
+              render: (_, row) => format.number(row.steps.length),
+            },
+            {
+              key: 'source',
+              title: t('settings.processes.source'),
+              render: (_, row) => (
+                <StatusTag tone={row.isPlatform ? 'info' : 'neutral'}>
+                  {t(row.isPlatform ? 'settings.processes.platform' : 'settings.processes.office')}
+                </StatusTag>
               ),
-          },
-        ]}
-      />
+            },
+            {
+              key: 'actions',
+              title: t('settings.templates.actions'),
+              render: (_, row) =>
+                row.isPlatform ? (
+                  <Button
+                    size="small"
+                    type="link"
+                    loading={copy.isPending && copy.variables === row.id}
+                    onClick={() => copy.mutate(row.id)}
+                    data-testid={`process-copy-${row.id}`}
+                  >
+                    {t('settings.processes.copy')}
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      size="small"
+                      type="link"
+                      onClick={() => setEditing(row)}
+                      data-testid={`process-edit-${row.id}`}
+                    >
+                      {t('common.actions.edit')}
+                    </Button>
+                    <Button
+                      size="small"
+                      type="link"
+                      danger
+                      onClick={() => setDeleting(row)}
+                      data-testid={`process-delete-${row.id}`}
+                    >
+                      {t('common.actions.delete')}
+                    </Button>
+                  </>
+                ),
+            },
+          ]}
+        />
+      )}
       {editing ? <ProcessModal process={editing} onClose={() => setEditing(null)} /> : null}
       <ConfirmModal
         open={deleting !== null}

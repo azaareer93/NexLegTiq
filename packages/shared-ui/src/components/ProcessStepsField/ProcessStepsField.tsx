@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 /** The most steps a court process can have (shared-contracts `MAX_PROCESS_STEPS`). */
 const MAX_STEPS = 50;
 const MAX_DAYS = 3650;
+/** A new step's typical duration until the user sets one. */
+export const DEFAULT_STEP_DAYS = 7;
 
 export interface ProcessStepsFieldProps {
   /** The form field holding the ordered steps array. Defaults to `steps`. */
@@ -117,7 +119,7 @@ export function ProcessStepsField({ name = 'steps' }: ProcessStepsFieldProps): R
           <Button
             type="dashed"
             disabled={fields.length >= MAX_STEPS}
-            onClick={() => add({ nameAr: '', nameEn: '', typicalDurationDays: 7 })}
+            onClick={() => add({ nameAr: '', nameEn: '', typicalDurationDays: DEFAULT_STEP_DAYS })}
             data-testid="process-step-add"
           >
             {t('common.processSteps.add')}

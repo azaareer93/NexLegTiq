@@ -1,10 +1,11 @@
 import type { Dashboard, DashboardDeadline, DashboardHearing } from '@nexlegtiq/shared-contracts';
-import { Bdi, Ltr, StatusTag, useFormat, useLanguage } from '@nexlegtiq/shared-ui';
+import { Bdi, Ltr, StatusTag, useFormat } from '@nexlegtiq/shared-ui';
 import { isolate } from '@nexlegtiq/shared-utils';
 import { Card, Col, Flex, List, Row, Statistic, Table, Tag, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { useLocalName } from '../../cases';
 import { eventSentence } from '../../cases/timeline/timeline-text';
 
 /** A card heading: an h2 at the size of the theme's large text. */
@@ -161,7 +162,7 @@ export function Deadlines({ items }: { readonly items: readonly DashboardDeadlin
 export function OverdueSteps({ items }: { readonly items: Dashboard['overdueProcessSteps'] }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const { locale } = useLanguage();
+  const name = useLocalName();
   return (
     <Card
       title={<CardTitle>{t('dashboard.overdueSteps.title')}</CardTitle>}
@@ -173,9 +174,11 @@ export function OverdueSteps({ items }: { readonly items: Dashboard['overdueProc
           <List.Item>
             <Flex gap={8} wrap align="center">
               <StatusTag tone="error">
-                {t('dashboard.overdueSteps.expected', { date: format.date(item.expectedOn) })}
+                {t('dashboard.overdueSteps.expected', {
+                  date: isolate(format.date(item.expectedOn)),
+                })}
               </StatusTag>
-              <Bdi>{locale === 'en' ? item.nameEn : item.nameAr}</Bdi>
+              <Bdi>{name(item)}</Bdi>
               {fileLink(item.file)}
               <Typography.Text>{isolate(item.file.title)}</Typography.Text>
             </Flex>

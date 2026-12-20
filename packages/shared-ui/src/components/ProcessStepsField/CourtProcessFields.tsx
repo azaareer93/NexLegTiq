@@ -3,7 +3,7 @@ import type { CourtType } from '@nexlegtiq/shared-types';
 import { Form, Input, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 
-import { ProcessStepsField } from './ProcessStepsField';
+import { DEFAULT_STEP_DAYS, ProcessStepsField } from './ProcessStepsField';
 
 /** The "any file type" choice (the API's null fileType). */
 const ANY = 'ANY';
@@ -34,7 +34,10 @@ export function processFormValues(process?: {
   readonly steps: readonly StepValues[];
 }): CourtProcessFormValues {
   if (!process)
-    return { fileType: ANY, steps: [{ nameAr: '', nameEn: '', typicalDurationDays: 0 }] };
+    return {
+      fileType: ANY,
+      steps: [{ nameAr: '', nameEn: '', typicalDurationDays: DEFAULT_STEP_DAYS }],
+    };
   return { ...process, fileType: process.fileType ?? ANY, steps: process.steps };
 }
 

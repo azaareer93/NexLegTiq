@@ -98,7 +98,7 @@ describe('CourtProcessCard', () => {
     );
     renderCard();
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Choose a court process' }));
-    fireEvent.click(await screen.findByTitle('Civil claim — First instance'));
+    fireEvent.click(await screen.findByTitle(/Civil claim.* — First instance/));
     fireEvent.click(screen.getByTestId('process-start'));
     await waitFor(() => expect(puts).toEqual([{ processId: PROCESS_ID }]));
     const card = await screen.findByTestId('process-tracker');
@@ -157,6 +157,23 @@ describe('CourtProcessCard', () => {
     );
     expect(await screen.findByText(/completed and undone in order/)).toBeTruthy();
   });
+
+  it(
+    'should change a process not yet under way, in Arabic, and show a refusal',
+    { timeout: 30_000 },
+    async () => {
+      server.use(
+        http.get(processUrl, () => ok({ tracker: FRESH, suggestions: [SUGGESTION] })),
+        http.put(processUrl, () => fail(422, 'BIZ-031')),
+      );
+      renderCard(true, 'ar');
+      fireEvent.click(await screen.findByRole('button', { name: 'تغيير الإجراء' }));
+      fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'اختر إجراءً قضائيًا' }));
+      fireEvent.click(await screen.findByTitle(/دعوى حقوقية/));
+      fireEvent.click(screen.getByTestId('process-start'));
+      expect(await screen.findByText(/قيد التنفيذ/)).toBeTruthy();
+    },
+  );
 
   it('should be read-only without edit rights, in Arabic', { timeout: 30_000 }, async () => {
     server.use(http.get(processUrl, () => ok({ tracker: null, suggestions: [SUGGESTION] })));

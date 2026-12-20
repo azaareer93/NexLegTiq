@@ -110,6 +110,19 @@ describe('Settings → Court processes (D-273)', () => {
     await waitFor(() => expect(deleted).toBe(1));
   });
 
+  it('should keep the editor open on a refused save', { timeout: 30_000 }, async () => {
+    server.use(
+      http.get(api('court-processes'), () => ok([OWN])),
+      http.patch(api(`court-processes/${OWN.id}`), () => fail(403, 'AUTH-100')),
+    );
+    renderSection();
+    fireEvent.click(await screen.findByTestId(`process-edit-${OWN.id}`));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(screen.getByTestId('process-confirm'));
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('should show a failed load with a retry', { timeout: 30_000 }, async () => {
     server.use(http.get(api('court-processes'), () => fail(500, 'SYS-001')));
     renderSection();

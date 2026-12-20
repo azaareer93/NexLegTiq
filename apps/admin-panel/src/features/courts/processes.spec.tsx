@@ -137,7 +137,7 @@ describe('platform court processes', () => {
         nameAr: 'استئناف حقوقي',
         nameEn: 'Civil appeal',
         steps: [
-          { nameAr: 'تقديم لائحة الاستئناف', nameEn: 'File the appeal', typicalDurationDays: 0 },
+          { nameAr: 'تقديم لائحة الاستئناف', nameEn: 'File the appeal', typicalDurationDays: 7 },
         ],
       });
     },
