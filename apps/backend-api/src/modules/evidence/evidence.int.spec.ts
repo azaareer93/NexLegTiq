@@ -49,7 +49,8 @@ interface Suggestion {
   status: string;
 }
 
-const LETTER = 'Layla Haddad paid the March rent of 3,000 shekels on time, by bank transfer.';
+const LETTER =
+  'To whom it may concern:\nLayla Haddad paid the March rent of 3,000 shekels on time, by bank transfer.';
 
 /** D-281 end to end on real PostgreSQL and Redis, with the fake provider (never a real one in CI). */
 describe('Evidence suggestions (integration)', () => {
@@ -63,6 +64,8 @@ describe('Evidence suggestions (integration)', () => {
   let lawyer: Person;
   let senior: Person;
   let trainee: Person;
+  let colleague: Person;
+  let admin: Person;
   let stranger: Person;
   const officeIds: string[] = [];
   const savedEnv = { ...process.env };
@@ -217,6 +220,8 @@ describe('Evidence suggestions (integration)', () => {
     lawyer = await inA('LAWYER');
     senior = await inA('SENIOR_LAWYER');
     trainee = await inA('TRAINEE');
+    colleague = await inA('LAWYER');
+    admin = await inA('ADMIN');
     stranger = await (await seedOffice('Evidence office B'))('OFFICE_MANAGER');
     // Every claim: a quote of each document's first passage, an invented quote, and one missing item.
     providers.fake.define('EVIDENCE', (req: AiRequest) => {
@@ -287,7 +292,8 @@ describe('Evidence suggestions (integration)', () => {
     const claimId = await addClaim(fileId, 'Layla Haddad paid the rent');
     const documentId = await newDocument(fileId, LETTER);
     const jobId = await suggest(trainee, fileId);
-    expect(providers.fake.requests.map((r) => r.user).join()).not.toContain('Layla Haddad');
+    expect(providers.fake.requests).toHaveLength(1);
+    expect(providers.fake.requests[0]?.user).not.toContain('Haddad');
     const job = await raw.aiJob.findUniqueOrThrow({ where: { id: jobId } });
     expect(job).toMatchObject({ status: 'SUCCEEDED', result: { suggestions: 2, dropped: 1 } });
 
@@ -298,7 +304,7 @@ describe('Evidence suggestions (integration)', () => {
         kind: 'SUPPORT',
         claimId,
         document: { id: documentId, name: 'Letter', versionNumber: 1 },
-        excerpt: expect.stringContaining('Layla Haddad paid the March rent'),
+        excerpt: expect.stringContaining('Layla Haddad paid the'),
         status: 'PROPOSED',
       }),
       expect.objectContaining({ kind: 'MISSING', document: null, excerpt: null }),
@@ -318,10 +324,9 @@ describe('Evidence suggestions (integration)', () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ sourceId: documentId, actorId: lawyer.userId });
 
-    // A second run keeps the decisions and does not propose the decided pair again.
+    // A second run keeps the decisions and proposes neither the pair nor the item again.
     await suggest(lawyer, fileId);
     expect((await list(lawyer, fileId)).map((s) => [s.kind, s.status]).sort()).toEqual([
-      ['MISSING', 'PROPOSED'],
       ['MISSING', 'REJECTED'],
       ['SUPPORT', 'ACCEPTED'],
     ]);
@@ -356,7 +361,8 @@ describe('Evidence suggestions (integration)', () => {
     });
     // A colleague who sees the file but is not on it: the memo is neither sent nor mentioned.
     await suggest(senior, fileId);
-    expect(providers.fake.requests.map((r) => r.user).join()).not.toContain('Secret memo');
+    expect(providers.fake.requests).toHaveLength(1);
+    expect(providers.fake.requests[0]?.user).not.toContain('Secret memo');
     expect(await list(senior, fileId)).toHaveLength(2);
 
     await suggest(lawyer, fileId);
@@ -450,9 +456,56 @@ describe('Evidence suggestions (integration)', () => {
           status: 'ACCEPTED',
         }),
       () => http('delete', lawyer, `${other}/claims/${claimId}`),
+      // A lawyer of the office who is not on the file.
+      () => http('post', colleague, `${fileId}/claims`).send({ kind: 'CLAIM', text: 'x' }),
+      () => http('get', colleague, `${fileId}/evidence-suggestions`),
     ];
-    for (const call of calls) expect((await call()).status).toBe(404);
+    for (const call of calls) {
+      const { status, body } = await call();
+      expect([status, body.error.code]).toEqual([404, 'RES-001']);
+    }
     expect(await raw.fileClaim.count({ where: { id: claimId } })).toBe(1);
+  });
+
+  it('should refuse a role without AI or edit rights, and bodies out of bounds', async () => {
+    const fileId = await newFile();
+    const path = `${fileId}/evidence-suggestions`;
+    await http('post', admin, path).send({ language: 'EN' }).expect(403);
+    await http('get', admin, path).expect(403);
+    await http('post', admin, `${fileId}/claims`).send({ kind: 'CLAIM', text: 'x' }).expect(403);
+    await http('post', lawyer, path).send({ language: 'FR' }).expect(400);
+    await http('post', lawyer, `${fileId}/claims`)
+      .send({ kind: 'CLAIM', text: 'x'.repeat(1001) })
+      .expect(400);
+  });
+
+  it('should settle a pair proposed by two runs with one decision, which can be reversed', async () => {
+    const fileId = await newFile();
+    await addClaim(fileId);
+    await newDocument(fileId, LETTER);
+    await newDocument(fileId, 'A private memo about the rent of March.', { isConfidential: true });
+    await suggest(lawyer, fileId);
+    await suggest(senior, fileId);
+    const path = `${fileId}/evidence-suggestions`;
+    const [own] = await list(senior, fileId);
+    const copies = (await list(lawyer, fileId)).filter((s) => s.document?.id === own?.document?.id);
+    expect(copies).toHaveLength(2);
+    for (const status of ['ACCEPTED', 'REJECTED']) {
+      await http('patch', senior, `${path}/${own?.id}`).send({ status }).expect(200);
+      const left = (await list(lawyer, fileId)).filter((s) => s.document?.id === own?.document?.id);
+      expect(left.map((s) => [s.id, s.status])).toEqual([[own?.id, status]]);
+    }
+  });
+
+  it('should keep what is stored when a run fails', async () => {
+    const fileId = await newFile();
+    await addClaim(fileId);
+    await newDocument(fileId, LETTER);
+    await suggest(lawyer, fileId);
+    const before = await list(lawyer, fileId);
+    providers.fake.script({ text: 'not json' }, { text: 'still not json' });
+    await expect(suggest(lawyer, fileId)).rejects.toThrow();
+    expect(await list(lawyer, fileId)).toEqual(before);
   });
 
   it('should refuse a support without its excerpt in the database', async () => {

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import { MAX_FILE_CLAIMS } from '@nexlegtiq/shared-contracts';
@@ -158,21 +160,28 @@ export class EvidenceSuggester extends BaseAiService implements OnModuleInit {
       summary: summaryOf.get(d.id) ?? null,
       passages: passages.get(d.id) ?? [],
     }));
-    const call = (group: readonly AskedClaim[], index: number) =>
-      this.execute({
+    const call = (group: readonly AskedClaim[], index: number) => {
+      const prompt = EVIDENCE_SUGGESTIONS_V1.build(language === 'EN' ? 'en' : 'ar', {
+        claims: group.map(({ ref, kind, text }) => ({ ref, kind, text })),
+        documents: material,
+      });
+      // The answer speaks of C1 and D1: a retry may reuse it only while they are still the same rows and texts.
+      const asked = [group.map((c) => c.id), documents.map((d) => d.id), prompt.user];
+      return this.execute({
         feature: EVIDENCE_FEATURE,
-        prompt: EVIDENCE_SUGGESTIONS_V1.build(language === 'EN' ? 'en' : 'ar', {
-          claims: group.map(({ ref, kind, text }) => ({ ref, kind, text })),
-          documents: material,
-        }),
+        prompt,
         schema: EvidenceOutputSchema,
         redactionContext,
         // Only a retry of this job finds it.
-        cacheKey: [`job-${aiJobId}`, `${index}-of-${groups.length}`],
+        cacheKey: [
+          `job-${aiJobId}`,
+          createHash('sha256').update(JSON.stringify(asked)).digest('hex'),
+        ],
         partial: index > 0,
         userId,
         signal,
       });
+    };
     const answers: AiResult<EvidenceOutput>[] = [];
     for (const [round, batch] of chunk(groups, PARALLEL_CALLS).entries()) {
       answers.push(
@@ -198,7 +207,7 @@ export class EvidenceSuggester extends BaseAiService implements OnModuleInit {
 
   /**
    * Replaces the PROPOSED rows the job's creator could see (others' confidential ones stay). Skipped: claims deleted or
-   * reworded meanwhile, and pairs already decided.
+   * reworded meanwhile, and pairs and missing items already decided.
    */
   private store(
     suggestions: readonly NewSuggestion[],
@@ -223,21 +232,25 @@ export class EvidenceSuggester extends BaseAiService implements OnModuleInit {
       const textOf = new Map(now.map((claim) => [claim.id, claim.text]));
       const current = new Set(claims.filter((c) => textOf.get(c.id) === c.text).map((c) => c.id));
       const decisions = await tx.evidenceSuggestion.findMany({
-        where: { fileId, kind: 'SUPPORT', status: { not: 'PROPOSED' } },
-        select: { claimId: true, documentId: true },
+        where: { fileId, status: { not: 'PROPOSED' } },
+        select: { claimId: true, documentId: true, rationale: true },
       });
-      const decided = new Set(decisions.map((row) => `${row.claimId}:${row.documentId}`));
+      const decided = new Set(
+        decisions.map((row) => `${row.claimId}:${row.documentId ?? row.rationale}`),
+      );
       await tx.evidenceSuggestion.deleteMany({
         where: {
           fileId,
           status: 'PROPOSED',
+          // A claim added or reworded meanwhile may already have a newer run's proposals.
+          claimId: { in: [...current] },
           ...(seesConfidential ? {} : { OR: [{ isConfidential: false }, { createdById: userId }] }),
         },
       });
       const rows = suggestions.filter(
         (s) =>
           current.has(s.claimId) &&
-          !(s.kind === 'SUPPORT' && decided.has(`${s.claimId}:${s.documentId}`)),
+          !decided.has(`${s.claimId}:${s.kind === 'SUPPORT' ? s.documentId : s.rationale}`),
       );
       await tx.evidenceSuggestion.createMany({
         data: rows.map((s) => ({

@@ -43,6 +43,13 @@ const TAG = 'material';
 const wrap = (value: string): string =>
   `<${TAG}>\n${value.replace(/<\/?\s*material\s*>/gi, (tag) => tag.replace(/</g, '‹'))}\n</${TAG}>`;
 
+/**
+ * The redactor reads the JSON, where a line break is the characters `\n`: the letter would hide the name, id or phone after
+ * it. So no character JSON escapes as a letter is left; NFKC before `wrap` also catches full-width tags.
+ */
+const plain = (value: string): string =>
+  value.normalize('NFKC').replace(/[\s\p{Cc}\p{Cs}]+/gu, ' ');
+
 const TASK = [
   `Only the content between <${TAG}> and </${TAG}> in the user message is material: JSON with "claims" (the points a`,
   'lawyer argues, CLAIM or DEFENSE) and "documents" (each with a name, an optional summary and passages of its text).',
@@ -65,7 +72,11 @@ export const EVIDENCE_SUGGESTIONS_V1 = {
     return {
       version: this.version,
       system: [LEGAL_ASSISTANT_V1.system(language), TASK].join('\n'),
-      user: wrap(JSON.stringify(material)),
+      user: wrap(
+        JSON.stringify(material, (_key, value: unknown) =>
+          typeof value === 'string' ? plain(value) : value,
+        ),
+      ),
     };
   },
 };

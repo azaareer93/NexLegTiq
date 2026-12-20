@@ -33,7 +33,7 @@ export const MIN_EXCERPT_CHARS = 12;
 
 const squash = (text: string): string => text.replace(/\s+/gu, ' ').trim();
 
-/** Letter variants, diacritics, case and quote marks do not make a quote false (as for contract clauses, D-282). */
+/** Letter variants, diacritics, case and quote marks do not make a quote false (D-281). */
 const fold = (text: string): string =>
   squash(normalizeArabic(text.normalize('NFKC')).replace(/["'«»“”‘’]/gu, ''));
 

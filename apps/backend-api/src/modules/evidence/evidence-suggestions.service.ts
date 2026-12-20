@@ -26,7 +26,10 @@ import { lockFile } from '../file-participants/file-lock';
 import { CaseAccessService } from '../legal-files/case-access.service';
 import { TimelineService } from '../timeline/timeline.service';
 
-/** A file's suggestions shown at once: 30 claims × (5 supports + 3 missing) and earlier decisions fit. */
+/**
+ * shortcut: a file's suggestions shown at once — a run's 30 claims × (5 + 3) and as many decisions fit; page the list when
+ * files pass it.
+ */
 const LIMIT = 500;
 
 const SUGGESTION_SELECT = {
@@ -99,6 +102,9 @@ export class EvidenceSuggestionsService {
     }
     const visible = await db.document.findMany({
       where: { AND: [{ fileId, status: 'READY' }, this.documents.visibleWhere()] },
+      orderBy: { id: 'desc' },
+      // shortcut: the newest 30 with text are looked for among the newest 500, page when files pass it.
+      take: 500,
       select: { id: true, currentVersion: true },
     });
     // Ids only: the text can be millions of characters.
@@ -194,6 +200,17 @@ export class EvidenceSuggestionsService {
         data: { status, decidedById: userId, decidedAt: new Date() },
         select: SUGGESTION_SELECT,
       });
+      // Overlapping runs may both have proposed the pair: one decision settles it.
+      if (row.kind === 'SUPPORT') {
+        await tx.evidenceSuggestion.deleteMany({
+          where: {
+            id: { not: suggestionId },
+            claimId: row.claimId,
+            documentId: row.documentId,
+            status: 'PROPOSED',
+          },
+        });
+      }
       await this.audit.log(tx, {
         entityType: 'EvidenceSuggestion',
         entityId: suggestionId,

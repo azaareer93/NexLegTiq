@@ -95,3 +95,13 @@ ALTER TABLE "evidence_suggestions" ADD CONSTRAINT "evidence_suggestions_kind_che
   ("kind" = 'SUPPORT' AND "document_id" IS NOT NULL AND "version_number" IS NOT NULL AND "excerpt" IS NOT NULL AND "strength" IS NOT NULL)
   OR ("kind" = 'MISSING' AND "document_id" IS NULL AND "version_number" IS NULL AND "excerpt" IS NULL AND "strength" IS NULL)
 );
+
+-- Claims and excerpts are case content: the read-only support role never reads them (as document_texts, D-119).
+-- Repeated in docs/runbooks/db-roles.sql.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nexlegtiq_readonly') THEN
+    REVOKE ALL ON "file_claims", "evidence_suggestions" FROM nexlegtiq_readonly;
+  END IF;
+END
+$$;

@@ -54,6 +54,7 @@ function setup({ role = 'LAWYER', found = row() as object | null, caller = true 
       findMany: jest.fn().mockResolvedValue([row(), row(MISSING)]),
       findFirst: jest.fn().mockResolvedValue(found),
       update: jest.fn(({ data }: { data: object }) => ({ ...found, ...data })),
+      deleteMany: jest.fn(),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ status: 'OPEN', deleted: false }]),
   };

@@ -93,12 +93,12 @@ describe('EvidenceSuggester (D-281)', () => {
     expect(executor.execute.mock.calls[0]?.[0]).toMatchObject({
       feature: 'EVIDENCE',
       partial: false,
-      cacheKey: ['job-j1', '0-of-1'],
+      cacheKey: ['job-j1', expect.any(String)],
       prompt: { user: expect.stringContaining('A rent letter.') },
     });
     expect(access.assertQuota).not.toHaveBeenCalled();
     expect(tx.evidenceSuggestion.deleteMany).toHaveBeenCalledWith({
-      where: { fileId: FILE, status: 'PROPOSED' },
+      where: { fileId: FILE, status: 'PROPOSED', claimId: { in: ['claim-1'] } },
     });
     expect(tx.evidenceSuggestion.createMany.mock.calls[0]?.[0].data).toEqual([
       expect.objectContaining({
@@ -123,9 +123,7 @@ describe('EvidenceSuggester (D-281)', () => {
     });
     const calls = executor.execute.mock.calls.map(([options]) => options);
     expect(calls.map((c) => c.partial)).toEqual([false, true, true, true, true]);
-    expect(calls.map((c) => c.cacheKey?.[1])).toEqual(
-      [0, 1, 2, 3, 4].map((index) => `${index}-of-5`),
-    );
+    expect(new Set(calls.map((c) => c.cacheKey?.[1])).size).toBe(5);
     expect(access.assertQuota).toHaveBeenCalledTimes(1);
   });
 
@@ -138,6 +136,7 @@ describe('EvidenceSuggester (D-281)', () => {
       where: {
         fileId: FILE,
         status: 'PROPOSED',
+        claimId: { in: ['claim-1'] },
         OR: [{ isConfidential: false }, { createdById: 'u1' }],
       },
     });
@@ -155,6 +154,25 @@ describe('EvidenceSuggester (D-281)', () => {
     expect(tx.evidenceSuggestion.createMany.mock.calls[0]?.[0].data).toEqual([
       expect.objectContaining({ kind: 'MISSING', claimId: 'claim-1' }),
     ]);
+  });
+
+  it('should reuse a cached answer on a retry only while claims and documents are the same', async () => {
+    const { service, executor, db } = setup();
+    await service.run(FIELDS, CONTEXT);
+    await service.run(FIELDS, CONTEXT);
+    db.fileClaim.findMany.mockResolvedValue([{ ...claim(1), id: 'claim-9' }]);
+    await service.run(FIELDS, CONTEXT);
+    const [first, retry, other] = executor.execute.mock.calls.map(([o]) => o.cacheKey?.[1]);
+    expect(retry).toBe(first);
+    expect(other).not.toBe(first);
+  });
+
+  it('should not propose a missing item again in the same words', async () => {
+    const { service, tx } = setup();
+    tx.evidenceSuggestion.findMany.mockResolvedValue([
+      { claimId: 'claim-1', documentId: null, rationale: 'A receipt' },
+    ]);
+    await expect(service.run(FIELDS, CONTEXT)).resolves.toMatchObject({ suggestions: 1 });
   });
 
   it('should pay nothing without claims, and fail without a document to read', async () => {
