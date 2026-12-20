@@ -102,6 +102,12 @@ export class FileClaimsService {
         data: { kind, ...(textChanged ? { text: input.text } : {}) },
         select: CLAIM_SELECT,
       });
+      // Suggestions were about the old text: only what a user accepted stays.
+      if (textChanged) {
+        await tx.evidenceSuggestion.deleteMany({
+          where: { claimId, status: { not: 'ACCEPTED' } },
+        });
+      }
       await this.audit.log(tx, {
         entityType: 'FileClaim',
         entityId: claimId,

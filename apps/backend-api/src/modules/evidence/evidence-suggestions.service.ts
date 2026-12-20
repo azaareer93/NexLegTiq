@@ -15,6 +15,7 @@ import {
   ResourceNotFoundException,
   ValidationException,
 } from '../../common/errors/app.exception';
+import { assignedFilesWhere } from '../../common/rbac/case-scope';
 import { PrismaService } from '../../database/prisma.service';
 import { UnitOfWork } from '../../database/unit-of-work';
 import type { Prisma } from '../../generated/prisma/client';
@@ -25,8 +26,8 @@ import { lockFile } from '../file-participants/file-lock';
 import { CaseAccessService } from '../legal-files/case-access.service';
 import { TimelineService } from '../timeline/timeline.service';
 
-/** A file's suggestions shown at once: 30 claims × (5 supports + 3 missing) fit. */
-const LIMIT = 300;
+/** A file's suggestions shown at once: 30 claims × (5 supports + 3 missing) and earlier decisions fit. */
+const LIMIT = 500;
 
 const SUGGESTION_SELECT = {
   id: true,
@@ -91,6 +92,7 @@ export class EvidenceSuggestionsService {
   ): Promise<AiJobAccepted> {
     await this.access.assertEnabled();
     await this.files.assertFileAccess(fileId, 'read');
+    const { userId, role } = this.caller();
     const db = this.prisma.db;
     if ((await db.fileClaim.count({ where: { fileId } })) === 0) {
       throw new ValidationException([{ field: 'claims', message: 'validation.required' }]);
@@ -115,23 +117,57 @@ export class EvidenceSuggestionsService {
     if (withText.length === 0) {
       throw new BusinessRuleException('BIZ-020', 'No document of the file has text to read');
     }
+    const seesConfidential =
+      role === 'OFFICE_MANAGER' ||
+      (await db.legalFile.count({ where: { AND: [{ id: fileId }, assignedFilesWhere(userId)] } })) >
+        0;
     return this.jobs.enqueue({
       type: EVIDENCE_JOB,
-      fields: { fileId, language, documentIds: withText.map((t) => t.documentId) },
+      fields: {
+        fileId,
+        language,
+        documentIds: withText.map((t) => t.documentId),
+        seesConfidential,
+      },
       dedupeKey: evidenceDedupeKey(fileId, language),
     });
   }
 
-  /** The file's suggestions; a support whose document the caller may not see is left out. */
+  /**
+   * Suggestions the caller may see: a support follows its document (D-126), and every row of a run that read a
+   * confidential document — its rationale may tell about it — is for its creator, the office manager and the file's people.
+   */
+  private visibleWhere(): Prisma.EvidenceSuggestionWhereInput {
+    const { userId, role } = this.caller();
+    const byDocument: Prisma.EvidenceSuggestionWhereInput = {
+      OR: [{ kind: 'MISSING' }, { document: this.documents.visibleWhere() }],
+    };
+    if (role === 'OFFICE_MANAGER') return byDocument;
+    const byRun: Prisma.EvidenceSuggestionWhereInput = {
+      OR: [
+        { isConfidential: false },
+        { createdById: userId },
+        { claim: { file: assignedFilesWhere(userId) } },
+      ],
+    };
+    return { AND: [byDocument, byRun] };
+  }
+
+  private caller() {
+    const officeId = this.cls.get('officeId');
+    const userId = this.cls.get('userId');
+    const role = this.cls.get('role');
+    if (!officeId || !userId || !role) throw new Error('No office caller in the request context');
+    return { officeId, userId, role };
+  }
+
+  /** The file's suggestions the caller may see, by claim, supports first. */
   async list(fileId: string): Promise<EvidenceSuggestion[]> {
     await this.access.assertEnabled();
     await this.files.assertFileAccess(fileId, 'read');
     const rows = await this.prisma.db.evidenceSuggestion.findMany({
-      where: {
-        fileId,
-        OR: [{ kind: 'MISSING' }, { document: this.documents.visibleWhere() }],
-      },
-      orderBy: [{ claimId: 'asc' }, { kind: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      where: { AND: [{ fileId }, this.visibleWhere()] },
+      orderBy: [{ claimId: 'asc' }, { kind: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       take: LIMIT,
       select: SUGGESTION_SELECT,
     });
@@ -143,20 +179,12 @@ export class EvidenceSuggestionsService {
     suggestionId: string,
     { status }: DecideEvidenceSuggestionRequest,
   ): Promise<EvidenceSuggestion> {
-    const officeId = this.cls.get('officeId');
-    const userId = this.cls.get('userId');
-    if (!officeId || !userId) throw new Error('No office caller in the request context');
+    const { officeId, userId } = this.caller();
     await this.files.assertFileAccess(fileId, 'write');
-    const found = await this.prisma.db.evidenceSuggestion.findFirst({
-      where: { id: suggestionId, fileId },
-      select: { documentId: true },
-    });
-    if (!found) throw new ResourceNotFoundException();
-    if (found.documentId) await this.documents.assertDocumentAccess(found.documentId, 'read');
     return this.uow.run(async (tx) => {
       await lockFile(tx, officeId, fileId);
       const before = await tx.evidenceSuggestion.findFirst({
-        where: { id: suggestionId, fileId },
+        where: { AND: [{ id: suggestionId, fileId }, this.visibleWhere()] },
         select: SUGGESTION_SELECT,
       });
       if (!before) throw new ResourceNotFoundException();

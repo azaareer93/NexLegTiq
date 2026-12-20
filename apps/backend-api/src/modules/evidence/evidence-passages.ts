@@ -7,7 +7,7 @@ import { AiExecutor } from '../ai/ai-executor';
 import type { RedactionContext } from '../ai/redaction';
 
 /** Characters of one document's text the model reads: 30 documents fit one call with their summaries (D-281). */
-export const DOCUMENT_CHARS = 9_000;
+export const DOCUMENT_CHARS = 8_000;
 /** Nearest chunks fetched per claim across the long documents. */
 const CHUNKS_PER_CLAIM = 6;
 

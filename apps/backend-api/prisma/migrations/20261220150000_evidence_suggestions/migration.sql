@@ -38,12 +38,14 @@ CREATE TABLE "evidence_suggestions" (
     "excerpt" TEXT,
     "strength" "EvidenceStrength",
     "rationale" TEXT NOT NULL,
+    "is_confidential" BOOLEAN NOT NULL DEFAULT false,
     "status" "EvidenceSuggestionStatus" NOT NULL DEFAULT 'PROPOSED',
     "language" "UiLanguage" NOT NULL,
     "provider" TEXT NOT NULL,
     "model" TEXT NOT NULL,
     "prompt_version" TEXT NOT NULL,
     "ai_job_id" UUID,
+    "created_by_id" UUID NOT NULL,
     "decided_by_id" UUID,
     "decided_at" TIMESTAMPTZ(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -81,6 +83,9 @@ ALTER TABLE "evidence_suggestions" ADD CONSTRAINT "evidence_suggestions_claim_id
 
 -- AddForeignKey
 ALTER TABLE "evidence_suggestions" ADD CONSTRAINT "evidence_suggestions_document_id_office_id_fkey" FOREIGN KEY ("document_id", "office_id") REFERENCES "documents"("id", "office_id") ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "evidence_suggestions" ADD CONSTRAINT "evidence_suggestions_created_by_id_office_id_fkey" FOREIGN KEY ("created_by_id", "office_id") REFERENCES "users"("id", "office_id") ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 -- AddForeignKey
 ALTER TABLE "evidence_suggestions" ADD CONSTRAINT "evidence_suggestions_decided_by_id_office_id_fkey" FOREIGN KEY ("decided_by_id", "office_id") REFERENCES "users"("id", "office_id") ON DELETE RESTRICT ON UPDATE RESTRICT;

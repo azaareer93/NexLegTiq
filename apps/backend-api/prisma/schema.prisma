@@ -569,7 +569,8 @@ model User {
   aiUsages          AiUsage[]
   aiSummaries       AiSummary[]
   aiFeedbacks       AiFeedback[]
-  evidenceDecisions EvidenceSuggestion[]
+  evidenceDecisions EvidenceSuggestion[] @relation("EvidenceDecider")
+  evidenceCreated   EvidenceSuggestion[] @relation("EvidenceCreator")
   retainerEntries   RetainerEntry[]
   officeExports     OfficeExport[]
   courtReports      CourtReport[]
@@ -2140,32 +2141,37 @@ model FileClaim {
 /// strength; a MISSING says (in `rationale`) what evidence the file lacks. PROPOSED until a user accepts or rejects it;
 /// a new run replaces the PROPOSED rows of the file and keeps the decided ones.
 model EvidenceSuggestion {
-  id            String                   @id @default(uuid(7)) @db.Uuid
-  officeId      String                   @map("office_id") @db.Uuid
-  fileId        String                   @map("file_id") @db.Uuid
-  claimId       String                   @map("claim_id") @db.Uuid
-  kind          EvidenceSuggestionKind
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  officeId       String                   @map("office_id") @db.Uuid
+  fileId         String                   @map("file_id") @db.Uuid
+  claimId        String                   @map("claim_id") @db.Uuid
+  kind           EvidenceSuggestionKind
   /// SUPPORT only (CHECK in the migration): the document, its version read, the excerpt and the strength.
-  documentId    String?                  @map("document_id") @db.Uuid
-  versionNumber Int?                     @map("version_number")
-  excerpt       String?
-  strength      EvidenceStrength?
-  rationale     String
-  status        EvidenceSuggestionStatus @default(PROPOSED)
-  language      UiLanguage
-  provider      String
-  model         String
-  promptVersion String                   @map("prompt_version")
-  aiJobId       String?                  @map("ai_job_id") @db.Uuid
-  decidedById   String?                  @map("decided_by_id") @db.Uuid
-  decidedAt     DateTime?                @map("decided_at") @db.Timestamptz(3)
-  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  documentId     String?                  @map("document_id") @db.Uuid
+  versionNumber  Int?                     @map("version_number")
+  excerpt        String?
+  strength       EvidenceStrength?
+  rationale      String
+  /// The run read a confidential document, so any text of it may tell about one: shown only to its creator, the office
+  /// manager and the people assigned to the file (D-126, D-281).
+  isConfidential Boolean                  @default(false) @map("is_confidential")
+  status         EvidenceSuggestionStatus @default(PROPOSED)
+  language       UiLanguage
+  provider       String
+  model          String
+  promptVersion  String                   @map("prompt_version")
+  aiJobId        String?                  @map("ai_job_id") @db.Uuid
+  createdById    String                   @map("created_by_id") @db.Uuid
+  decidedById    String?                  @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?                @map("decided_at") @db.Timestamptz(3)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   office    Office    @relation(fields: [officeId], references: [id])
   claim     FileClaim @relation(fields: [claimId, fileId, officeId], references: [id, fileId, officeId], onDelete: Cascade, onUpdate: Restrict)
   document  Document? @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
-  decidedBy User?     @relation(fields: [decidedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User      @relation("EvidenceCreator", fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  decidedBy User?     @relation("EvidenceDecider", fields: [decidedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([officeId, fileId, claimId])
   @@index([officeId, documentId])

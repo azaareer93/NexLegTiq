@@ -17,6 +17,8 @@ export const EvidenceFieldsSchema = z.object({
   fileId: z.uuid(),
   language: z.enum(['AR', 'EN']),
   documentIds: z.array(z.uuid()).min(1).max(MAX_EVIDENCE_DOCUMENTS),
+  /** The caller is the office manager or works on the file: their run also replaces others' confidential proposals. */
+  seesConfidential: z.boolean(),
 });
 export type EvidenceFields = z.infer<typeof EvidenceFieldsSchema>;
 

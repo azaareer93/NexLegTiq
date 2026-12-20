@@ -1,3 +1,5 @@
+import { normalizeArabic } from '@nexlegtiq/shared-utils';
+
 import type { EvidenceOutput } from '../ai/prompts/evidence-suggestions.v1';
 
 /** A claim as the model knows it (`C1`) and its row. */
@@ -31,12 +33,16 @@ export const MIN_EXCERPT_CHARS = 12;
 
 const squash = (text: string): string => text.replace(/\s+/gu, ' ').trim();
 
+/** Letter variants, diacritics, case and quote marks do not make a quote false (as for contract clauses, D-282). */
+const fold = (text: string): string =>
+  squash(normalizeArabic(text.normalize('NFKC')).replace(/["'«»“”‘’]/gu, ''));
+
 const quotes = (text: string, excerpt: string): boolean =>
   excerpt.length >= MIN_EXCERPT_CHARS && text.includes(excerpt);
 
 /**
  * Keeps what the model said that can be trusted (D-281): known claims and documents only, one support per claim and
- * document, and only excerpts found word for word in the document's text (whitespace aside) — anything else is
+ * document, and only excerpts found in the document's text (whitespace, case, quote marks and Arabic letter variants aside) — anything else is
  * dropped and counted. Missing-evidence items are kept once per claim.
  */
 export function toSuggestions(
@@ -46,7 +52,7 @@ export function toSuggestions(
 ): { readonly suggestions: NewSuggestion[]; readonly dropped: number } {
   const claimByRef = new Map(claims.map((claim) => [claim.ref, claim.id]));
   const documentByRef = new Map(
-    documents.map((doc) => [doc.ref, { ...doc, text: squash(doc.text) }]),
+    documents.map((doc) => [doc.ref, { ...doc, text: fold(doc.text) }]),
   );
   const suggestions: NewSuggestion[] = [];
   const seen = new Set<string>();
@@ -61,7 +67,7 @@ export function toSuggestions(
       const doc = documentByRef.get(item.document);
       const excerpt = squash(item.excerpt);
       const key = `${claimId}:${item.document}`;
-      if (!doc || seen.has(key) || !quotes(doc.text, excerpt)) {
+      if (!doc || seen.has(key) || !quotes(doc.text, fold(excerpt))) {
         dropped += 1;
         continue;
       }

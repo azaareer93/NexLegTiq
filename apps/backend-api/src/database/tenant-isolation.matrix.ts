@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { EMBEDDING_RESOURCES } from './tenant-isolation.embeddings';
+import { EVIDENCE_RESOURCES } from './tenant-isolation.evidence';
 import {
   aiFeedbackIn,
   aiJobIn,
@@ -54,6 +55,7 @@ export interface TenantResource {
 export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   ...PORTAL_RESOURCES,
   ...INVOICE_RESOURCES,
+  ...EVIDENCE_RESOURCES,
   ...PLATFORM_RESOURCES,
   {
     model: 'OfficeSettings',
