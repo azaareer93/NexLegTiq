@@ -68,6 +68,8 @@ export const TENANT_MODELS = [
   'CourtReport',
   // A purged office's issued invoices (D-251): written and deleted only by the purge job, by office id.
   'RetainedInvoice',
+  // A file's court process (D-273): after the files it points at.
+  'FileProcessTracker',
 ] as const satisfies readonly Prisma.ModelName[];
 
 export type TenantModel = (typeof TENANT_MODELS)[number];
@@ -79,6 +81,7 @@ export type TenantModel = (typeof TENANT_MODELS)[number];
 export const REFERENCE_MODELS = [
   'Court',
   'Judge',
+  'LocalCourtProcess',
   'DocumentTemplate',
 ] as const satisfies readonly Prisma.ModelName[];
 

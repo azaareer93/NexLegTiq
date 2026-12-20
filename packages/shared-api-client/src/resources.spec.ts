@@ -827,6 +827,7 @@ describe('dashboardApi', () => {
       newDocuments: 0,
       newClientsThisMonth: null,
       deadlines: [],
+      overdueProcessSteps: [],
       activity: { items: [], names: {} },
       team: null,
       finance: null,

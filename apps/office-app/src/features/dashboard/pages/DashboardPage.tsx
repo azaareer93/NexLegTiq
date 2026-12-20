@@ -18,7 +18,14 @@ import { useSession } from '../../auth';
 import { openQuickCreateCase } from '../../cases';
 import { OnboardingNudge } from '../../onboarding';
 import { useDashboard } from '../api/use-dashboard';
-import { Activity, Deadlines, Hearings, KpiRow, Team } from '../components/DashboardCards';
+import {
+  Activity,
+  Deadlines,
+  Hearings,
+  KpiRow,
+  OverdueSteps,
+  Team,
+} from '../components/DashboardCards';
 import { QuickStart } from '../components/QuickStart';
 
 /**
@@ -92,6 +99,9 @@ export function DashboardPage() {
           <Flex vertical gap={16}>
             <Hearings data={data} />
             <Deadlines items={data.deadlines} />
+            {data.overdueProcessSteps.length > 0 ? (
+              <OverdueSteps items={data.overdueProcessSteps} />
+            ) : null}
           </Flex>
         </Col>
         <Col xs={24} lg={12}>

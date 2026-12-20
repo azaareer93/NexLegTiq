@@ -15,6 +15,10 @@
     "empty": "No hearings today.",
     "soon": "Within the hour"
   },
+  "overdueSteps": {
+    "title": "Overdue court steps",
+    "expected": "Expected {{date}}"
+  },
   "deadlines": {
     "title": "Next 7 days",
     "empty": "Nothing due in the next 7 days.",

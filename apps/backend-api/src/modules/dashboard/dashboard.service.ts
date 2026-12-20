@@ -14,6 +14,7 @@ import type { RequestContext } from '../../common/context/request-context';
 import { assignedFilesWhere } from '../../common/rbac/case-scope';
 import { PrismaService } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma/client';
+import { overdueStep } from '../court-processes/process-steps';
 import { DocumentAccessService } from '../documents/document-access.service';
 import { InvoiceAccess } from '../invoices/invoice-access';
 import { CaseAccessService } from '../legal-files/case-access.service';
@@ -168,6 +169,7 @@ export class DashboardService {
       newDocuments,
       hearingsAhead,
       tasksAhead,
+      overdueTrackers,
     ] = await Promise.all([
       db.legalFile.count({ where: { AND: [assigned, { status: 'OPEN' }] } }),
       db.legalFile.count({
@@ -209,6 +211,16 @@ export class DashboardService {
         take: LIST,
         select: { id: true, title: true, dueDate: true, file: FILE },
       }),
+      // Court process steps past their expected date on my open files (D-273).
+      db.fileProcessTracker.findMany({
+        where: {
+          nextDueOn: { lt: toDbDate(today) },
+          file: { AND: [assigned, { status: 'OPEN' }] },
+        },
+        orderBy: [{ nextDueOn: 'asc' }, { id: 'asc' }],
+        take: LIST,
+        select: { steps: true, nextDueOn: true, file: FILE },
+      }),
     ]);
     const soon = todayHearings.find(
       (h) => h.startsAt >= now && h.startsAt.getTime() - now.getTime() <= HOUR_MS,
@@ -220,6 +232,7 @@ export class DashboardService {
       overdueTasks,
       newDocuments,
       deadlines: deadlines(hearingsAhead, tasksAhead, at),
+      overdueProcessSteps: overdueTrackers.flatMap(overdueStep),
     };
   }
 

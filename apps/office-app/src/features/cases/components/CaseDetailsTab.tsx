@@ -9,6 +9,7 @@ import { useLocalName } from '../api/use-file-types';
 import type { FileActions } from '../file-page';
 import { ClientsCard } from './FileClientsCard';
 import { TeamCard } from './FileTeamCard';
+import { CourtProcessCard } from '../process/CourtProcessCard';
 import { NextHearingCard } from '../sessions/NextHearingCard';
 
 /** A value, or "not set" for an empty one. */
@@ -176,6 +177,7 @@ export function CaseDetailsTab({
       <Col xs={24} lg={10}>
         <Flex vertical gap={16}>
           <NextHearingCard fileId={file.id} onOpen={onOpenHearing} />
+          <CourtProcessCard fileId={file.id} canEdit={actions.edit} />
           <CountsCard file={file} />
           <ClientsCard file={file} canEdit={actions.edit} />
           <TeamCard file={file} actions={actions} />
