@@ -50,6 +50,8 @@ export type {
   AdminCourtReportListParams,
   AdminOfficeCourtListParams,
 } from './admin-courts.js';
+export { adminCourtProcessesApi, courtProcessesApi, fileProcessApi } from './court-processes.js';
+export type { AdminCourtProcessListParams, CourtProcessListParams } from './court-processes.js';
 export { adminPlansApi } from './admin-plans.js';
 export { adminUsageApi } from './admin-usage.js';
 export { invoicesApi } from './invoices.js';

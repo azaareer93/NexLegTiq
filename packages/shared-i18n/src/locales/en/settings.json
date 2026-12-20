@@ -82,6 +82,18 @@
     "auditRetentionDays": "Keep the audit log (days)",
     "auditRetentionHelp": "At least 365 days; it can only be raised."
   },
+  "processes": {
+    "title": "Court processes",
+    "hint": "The step checklists a case file can track. Platform processes are shared by every office of your country; copy one to adapt it. Case files that started a process keep their copy when it changes.",
+    "name": "Name",
+    "source": "Source",
+    "platform": "Platform",
+    "office": "Your office",
+    "copy": "Copy to adapt",
+    "edit": "Edit court process",
+    "deleteTitle": "Delete this court process?",
+    "deleteBody": "Case files that started it keep their steps and progress."
+  },
   "templates": {
     "title": "Task templates",
     "hint": "A new case gets these tasks, due the given number of days after it opens. A task for the paralegal is skipped when the case has none.",

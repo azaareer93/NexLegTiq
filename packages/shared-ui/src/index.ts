@@ -28,6 +28,15 @@ export type {
   ErrorStateProps,
   LoadingSkeletonProps,
 } from './components/States/States';
+export {
+  CourtProcessFields,
+  processBody,
+  processFormValues,
+} from './components/ProcessStepsField/CourtProcessFields';
+export type {
+  CourtProcessFieldsProps,
+  CourtProcessFormValues,
+} from './components/ProcessStepsField/CourtProcessFields';
 export { PriorityTag, StatusTag } from './components/StatusTag/StatusTag';
 export type { StatusTagProps, StatusTone } from './components/StatusTag/StatusTag';
 export { Illustration } from './components/States/Illustration';

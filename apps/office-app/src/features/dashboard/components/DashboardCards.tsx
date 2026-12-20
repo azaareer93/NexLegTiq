@@ -5,6 +5,7 @@ import { Card, Col, Flex, List, Row, Statistic, Table, Tag, theme, Typography } 
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { useLocalName } from '../../cases';
 import { eventSentence } from '../../cases/timeline/timeline-text';
 
 /** A card heading: an h2 at the size of the theme's large text. */
@@ -153,6 +154,37 @@ export function Deadlines({ items }: { readonly items: readonly DashboardDeadlin
           )}
         />
       )}
+    </Card>
+  );
+}
+
+/** Court process steps past their expected date on the user's files (D-273), oldest first. */
+export function OverdueSteps({ items }: { readonly items: Dashboard['overdueProcessSteps'] }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const name = useLocalName();
+  return (
+    <Card
+      title={<CardTitle>{t('dashboard.overdueSteps.title')}</CardTitle>}
+      data-testid="dashboard-overdue-steps"
+    >
+      <List
+        dataSource={[...items]}
+        renderItem={(item) => (
+          <List.Item>
+            <Flex gap={8} wrap align="center">
+              <StatusTag tone="error">
+                {t('dashboard.overdueSteps.expected', {
+                  date: isolate(format.date(item.expectedOn)),
+                })}
+              </StatusTag>
+              <Bdi>{name(item)}</Bdi>
+              {fileLink(item.file)}
+              <Typography.Text>{isolate(item.file.title)}</Typography.Text>
+            </Flex>
+          </List.Item>
+        )}
+      />
     </Card>
   );
 }

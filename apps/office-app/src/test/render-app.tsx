@@ -87,6 +87,10 @@ const SHELL_DEFAULTS = [
   http.get(api('cases/:id/witnesses'), () => ok([])),
   // The office's file types (D-261).
   http.get(api('file-types'), () => ok(FILE_TYPE_OPTIONS)),
+  // The Details tab's court process (D-273): none started, nothing suggested.
+  http.get(api('cases/:id/process'), () => ok({ tracker: null, suggestions: [] })),
+  // Settings → Court processes (D-273): an empty library.
+  http.get(api('court-processes'), () => ok([])),
 ];
 
 export const server = setupServer(...SHELL_DEFAULTS);
