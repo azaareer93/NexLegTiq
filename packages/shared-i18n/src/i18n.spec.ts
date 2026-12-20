@@ -52,6 +52,7 @@ const ENUM_LABELS = {
   AI_JOB_STATUSES: 'aiJobStatus',
   TIMELINE_EVENT_TYPES: 'timelineEventType',
   PORTAL_THREAD_STATUSES: 'portalThreadStatus',
+  TEMPLATE_CATEGORIES: 'templateCategory',
 } as const;
 /** Value lists translated elsewhere (`errors.*`, `common.language.*`), or not shown to users yet (permissions, D-087). */
 const LABELLED_ELSEWHERE = [
