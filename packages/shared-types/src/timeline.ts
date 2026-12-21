@@ -25,6 +25,7 @@ export const TIMELINE_EVENT_TYPES = [
   'RETAINER_DEPOSITED',
   'PROCESS_STEP_COMPLETED',
   'PROCESS_STEP_UNDONE',
+  'CLIENT_MESSAGE',
 ] as const;
 export type TimelineEventType = (typeof TIMELINE_EVENT_TYPES)[number];
 

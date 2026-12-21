@@ -60,6 +60,9 @@ export const TENANT_MODELS = [
   'OfficeExport',
   // After files, clients and documents: cleanup deletes it first (D-187).
   'ClientUpload',
+  // Threads before their messages: cleanup deletes the messages first.
+  'PortalThread',
+  'PortalMessage',
   // Product analytics (D-215): written unscoped by office id, read by the platform realm as counts.
   'ProductEvent',
   // Written by the office, resolved by the platform admin (D-266).

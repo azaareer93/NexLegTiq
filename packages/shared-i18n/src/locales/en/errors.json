@@ -51,6 +51,8 @@
   "BIZ-029": "This court report has already been resolved.",
   "BIZ-030": "Court process steps are completed and undone in order: complete the current step, or undo the last completed one.",
   "BIZ-031": "This court process is already under way. Undo its completed steps before choosing another one.",
+  "BIZ-032": "This conversation is closed, or the client can no longer read it.",
+  "BIZ-033": "A conversation is closed with its file and reopened only once the file is open again.",
   "DB-001": "Something went wrong while saving. Try again.",
   "EXT-001": "The email could not be sent. Try again later.",
   "EXT-002": "Text recognition is unavailable right now. Try again later.",

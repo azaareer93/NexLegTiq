@@ -77,7 +77,8 @@
     "markReadOf": "تعليم «⁨{{title}}⁩» كمقروء",
     "fileReassignedAway": "أُعيد تكليف الملف ⁨{{fileNumber}}⁩ إلى محامٍ آخر",
     "taskDue": "مهمة مستحقة في ⁨{{dueDate}}⁩: ⁨{{title}}⁩",
-    "taskDigest": "مهامك: المتأخرة {{overdue}}، والمستحقة اليوم {{today}}"
+    "taskDigest": "مهامك: المتأخرة {{overdue}}، والمستحقة اليوم {{today}}",
+    "portalMessage": "أرسل ⁨{{client}}⁩ رسالة في الملف ⁨{{fileNumber}}⁩"
   },
   "profile": {
     "menu": "قائمة الحساب",
