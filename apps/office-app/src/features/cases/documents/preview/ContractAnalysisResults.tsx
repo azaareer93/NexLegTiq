@@ -1,6 +1,5 @@
 import type { ContractAnalysis } from '@nexlegtiq/shared-contracts';
 import { ApiErrorAlert, useCan, useFormat } from '@nexlegtiq/shared-ui';
-import { isolate } from '@nexlegtiq/shared-utils';
 import {
   App,
   Button,
@@ -22,9 +21,12 @@ const RISK_TAG = { LOW: 'success', MEDIUM: 'warning', HIGH: 'error' } as const;
 const RISK_TOKEN = { LOW: 'colorSuccess', MEDIUM: 'colorWarning', HIGH: 'colorError' } as const;
 const TITLE_MAX = 300;
 
-/** A recommendation as a task title: one line, within the task title limit. */
+/** Control characters and bidi overrides/isolates, which task fields refuse (D-054): model text may carry them. */
+const UNSAFE = /[\p{Cc}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
+
+/** A recommendation as a task title: one line, without characters the API refuses, within the title limit. */
 export const taskTitle = (text: string): string => {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = text.replace(/\s+/g, ' ').replace(UNSAFE, '').trim();
   return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line;
 };
 
@@ -46,7 +48,7 @@ function Recommendations({
   const submit = () => {
     const order = [...picked].sort((a, b) => a - b);
     const description = t('documents.contractAnalysis.taskDescription', {
-      name: isolate(documentName),
+      name: documentName,
     });
     create.mutate(
       {

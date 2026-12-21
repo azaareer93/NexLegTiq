@@ -543,7 +543,7 @@ describe('contract analysis tab (D-282, D-285)', () => {
   };
 
   it('should make a recommendation a one-line task title within the limit', () => {
-    expect(taskTitle('  Add\n a clause ')).toBe('Add a clause');
+    expect(taskTitle('  Add\n a \u202Eclause\u0007 ')).toBe('Add a clause');
     const long = taskTitle('x'.repeat(400));
     expect(long).toHaveLength(300);
     expect(long.endsWith('…')).toBe(true);
@@ -598,7 +598,7 @@ describe('contract analysis tab (D-282, D-285)', () => {
           title: 'Cap the penalty',
           fileId: FILE_ID,
           priority: 'MEDIUM',
-          description: `Recommended by the AI contract analysis of ${isolate('عقد إيجار.docx')}.`,
+          description: `Recommended by the AI contract analysis of عقد إيجار.docx.`,
         }),
       ]);
     },
