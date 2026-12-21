@@ -22,6 +22,7 @@ import { AiSummariesModule } from '../modules/ai-summaries/ai-summaries.module';
 import { AuditLogModule } from '../modules/audit-log/audit-log.module';
 import { AuthModule } from '../modules/auth/auth.module';
 import { JwtAuthGuard } from '../modules/auth/jwt-auth.guard';
+import { CalendarFeedModule } from '../modules/calendar-feed/calendar-feed.module';
 import { ClientsModule } from '../modules/clients/clients.module';
 import { CourtProcessesModule } from '../modules/court-processes/court-processes.module';
 import { CourtsModule } from '../modules/courts/courts.module';
@@ -92,6 +93,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     AiSummariesModule,
     AiResearchModule,
     EvidenceModule,
+    CalendarFeedModule,
     ClientsModule,
     CourtsModule,
     LegalFileTypesModule,

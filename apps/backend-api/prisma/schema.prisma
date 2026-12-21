@@ -478,6 +478,7 @@ model Office {
   courtProcesses         LocalCourtProcess[]
   processTrackers        FileProcessTracker[]
   documentTemplates      DocumentTemplate[]
+  calendarFeeds          CalendarFeed[]
 
   @@map("offices")
 }
@@ -546,6 +547,7 @@ model User {
   grantedPortalAccesses ClientPortalAccess[]     @relation("PortalAccessGrantedBy")
   sentClientInvitations ClientInvitation[]       @relation("ClientInvitedBy")
   refreshTokens         RefreshToken[]
+  calendarFeed          CalendarFeed?
   passwordResetTokens   PasswordResetToken[]
   emailVerifications    EmailVerificationToken[]
   legalAcceptances      LegalAcceptance[]
@@ -2288,11 +2290,11 @@ model ClientUser {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  accesses    ClientPortalAccess[]
-  sessions    ClientSession[]
-  resetTokens ClientPasswordResetToken[]
-  auditLogs   AuditLog[]
-  uploads     ClientUpload[]
+  accesses       ClientPortalAccess[]
+  sessions       ClientSession[]
+  resetTokens    ClientPasswordResetToken[]
+  auditLogs      AuditLog[]
+  uploads        ClientUpload[]
   portalThreads  PortalThread[]
   portalMessages PortalMessage[]
 
@@ -2630,4 +2632,27 @@ model DocumentTemplate {
 
   @@index([officeId, category])
   @@map("document_templates")
+}
+
+/// A user's private calendar subscription (MVP-200, D-286): one per user. The token is shown once and stored as SHA-256
+/// only; rotating replaces the hash, revoking deletes the row. Fetch counts are kept here, not per poll in the audit log.
+model CalendarFeed {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  officeId           String    @map("office_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  tokenHash          String    @unique @map("token_hash")
+  includeTasks       Boolean   @default(true) @map("include_tasks")
+  includeClientNames Boolean   @default(false) @map("include_client_names")
+  fetchCount         Int       @default(0) @map("fetch_count")
+  lastFetchedAt      DateTime? @map("last_fetched_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User   @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  /// One feed per user (the user id alone is unique; the pair is what a one-to-one composite relation needs).
+  @@unique([userId, officeId])
+  @@index([officeId])
+  @@map("calendar_feeds")
 }

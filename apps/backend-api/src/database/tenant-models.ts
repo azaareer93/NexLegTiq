@@ -10,6 +10,8 @@ export const TENANT_MODELS = [
   'User',
   'OfficeInvitation',
   'RefreshToken',
+  // A user's private calendar subscription (D-286): looked up by token hash unscoped, then read in the user's office.
+  'CalendarFeed',
   'PasswordResetToken',
   'EmailVerificationToken',
   'LegalAcceptance',
