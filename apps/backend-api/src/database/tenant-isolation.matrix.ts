@@ -290,16 +290,8 @@ export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
     // The calendar defaults to the next 31 days, which include `soon()`.
     http: { list: 'sessions', item: (id) => `sessions/${id}` },
   },
-  {
-    model: 'SessionReminder',
-    create: reminderIn,
-    update: { status: 'CANCELLED' },
-  },
-  {
-    model: 'SessionPartyAttendance',
-    create: attendanceIn,
-    update: { attended: true },
-  },
+  { model: 'SessionReminder', create: reminderIn, update: { status: 'CANCELLED' } },
+  { model: 'SessionPartyAttendance', create: attendanceIn, update: { attended: true } },
   // Folders are nested under their file (`cases/:id/folders`); their HTTP isolation is in folders.int.spec.ts.
   { model: 'DocumentFolder', create: folderIn, update: { name: 'Renamed' } },
   // Documents are listed per file (`cases/:id/documents`), which this matrix's fixed list path cannot express; their
