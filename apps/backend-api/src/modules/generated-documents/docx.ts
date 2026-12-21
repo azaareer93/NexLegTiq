@@ -219,7 +219,8 @@ class DocxWriter {
     if (table.rows.length === 0) this.row();
     this.blockTag(tag, false, attributes);
     const span = Number(attribute(attributes, 'colspan') ?? 1);
-    this.frames.push({ kind: 'flow', parts: [], span, depth: this.blocks.length });
+    const cell: Cell = { kind: 'flow', parts: [], span, depth: this.blocks.length };
+    this.frames.push(cell);
   }
 
   private closeCell(cell: Cell, tag: string): void {
