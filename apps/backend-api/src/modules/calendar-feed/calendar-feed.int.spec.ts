@@ -81,7 +81,17 @@ describe('calendar feed (HTTP + PostgreSQL)', () => {
     return { file, session };
   }
 
-  const feed = (path: string) => http().get(path).buffer(true).parse(textParser);
+  // supertest does not read text/calendar as text: collect the body ourselves.
+  const feed = (path: string) =>
+    http()
+      .get(path)
+      .buffer(true)
+      .parse((res, done) => {
+        let text = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk: string) => (text += chunk));
+        res.on('end', () => done(null, text));
+      });
 
   beforeAll(async () => {
     Object.assign(process.env, integrationEnv(), { EMAIL_VERIFICATION_ENFORCED: 'false' });
@@ -249,14 +259,3 @@ describe('calendar feed (HTTP + PostgreSQL)', () => {
     await feed('/api/v1/ics/not-a-token.ics').expect(404);
   });
 });
-
-/** supertest reads text/calendar as a stream; collect it as text. */
-function textParser(
-  res: NodeJS.ReadableStream & { setEncoding(e: string): void },
-  done: (err: Error | null, body: string) => void,
-) {
-  let text = '';
-  res.setEncoding('utf8');
-  res.on('data', (chunk: string) => (text += chunk));
-  res.on('end', () => done(null, text));
-}
