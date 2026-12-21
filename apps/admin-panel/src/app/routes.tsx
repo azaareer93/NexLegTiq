@@ -64,6 +64,12 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'templates',
+            lazy: async () => ({
+              Component: (await import('../features/templates/TemplatesPage')).TemplatesPage,
+            }),
+          },
+          {
             path: 'offices/:id',
             lazy: async () => ({
               Component: (await import('../features/offices/pages/OfficeDetailPage'))
