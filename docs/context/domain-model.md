@@ -114,6 +114,9 @@
 - **InvoiceLineItem** 🔒 — description, quantity, unitPrice, amount, timeEntryId?.
 
 ## AI
+- **FileClaim** 🔒 — fileId, kind CLAIM|DEFENSE, text (≤ 1,000), at most 30 per file · **EvidenceSuggestion** 🔒 — claimId,
+  kind SUPPORT (documentId, versionNumber, excerpt, strength STRONG|PARTIAL|WEAK) | MISSING, rationale, isConfidential,
+  status PROPOSED|ACCEPTED|REJECTED + decidedBy; only accepted supports are linked evidence (D-281).
 - **AiSummary** 🔒 — `sourceType` (D-039), sourceId, fileId, versionNumber?, language, summary, keyFacts JSON, keyLegalIssues
   JSON, parties JSON, dates JSON, (session summaries add nextSteps JSON?, riskAssessment?), model, provider, promptVersion,
   chunks, aiJobId?, createdById, createdAt; append-only, unique per source + version + language + prompt version (D-148).

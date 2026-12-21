@@ -53,6 +53,7 @@ const ICONS: Readonly<Record<string, React.ReactNode>> = {
   TEAM_MEMBER_REMOVED: <UserDeleteOutlined />,
   WITNESS_STATEMENT_ADDED: <AuditOutlined />,
   SUMMARY_GENERATED: <RobotOutlined />,
+  EVIDENCE_ACCEPTED: <RobotOutlined />,
   INVOICE_SENT: <DollarOutlined />,
   INVOICE_PAID: <DollarOutlined />,
   INVOICE_SHARED: <DollarOutlined />,

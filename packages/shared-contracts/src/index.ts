@@ -16,6 +16,7 @@ export * from './court-process.contract.js';
 export * from './dashboard.contract.js';
 export * from './document.contract.js';
 export * from './document-template.contract.js';
+export * from './evidence.contract.js';
 export * from './fields.js';
 export * from './folder.contract.js';
 export * from './invoice.contract.js';

@@ -48,6 +48,10 @@
     "RETAINER": "دفعة مقدمة",
     "CONTINGENCY": "أتعاب مشروطة بالنتيجة"
   },
+  "claimKind": {
+    "CLAIM": "الادعاء",
+    "DEFENSE": "الدفع"
+  },
   "clientType": {
     "INDIVIDUAL": "فرد",
     "CORPORATION": "شركة",
@@ -116,6 +120,20 @@
     "POWER_OF_ATTORNEY": "وكالة",
     "CORRESPONDENCE": "مراسلات",
     "OTHER": "أخرى"
+  },
+  "evidenceStrength": {
+    "STRONG": "قوي",
+    "PARTIAL": "جزئي",
+    "WEAK": "ضعيف"
+  },
+  "evidenceSuggestionKind": {
+    "SUPPORT": "مستند مؤيد",
+    "MISSING": "دليل ناقص"
+  },
+  "evidenceSuggestionStatus": {
+    "PROPOSED": "مقترح",
+    "ACCEPTED": "مقبول",
+    "REJECTED": "مرفوض"
   },
   "fileStatus": {
     "OPEN": "مفتوح",
@@ -311,6 +329,7 @@
     "TEAM_MEMBER_REMOVED": "إزالة عضو من الفريق",
     "WITNESS_STATEMENT_ADDED": "إضافة شهادة",
     "SUMMARY_GENERATED": "ملخص بالذكاء الاصطناعي",
+    "EVIDENCE_ACCEPTED": "ربط دليل",
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",

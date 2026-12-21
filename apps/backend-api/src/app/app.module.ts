@@ -29,6 +29,7 @@ import { DashboardModule } from '../modules/dashboard/dashboard.module';
 import { DataExportModule } from '../modules/data-export/data-export.module';
 import { DocumentTemplatesModule } from '../modules/document-templates/document-templates.module';
 import { DocumentsModule } from '../modules/documents/documents.module';
+import { EvidenceModule } from '../modules/evidence/evidence.module';
 import { FileParticipantsModule } from '../modules/file-participants/file-participants.module';
 import { InvoicesModule } from '../modules/invoices/invoices.module';
 import { LegalFileTypesModule } from '../modules/legal-file-types/legal-file-types.module';
@@ -90,6 +91,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     AiModule,
     AiSummariesModule,
     AiResearchModule,
+    EvidenceModule,
     ClientsModule,
     CourtsModule,
     LegalFileTypesModule,

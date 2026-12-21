@@ -79,7 +79,7 @@ export function loadFixtures(dir: string): EvalFixture[] {
 
 export const sourceText = (fixture: EvalFixture): string => fixture.text.join('\n\n');
 
-const cost = (prices: Prices, model: string, answer: AiCompletion): Decimal => {
+export const cost = (prices: Prices, model: string, answer: AiCompletion): Decimal => {
   const price = prices[model];
   if (!price) return new Decimal(0);
   return new Decimal(answer.inputTokens)

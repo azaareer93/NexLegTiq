@@ -30,6 +30,10 @@ import {
   AI_SOURCE_TYPES,
   TIMELINE_EVENT_TYPES,
   TEMPLATE_CATEGORIES,
+  CLAIM_KINDS,
+  EVIDENCE_STRENGTHS,
+  EVIDENCE_SUGGESTION_KINDS,
+  EVIDENCE_SUGGESTION_STATUSES,
 } from '@nexlegtiq/shared-types';
 
 import {
@@ -64,6 +68,10 @@ import {
   AiSourceType,
   TimelineEventType,
   TemplateCategory,
+  ClaimKind,
+  EvidenceStrength,
+  EvidenceSuggestionKind,
+  EvidenceSuggestionStatus,
 } from '../generated/prisma/enums';
 
 /** The enums in shared-types are hand-written copies of the Prisma enums used by the apps and contracts. */
@@ -84,6 +92,10 @@ describe('shared-types enums match the Prisma schema', () => {
     ['InvoicePaymentMethod', INVOICE_PAYMENT_METHODS, InvoicePaymentMethod],
     ['AiSourceType', AI_SOURCE_TYPES, AiSourceType],
     ['AiJobStatus', AI_JOB_STATUSES, AiJobStatus],
+    ['ClaimKind', CLAIM_KINDS, ClaimKind],
+    ['EvidenceSuggestionKind', EVIDENCE_SUGGESTION_KINDS, EvidenceSuggestionKind],
+    ['EvidenceStrength', EVIDENCE_STRENGTHS, EvidenceStrength],
+    ['EvidenceSuggestionStatus', EVIDENCE_SUGGESTION_STATUSES, EvidenceSuggestionStatus],
     ['TimelineEventType', TIMELINE_EVENT_TYPES, TimelineEventType],
     ['SubscriptionStatus', SUBSCRIPTION_STATUSES, SubscriptionStatus],
     ['CourtType', COURT_TYPES, CourtType],

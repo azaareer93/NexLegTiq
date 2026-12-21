@@ -57,6 +57,9 @@ export const TENANT_MODELS = [
   'AiFeedback',
   'Witness',
   'WitnessStatement',
+  // After files and documents; suggestions after their claims, so cleanup deletes them first (D-281).
+  'FileClaim',
+  'EvidenceSuggestion',
   'OfficeExport',
   // After files, clients and documents: cleanup deletes it first (D-187).
   'ClientUpload',

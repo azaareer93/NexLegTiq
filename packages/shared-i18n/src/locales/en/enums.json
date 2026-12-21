@@ -48,6 +48,10 @@
     "RETAINER": "Retainer",
     "CONTINGENCY": "Contingency fee"
   },
+  "claimKind": {
+    "CLAIM": "Claim",
+    "DEFENSE": "Defence"
+  },
   "clientType": {
     "INDIVIDUAL": "Individual",
     "CORPORATION": "Company",
@@ -116,6 +120,20 @@
     "POWER_OF_ATTORNEY": "Power of attorney",
     "CORRESPONDENCE": "Correspondence",
     "OTHER": "Other"
+  },
+  "evidenceStrength": {
+    "STRONG": "Strong",
+    "PARTIAL": "Partial",
+    "WEAK": "Weak"
+  },
+  "evidenceSuggestionKind": {
+    "SUPPORT": "Supporting document",
+    "MISSING": "Missing evidence"
+  },
+  "evidenceSuggestionStatus": {
+    "PROPOSED": "Suggested",
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Rejected"
   },
   "fileStatus": {
     "OPEN": "Open",
@@ -311,6 +329,7 @@
     "TEAM_MEMBER_REMOVED": "Team member removed",
     "WITNESS_STATEMENT_ADDED": "Testimony added",
     "SUMMARY_GENERATED": "AI summary",
+    "EVIDENCE_ACCEPTED": "Evidence linked",
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
