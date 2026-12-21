@@ -24,12 +24,10 @@ export interface TemplateEditorProps {
   readonly 'aria-invalid'?: boolean;
 }
 
+type Command = 'bold' | 'italic' | 'underline' | 'insertUnorderedList' | 'insertOrderedList';
+
 /** Formatting the API keeps (D-272); `execCommand` writes the tags, the API rebuilds the HTML anyway. */
-const COMMANDS: readonly {
-  readonly command: string;
-  readonly arg?: string;
-  readonly icon: ReactNode;
-}[] = [
+const COMMANDS: readonly { readonly command: Command; readonly icon: ReactNode }[] = [
   { command: 'bold', icon: <BoldOutlined /> },
   { command: 'italic', icon: <ItalicOutlined /> },
   { command: 'underline', icon: <UnderlineOutlined /> },
@@ -140,7 +138,9 @@ export function TemplateEditor({
             value: block,
             label: t(`common.templateEditor.blocks.${block}`),
           }))}
-          onSelect={(block: string) => run('formatBlock', block)}
+          onSelect={(block) => {
+            if (block) run('formatBlock', block);
+          }}
         />
         <Select
           showSearch
@@ -151,7 +151,9 @@ export function TemplateEditor({
           value={null}
           optionFilterProp="label"
           options={options}
-          onSelect={(path: string) => insert(path)}
+          onSelect={(path) => {
+            if (path) insert(path);
+          }}
           data-testid="merge-field-picker"
         />
       </Flex>
