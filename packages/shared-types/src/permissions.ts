@@ -47,6 +47,7 @@ export const PERMISSIONS = [
   'manage:subscription',
   'export:office',
   'manage:portal-access',
+  'message:portal',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -90,6 +91,7 @@ const GRANTS: Readonly<Record<Permission, readonly Role[]>> = {
   'manage:subscription': [OM],
   'export:office': [OM],
   'manage:portal-access': [OM, SL, L],
+  'message:portal': [OM, SL, L],
 };
 
 /** Role → granted permissions, derived from the matrix rows above. Frozen: the security matrix is not mutable at runtime. */

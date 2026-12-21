@@ -31,6 +31,7 @@ flag, the office opt-in `enableVisionOcr` and the monthly page budget `ocrPagesM
 | Document summary (P0) | manual button or auto (above) | `DocumentSummarySchema { summary (50–1500 chars), keyFacts[≤10], keyLegalIssues[≤5], parties[]?, dates[{date, event}]? }` — read whole up to 60,000 characters, else in up to 8 parts (map) then merged (reduce); one counted operation (D-148) |
 | Session summary + next steps (P0) | `POST sessions/:id/outcome` with minutes > 100 words, or manual | `SessionSummarySchema { summary, keyFacts[], nextSteps[{action, dueInDays?}], riskAssessment: LOW|MEDIUM|HIGH }` |
 | Witness statement summary (P1-in-MVP) | manual | same as document summary |
+| Evidence suggestions (Phase 2) | manual, `POST cases/:id/evidence-suggestions` | `EvidenceOutputSchema { claims[{claim, evidence[{document, excerpt, strength, rationale}], missing[]}] }` — five claims per call, excerpts checked against the text; one counted operation (D-281) |
 "Create tasks from next steps" creates Task rows with `sourceType=AI_NEXT_STEP` after the user confirms (never silently).
 
 Implementation (D-130, `apps/backend-api/src/modules/ai`): `AiExecutor.execute` / `BaseAiService`, `AiProviders` (OpenAI and

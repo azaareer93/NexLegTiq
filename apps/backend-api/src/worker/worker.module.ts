@@ -25,6 +25,8 @@ import { UploadIntake } from '../modules/documents/upload/upload-intake';
 import { OcrProcessor } from '../modules/documents/workers/ocr.processor';
 import { EmbeddingIndexer } from '../modules/embeddings/embedding-indexer';
 import { EmbeddingQueue } from '../modules/embeddings/embedding-queue';
+import { EvidencePassages } from '../modules/evidence/evidence-passages';
+import { EvidenceSuggester } from '../modules/evidence/evidence-suggester';
 import { GeneratedDocumentBuilder } from '../modules/generated-documents/generated-document.builder';
 import { MergeValues } from '../modules/generated-documents/merge-values';
 import { InvoiceOverdueSweep } from '../modules/invoices/invoice-overdue.sweep';
@@ -84,6 +86,8 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     DocumentSummarizer,
     EmbeddingIndexer,
     EmbeddingQueue,
+    EvidencePassages,
+    EvidenceSuggester,
     LegalResearcher,
     OfficeExportBuilder,
     OfficePurge,

@@ -48,6 +48,10 @@
     "RETAINER": "دفعة مقدمة",
     "CONTINGENCY": "أتعاب مشروطة بالنتيجة"
   },
+  "claimKind": {
+    "CLAIM": "الادعاء",
+    "DEFENSE": "الدفع"
+  },
   "clientType": {
     "INDIVIDUAL": "فرد",
     "CORPORATION": "شركة",
@@ -116,6 +120,20 @@
     "POWER_OF_ATTORNEY": "وكالة",
     "CORRESPONDENCE": "مراسلات",
     "OTHER": "أخرى"
+  },
+  "evidenceStrength": {
+    "STRONG": "قوي",
+    "PARTIAL": "جزئي",
+    "WEAK": "ضعيف"
+  },
+  "evidenceSuggestionKind": {
+    "SUPPORT": "مستند مؤيد",
+    "MISSING": "دليل ناقص"
+  },
+  "evidenceSuggestionStatus": {
+    "PROPOSED": "مقترح",
+    "ACCEPTED": "مقبول",
+    "REJECTED": "مرفوض"
   },
   "fileStatus": {
     "OPEN": "مفتوح",
@@ -186,7 +204,8 @@
     "HEARINGS": "تذكيرات الجلسات",
     "FILES": "الملفات المسندة إليّ أو التي انضممت إليها",
     "TEAM": "قبول الدعوات إلى الفريق",
-    "DOCUMENTS": "تعذّر معالجة المستندات التي رفعتها"
+    "DOCUMENTS": "تعذّر معالجة المستندات التي رفعتها",
+    "MESSAGES": "رسائل الموكلين عبر البوابة"
   },
   "ocrStatus": {
     "NOT_NEEDED": "غير مطلوب",
@@ -218,6 +237,10 @@
     "CASH": "نقدًا",
     "BANK_TRANSFER": "تحويل بنكي",
     "OTHER": "أخرى"
+  },
+  "portalThreadStatus": {
+    "OPEN": "مفتوحة",
+    "CLOSED": "مغلقة"
   },
   "priority": {
     "LOW": "منخفضة",
@@ -306,11 +329,13 @@
     "TEAM_MEMBER_REMOVED": "إزالة عضو من الفريق",
     "WITNESS_STATEMENT_ADDED": "إضافة شهادة",
     "SUMMARY_GENERATED": "ملخص بالذكاء الاصطناعي",
+    "EVIDENCE_ACCEPTED": "ربط دليل",
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
     "RETAINER_DEPOSITED": "دفعة مقدمة",
     "PROCESS_STEP_COMPLETED": "إنجاز مرحلة قضائية",
-    "PROCESS_STEP_UNDONE": "إلغاء إنجاز مرحلة قضائية"
+    "PROCESS_STEP_UNDONE": "إلغاء إنجاز مرحلة قضائية",
+    "CLIENT_MESSAGE": "رسالة من الموكل"
   }
 }

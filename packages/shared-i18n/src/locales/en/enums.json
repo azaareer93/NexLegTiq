@@ -48,6 +48,10 @@
     "RETAINER": "Retainer",
     "CONTINGENCY": "Contingency fee"
   },
+  "claimKind": {
+    "CLAIM": "Claim",
+    "DEFENSE": "Defence"
+  },
   "clientType": {
     "INDIVIDUAL": "Individual",
     "CORPORATION": "Company",
@@ -116,6 +120,20 @@
     "POWER_OF_ATTORNEY": "Power of attorney",
     "CORRESPONDENCE": "Correspondence",
     "OTHER": "Other"
+  },
+  "evidenceStrength": {
+    "STRONG": "Strong",
+    "PARTIAL": "Partial",
+    "WEAK": "Weak"
+  },
+  "evidenceSuggestionKind": {
+    "SUPPORT": "Supporting document",
+    "MISSING": "Missing evidence"
+  },
+  "evidenceSuggestionStatus": {
+    "PROPOSED": "Suggested",
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Rejected"
   },
   "fileStatus": {
     "OPEN": "Open",
@@ -186,7 +204,8 @@
     "HEARINGS": "Hearing reminders",
     "FILES": "Files given to me or I joined",
     "TEAM": "Invitations to the team accepted",
-    "DOCUMENTS": "Problems with documents I uploaded"
+    "DOCUMENTS": "Problems with documents I uploaded",
+    "MESSAGES": "Messages from clients on the portal"
   },
   "ocrStatus": {
     "NOT_NEEDED": "Not needed",
@@ -218,6 +237,10 @@
     "CASH": "Cash",
     "BANK_TRANSFER": "Bank transfer",
     "OTHER": "Other"
+  },
+  "portalThreadStatus": {
+    "OPEN": "Open",
+    "CLOSED": "Closed"
   },
   "priority": {
     "LOW": "Low",
@@ -306,11 +329,13 @@
     "TEAM_MEMBER_REMOVED": "Team member removed",
     "WITNESS_STATEMENT_ADDED": "Testimony added",
     "SUMMARY_GENERATED": "AI summary",
+    "EVIDENCE_ACCEPTED": "Evidence linked",
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
     "RETAINER_DEPOSITED": "Retainer deposit",
     "PROCESS_STEP_COMPLETED": "Court step completed",
-    "PROCESS_STEP_UNDONE": "Court step undone"
+    "PROCESS_STEP_UNDONE": "Court step undone",
+    "CLIENT_MESSAGE": "Client message"
   }
 }

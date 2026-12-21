@@ -30,7 +30,8 @@
 - **Reassign** — change responsible lawyer → notify both, tasks stay, timeline + audit.
 - **Client portal** — lawyer invites client contact (email) from client profile → client sets password → sees linked files' status,
   next hearing (date/court only), public timeline events (opened, hearing scheduled, document shared, invoice sent), shared documents,
-  invoices; can upload documents into CLIENT_UPLOADS (quarantined until a lawyer accepts).
+  invoices; can upload documents into CLIENT_UPLOADS (quarantined until a lawyer accepts); can message the office about a file
+  (one conversation per file, encrypted; the lawyer is told in-app and by email at most every 15 minutes; D-280).
 - **Tasks** — Kanban per file and "My tasks"; due reminders (1 day before + overdue daily digest); completion adds timeline event.
 - **Search** — Ctrl+K, ≥ 2 chars, 300 ms debounce, grouped (files, clients, parties, documents incl. OCR text, tasks), scoped to what the
   user may see; Arabic normalization.

@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { MailTransport } from '../common/mail/mail-transport';
 import { SEND_EMAIL_JOB } from '../common/mail/mail.service';
-import { MAIL_TEMPLATE_SCHEMAS, renderMail } from '../common/mail/templates';
+import { MAIL_TEMPLATE_NAMES, MAIL_TEMPLATE_SCHEMAS, renderMail } from '../common/mail/templates';
 import type { MailLocale, MailTemplateName, MailTemplates } from '../common/mail/templates';
 import { QUEUE, workerOptions } from '../common/queue/queues';
 import type { TenantJobData } from '../common/queue/tenant-job';
@@ -36,38 +36,21 @@ import {
 import type { ClientInvitationEmail } from '../modules/portal-auth/portal-links';
 
 const locale = z.enum(['AR', 'EN']);
-/** One variant per template, so each email's variables are checked before rendering (D-085). */
+/**
+ * One variant per template, so each email's variables are checked before rendering (D-085). Built from every template
+ * (D-280): a hand-kept list had left out the task digest, export-ready and office-deletion emails, which then failed here.
+ */
+const variant = <T extends MailTemplateName>(template: T) =>
+  z.object({
+    to: z.email(),
+    template: z.literal(template),
+    locale,
+    vars: MAIL_TEMPLATE_SCHEMAS[template] as (typeof MAIL_TEMPLATE_SCHEMAS)[T],
+  });
+const [firstTemplate, ...otherTemplates] = MAIL_TEMPLATE_NAMES;
 const SendEmailSchema = z.discriminatedUnion('template', [
-  z.object({
-    to: z.email(),
-    template: z.literal('verify-email'),
-    locale,
-    vars: MAIL_TEMPLATE_SCHEMAS['verify-email'],
-  }),
-  z.object({
-    to: z.email(),
-    template: z.literal('invite'),
-    locale,
-    vars: MAIL_TEMPLATE_SCHEMAS.invite,
-  }),
-  z.object({
-    to: z.email(),
-    template: z.literal('client-invite'),
-    locale,
-    vars: MAIL_TEMPLATE_SCHEMAS['client-invite'],
-  }),
-  z.object({
-    to: z.email(),
-    template: z.literal('password-reset'),
-    locale,
-    vars: MAIL_TEMPLATE_SCHEMAS['password-reset'],
-  }),
-  z.object({
-    to: z.email(),
-    template: z.literal('hearing-reminder'),
-    locale,
-    vars: MAIL_TEMPLATE_SCHEMAS['hearing-reminder'],
-  }),
+  variant(firstTemplate as MailTemplateName),
+  ...otherTemplates.map((template) => variant(template)),
 ]);
 /**
  * `send-email` (any template, rendered here), or `send-verification-email` / `send-password-reset` / `send-invitation`

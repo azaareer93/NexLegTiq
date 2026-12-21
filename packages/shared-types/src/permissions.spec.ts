@@ -46,6 +46,7 @@ const MATRIX: Readonly<Record<Permission, string>> = {
   'manage:subscription': '✓······',
   'export:office': '✓······',
   'manage:portal-access': '✓✓✓····',
+  'message:portal': '✓✓✓····',
 };
 
 const COLUMNS: readonly Role[] = [

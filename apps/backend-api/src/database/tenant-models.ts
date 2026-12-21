@@ -57,9 +57,15 @@ export const TENANT_MODELS = [
   'AiFeedback',
   'Witness',
   'WitnessStatement',
+  // After files and documents; suggestions after their claims, so cleanup deletes them first (D-281).
+  'FileClaim',
+  'EvidenceSuggestion',
   'OfficeExport',
   // After files, clients and documents: cleanup deletes it first (D-187).
   'ClientUpload',
+  // Threads before their messages: cleanup deletes the messages first.
+  'PortalThread',
+  'PortalMessage',
   // After files, documents and users: cleanup deletes it first (D-283).
   'GeneratedDocument',
   // Product analytics (D-215): written unscoped by office id, read by the platform realm as counts.

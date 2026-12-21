@@ -292,6 +292,8 @@ describe('OfficeExportBuilder build (D-184)', () => {
       witness: list(),
       witnessStatement: list(),
       fileProcessTracker: list(),
+      fileClaim: list(),
+      evidenceSuggestion: list(),
       caseTimelineEvent: list(),
       auditLog: list(),
     };

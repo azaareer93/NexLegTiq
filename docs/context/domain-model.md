@@ -91,6 +91,9 @@
 - **ClientUpload** 🔒 — a file sent through the portal, waiting for review (D-187): fileId, clientId, clientUserId,
   the stored object (originalFilename, mimeType, sizeBytes, checksumSha256, storageKey), `status: SCANNING|
   PENDING_REVIEW|ACCEPTED|REJECTED|QUARANTINED|FAILED`, rejectionReason, reviewedById/At, documentId (once accepted).
+- **PortalThread** 🔒 / **PortalMessage** 🔒 — the conversation of one portal account on one file (D-280): thread
+  (fileId, clientId, clientUserId, `status: OPEN|CLOSED`, closedAt/ById, lastMessageAt, office/clientNotifiedAt);
+  message (threadId, senderUserId | senderClientUserId, encrypted body ≤ 4000, readAt by the other side).
 - **DocumentVersion** 🔒 — versionNumber, storageKey, originalFilename, mimeType, sizeBytes, checksum, createdById,
   changeNote; append-only, the first upload included (storage use = sum of version sizes, D-119).
 - **DocumentText** 🔒 — documentId, versionNumber, text, `searchVectorSimple tsvector`, `searchVectorEnglish tsvector`,
@@ -111,6 +114,9 @@
 - **InvoiceLineItem** 🔒 — description, quantity, unitPrice, amount, timeEntryId?.
 
 ## AI
+- **FileClaim** 🔒 — fileId, kind CLAIM|DEFENSE, text (≤ 1,000), at most 30 per file · **EvidenceSuggestion** 🔒 — claimId,
+  kind SUPPORT (documentId, versionNumber, excerpt, strength STRONG|PARTIAL|WEAK) | MISSING, rationale, isConfidential,
+  status PROPOSED|ACCEPTED|REJECTED + decidedBy; only accepted supports are linked evidence (D-281).
 - **AiSummary** 🔒 — `sourceType` (D-039), sourceId, fileId, versionNumber?, language, summary, keyFacts JSON, keyLegalIssues
   JSON, parties JSON, dates JSON, (session summaries add nextSteps JSON?, riskAssessment?), model, provider, promptVersion,
   chunks, aiJobId?, createdById, createdAt; append-only, unique per source + version + language + prompt version (D-148).

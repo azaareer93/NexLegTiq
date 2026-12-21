@@ -44,6 +44,10 @@ const ENUM_LABELS = {
   PLATFORM_PAYMENT_METHODS: 'platformPaymentMethod',
   PLAN_MARKETS: 'planMarket',
   DIGIT_STYLES: 'digitStyle',
+  CLAIM_KINDS: 'claimKind',
+  EVIDENCE_STRENGTHS: 'evidenceStrength',
+  EVIDENCE_SUGGESTION_KINDS: 'evidenceSuggestionKind',
+  EVIDENCE_SUGGESTION_STATUSES: 'evidenceSuggestionStatus',
   NOTIFICATION_CATEGORIES: 'notificationCategory',
   AI_SOURCE_TYPES: 'aiSourceType',
   AI_FEEDBACK_REASONS: 'aiFeedbackReason',
@@ -51,6 +55,7 @@ const ENUM_LABELS = {
   AUDIT_ACTIONS: 'auditAction',
   AI_JOB_STATUSES: 'aiJobStatus',
   TIMELINE_EVENT_TYPES: 'timelineEventType',
+  PORTAL_THREAD_STATUSES: 'portalThreadStatus',
   TEMPLATE_CATEGORIES: 'templateCategory',
 } as const;
 /** Value lists translated elsewhere (`errors.*`, `common.language.*`), or not shown to users yet (permissions, D-087). */

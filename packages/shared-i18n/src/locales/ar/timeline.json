@@ -43,12 +43,14 @@
     "TEAM_MEMBER_REMOVED": "إزالة {{name}} من الفريق",
     "WITNESS_STATEMENT_ADDED": "إضافة شهادة",
     "SUMMARY_GENERATED": "إعداد ملخص بالذكاء الاصطناعي لمستند",
+    "EVIDENCE_ACCEPTED": "ربط دليل بادعاء",
     "INVOICE_SENT": "إرسال فاتورة",
     "INVOICE_PAID": "تسديد فاتورة",
     "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
     "RETAINER_DEPOSITED": "استلام دفعة مقدمة",
     "PROCESS_STEP_COMPLETED": "إنجاز المرحلة القضائية: {{stepAr}}",
-    "PROCESS_STEP_UNDONE": "إلغاء إنجاز المرحلة القضائية: {{stepAr}}"
+    "PROCESS_STEP_UNDONE": "إلغاء إنجاز المرحلة القضائية: {{stepAr}}",
+    "CLIENT_MESSAGE": "استلام رسالة من الموكل"
   },
   "separator": " · ",
   "unknownPerson": "زميل",

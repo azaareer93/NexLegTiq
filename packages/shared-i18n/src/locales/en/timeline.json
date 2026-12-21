@@ -43,12 +43,14 @@
     "TEAM_MEMBER_REMOVED": "{{name}} removed from the team",
     "WITNESS_STATEMENT_ADDED": "Testimony added",
     "SUMMARY_GENERATED": "AI summary of a document prepared",
+    "EVIDENCE_ACCEPTED": "Evidence linked to a claim",
     "INVOICE_SENT": "Invoice sent",
     "INVOICE_PAID": "Invoice paid",
     "INVOICE_SHARED": "Invoice shared with the client",
     "RETAINER_DEPOSITED": "Retainer deposit received",
     "PROCESS_STEP_COMPLETED": "Court step completed: {{stepEn}}",
-    "PROCESS_STEP_UNDONE": "Court step undone: {{stepEn}}"
+    "PROCESS_STEP_UNDONE": "Court step undone: {{stepEn}}",
+    "CLIENT_MESSAGE": "Client message received"
   },
   "separator": " · ",
   "unknownPerson": "a colleague",

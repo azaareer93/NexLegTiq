@@ -6,6 +6,7 @@ import {
   DollarOutlined,
   FileTextOutlined,
   FolderOpenOutlined,
+  MessageOutlined,
   RobotOutlined,
   RollbackOutlined,
   ShareAltOutlined,
@@ -52,11 +53,13 @@ const ICONS: Readonly<Record<string, React.ReactNode>> = {
   TEAM_MEMBER_REMOVED: <UserDeleteOutlined />,
   WITNESS_STATEMENT_ADDED: <AuditOutlined />,
   SUMMARY_GENERATED: <RobotOutlined />,
+  EVIDENCE_ACCEPTED: <RobotOutlined />,
   INVOICE_SENT: <DollarOutlined />,
   INVOICE_PAID: <DollarOutlined />,
   INVOICE_SHARED: <DollarOutlined />,
   PROCESS_STEP_COMPLETED: <CheckCircleOutlined />,
   PROCESS_STEP_UNDONE: <RollbackOutlined />,
+  CLIENT_MESSAGE: <MessageOutlined />,
 };
 
 /** Where an event's "open" goes: a hearing opens its drawer, documents and tasks their tab of the file. */

@@ -24,6 +24,7 @@ export const CATEGORY_OF_TYPE: Readonly<Record<NotificationType, NotificationCat
   CONFLICT_DETECTED: 'FILES',
   CLIENT_UPLOAD: 'DOCUMENTS',
   COURT_REPORT_RESOLVED: 'FILES',
+  PORTAL_MESSAGE: 'MESSAGES',
 };
 
 const ChannelsSchema = z.object({ email: z.boolean().optional(), inApp: z.boolean().optional() });
