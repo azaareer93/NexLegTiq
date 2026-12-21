@@ -15,6 +15,7 @@ import { TENANT_MODELS } from '../../database/tenant-models';
 import type { PrismaClient } from '../../generated/prisma/client';
 import { bearerFor } from '../../modules/auth/auth.test-helper';
 import { OfficeExportBuilder } from '../../modules/data-export/office-export.builder';
+import { GeneratedDocumentBuilder } from '../../modules/generated-documents/generated-document.builder';
 import { InvoiceOverdueSweep } from '../../modules/invoices/invoice-overdue.sweep';
 import { InvoicePdfRenderer } from '../../modules/invoices/pdf/invoice-pdf.renderer';
 import { OfficePurge } from '../../modules/office-deletion/office-purge';
@@ -75,6 +76,8 @@ describe('audit log (HTTP + PostgreSQL)', () => {
         ReceiptPdfRenderer,
         OfficeExportBuilder,
         OfficePurge,
+        // the processor routes generate-document jobs to it; this suite never runs one.
+        { provide: GeneratedDocumentBuilder, useValue: {} },
       ],
     })
       .overrideProvider(ThrottlerGuard)
