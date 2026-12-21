@@ -1,4 +1,4 @@
-import { UploadOutlined } from '@ant-design/icons';
+import { FileAddOutlined, UploadOutlined } from '@ant-design/icons';
 import type { DocumentListParams } from '@nexlegtiq/shared-api-client';
 import type { Folder } from '@nexlegtiq/shared-contracts';
 import { EmptyState, ErrorState, LoadingSkeleton, useCan } from '@nexlegtiq/shared-ui';
@@ -11,6 +11,7 @@ import { DocumentsTable } from './DocumentsTable';
 import type { DocumentRights } from './DocumentsTable';
 import { FolderTree } from './FolderTree';
 import type { FolderSelection } from './FolderTree';
+import { GenerateDocumentModal } from './GenerateDocumentModal';
 import { DocumentPreviewDrawer } from './preview/DocumentPreviewDrawer';
 import { UploadPanel } from './UploadPanel';
 import { useDocuments, useFolders } from './use-documents';
@@ -131,6 +132,24 @@ function UploadControls({
   );
 }
 
+/** "Generate from template" and its dialog (D-284), for users who may add documents. */
+function GenerateControl({ fileId }: { readonly fileId: string }): React.JSX.Element {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        icon={<FileAddOutlined />}
+        onClick={() => setOpen(true)}
+        data-testid="documents-generate"
+      >
+        {t('documents.generate.open')}
+      </Button>
+      {open ? <GenerateDocumentModal fileId={fileId} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
 /** The list query for a folder selection, a search and a page (strings, as the API reads them). */
 function listQuery(selection: FolderSelection, search: string, page: number): DocumentListParams {
   const text = search.trim();
@@ -197,13 +216,16 @@ export function DocumentsTab({
           }
           extra={
             canUpload ? (
-              <UploadControls
-                fileId={fileId}
-                folders={folders}
-                folderId={folderId}
-                uploading={uploading}
-                setUploading={setUploading}
-              />
+              <Flex gap={8} wrap>
+                <GenerateControl fileId={fileId} />
+                <UploadControls
+                  fileId={fileId}
+                  folders={folders}
+                  folderId={folderId}
+                  uploading={uploading}
+                  setUploading={setUploading}
+                />
+              </Flex>
             ) : null
           }
         >

@@ -9,6 +9,7 @@ import {
   FolderOpenOutlined,
   ReadOutlined,
   SettingOutlined,
+  SnippetsOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -28,7 +29,7 @@ interface NavItemShape {
  * The main menu (frontend.md#shell) and who sees what (D-091). Every role holds `view:assigned:cases`, so the items behind it
  * are everyone's; Clients needs `manage:clients` (not trainees or external collaborators); Invoices needs the invoice view
  * right (MVP-148); Reports, Team and Settings follow
- * the matrix (OM/SL/A, OM, OM). The routes in `app/routes.tsx` are generated from this list, so a menu item and its page can
+ * the matrix (OM/SL/A, OM, OM); Document templates follow managing them (OM/SL, D-284). The routes in `app/routes.tsx` are generated from this list, so a menu item and its page can
  * never require different permissions.
  */
 export const NAV_ITEMS = [
@@ -59,6 +60,13 @@ export const NAV_ITEMS = [
   { key: 'research', path: '/research', icon: <ReadOutlined />, perform: 'use:ai' },
   { key: 'reports', path: '/reports', icon: <BarChartOutlined />, perform: 'view:reports' },
   { key: 'team', path: '/team', icon: <TeamOutlined />, perform: 'manage:users' },
+  // Document templates (D-284): who manages them (`edit:any:case`, D-272), not only who manages the office.
+  {
+    key: 'templates',
+    path: '/settings/templates',
+    icon: <SnippetsOutlined />,
+    perform: 'edit:any:case',
+  },
   { key: 'audit', path: '/settings/audit', icon: <AuditOutlined />, perform: 'view:audit' },
   { key: 'settings', path: '/settings', icon: <SettingOutlined />, perform: 'manage:office' },
 ] as const satisfies readonly NavItemShape[];
@@ -82,6 +90,7 @@ export function useNavItems(): readonly NavItem[] {
     'view:reports': useCan('view:reports'),
     'use:ai': useCan('use:ai'),
     'manage:users': useCan('manage:users'),
+    'edit:any:case': useCan('edit:any:case'),
     'manage:office': useCan('manage:office'),
     'view:audit': useCan('view:audit'),
   };
@@ -91,6 +100,7 @@ export function useNavItems(): readonly NavItem[] {
 /** The menu key of a path (`/cases/123` → `cases`); `undefined` off the menu (`/profile`, unknown pages). */
 export function navKeyOf(pathname: string): NavKey | undefined {
   if (pathname.startsWith('/settings/audit')) return 'audit';
+  if (pathname.startsWith('/settings/templates')) return 'templates';
   const segment = pathname.split('/')[1] ?? '';
   return segment === '' ? 'dashboard' : NAV_ITEMS.find((item) => item.path === `/${segment}`)?.key;
 }

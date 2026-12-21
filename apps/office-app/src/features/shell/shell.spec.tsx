@@ -56,6 +56,7 @@ const EXPECTED: Record<Role, string[]> = {
     'research',
     'reports',
     'team',
+    'templates',
     'audit',
     'settings',
   ],
@@ -69,6 +70,7 @@ const EXPECTED: Record<Role, string[]> = {
     'invoices',
     'research',
     'reports',
+    'templates',
   ],
   LAWYER: [
     'dashboard',
@@ -719,6 +721,7 @@ describe('right-to-left', () => {
       'البحث القانوني',
       'التقارير',
       'الفريق',
+      'قوالب المستندات',
       'سجل التدقيق',
       'الإعدادات',
     ]);
