@@ -1,7 +1,13 @@
 import { DownloadOutlined } from '@ant-design/icons';
-import { LoadingSkeleton, StatusTag, useApiErrorHandler } from '@nexlegtiq/shared-ui';
+import {
+  isApiError,
+  LoadingSkeleton,
+  StatusTag,
+  useApiErrorHandler,
+  useCan,
+} from '@nexlegtiq/shared-ui';
 import { Button, Drawer, Flex, Tabs } from 'antd';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { openDownload } from './open-download';
@@ -10,9 +16,21 @@ import { QueryError } from './QueryError';
 import { TextPane } from './TextPane';
 import { useDocumentDetail, useDownloadDocument } from './use-document-preview';
 import { VersionsPane } from './VersionsPane';
+import { useAiUsage } from '../../../ai/use-ai';
 import { STATUS_TONE } from '../document-upload';
 
-type TabKey = 'preview' | 'text' | 'versions';
+const ContractAnalysisPane = lazy(async () => ({
+  default: (await import('./ContractAnalysisPane')).ContractAnalysisPane,
+}));
+
+/** The AI tab shows for `use:ai` while AI is on for the office (D-285); usage answers AI-005 when it is off. */
+function useShowsAi(): boolean {
+  const mayUseAi = useCan('use:ai');
+  const usage = useAiUsage(mayUseAi);
+  return mayUseAi && !(isApiError(usage.error) && usage.error.code === 'AI-005');
+}
+
+type TabKey = 'preview' | 'text' | 'versions' | 'analysis';
 
 /**
  * A document opened from the Documents tab (D-143): preview, extracted text and versions, and a download of the current
@@ -35,6 +53,7 @@ export function DocumentPreviewDrawer({
   const detail = useDocumentDetail(fileId, documentId);
   const download = useDownloadDocument();
   const [tab, setTab] = useState<TabKey>('preview');
+  const showsAi = useShowsAi();
   const document = detail.data;
   const body = () => {
     if (detail.isError) {
@@ -62,6 +81,19 @@ export function DocumentPreviewDrawer({
             label: t('documents.preview.tabs.versions'),
             children: <VersionsPane fileId={fileId} document={document} canUpload={canUpload} />,
           },
+          ...(showsAi
+            ? [
+                {
+                  key: 'analysis',
+                  label: t('documents.preview.tabs.analysis'),
+                  children: (
+                    <Suspense fallback={<LoadingSkeleton rows={6} />}>
+                      <ContractAnalysisPane key={document.currentVersion} document={document} />
+                    </Suspense>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     );
