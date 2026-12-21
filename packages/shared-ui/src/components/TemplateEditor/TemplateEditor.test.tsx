@@ -76,6 +76,12 @@ describe('TemplateEditor', { timeout: 20_000 }, () => {
     expect(onChange).toHaveBeenLastCalledWith('<p>To {{parties[PLAINTIFF].name}}</p>');
   });
 
+  it('should never append a field inside a list when there is no caret', async () => {
+    const onChange = setup('EN', '<p>To</p><ul><li>a</li></ul>');
+    await pick("Today's date");
+    expect(onChange).toHaveBeenLastCalledWith('<p>To</p><ul><li>a</li></ul>{{today}}');
+  });
+
   it('should show the template as given, inside a form', () => {
     render(
       <NexProvider userLocale="ar">

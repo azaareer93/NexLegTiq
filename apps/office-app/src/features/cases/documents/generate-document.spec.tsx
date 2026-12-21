@@ -3,8 +3,9 @@ import { NexProvider } from '@nexlegtiq/shared-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-import { GenerateDocumentModal, previewDocument } from './GenerateDocumentModal';
-import { api, http, ok, server, setupTestServer, signedIn } from '../../../test/render-app';
+import { GenerateDocumentModal } from './GenerateDocumentModal';
+import { outcome, previewDocument } from './use-generation';
+import { api, fail, http, ok, server, setupTestServer, signedIn } from '../../../test/render-app';
 
 setupTestServer();
 
@@ -106,6 +107,28 @@ describe('previewDocument', () => {
   });
 });
 
+describe('outcome', () => {
+  it('should run while starting or queued, fail with the job code, and give up on a stuck job', () => {
+    expect(outcome(true, undefined, false)).toEqual({ running: true, failed: null });
+    expect(outcome(false, { status: 'QUEUED', errorCode: null }, false)).toEqual({
+      running: true,
+      failed: null,
+    });
+    expect(outcome(false, { status: 'QUEUED', errorCode: null }, true)).toEqual({
+      running: false,
+      failed: 'SYS-001',
+    });
+    expect(outcome(false, { status: 'FAILED', errorCode: 'BIZ-007' }, false)).toEqual({
+      running: false,
+      failed: 'BIZ-007',
+    });
+    expect(outcome(false, { status: 'READY', errorCode: null }, false)).toEqual({
+      running: false,
+      failed: null,
+    });
+  });
+});
+
 describe('Generate from template (D-283, D-284)', { timeout: 40_000 }, () => {
   it('should preview, take a value for a missing field, generate a DOCX and close when it is ready', async () => {
     const { previews, jobs } = useTemplateApi();
@@ -149,5 +172,28 @@ describe('Generate from template (D-283, D-284)', { timeout: 40_000 }, () => {
     expect(await screen.findByTestId('generate-failed')).toBeTruthy();
     expect(screen.getByText('تعذّر إنشاء المستند.')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('should show why the preview failed and not offer to generate', async () => {
+    useTemplateApi();
+    server.use(
+      http.post(api(`cases/${FILE}/generated-documents/preview`), () => fail(404, 'RES-001')),
+    );
+    renderModal();
+    await pickTemplate();
+    expect(await screen.findByText("We couldn't find what you're looking for.")).toBeTruthy();
+    expect(screen.getByTestId('generate-confirm').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('should send what is typed even before the preview is updated', async () => {
+    const { jobs } = useTemplateApi();
+    renderModal();
+    await pickTemplate();
+    fireEvent.change(await screen.findByTestId('override-client.nationalId'), {
+      target: { value: '987' },
+    });
+    fireEvent.click(screen.getByTestId('generate-confirm'));
+    await waitFor(() => expect(jobs).toHaveLength(1));
+    expect(jobs[0]).toMatchObject({ overrides: { 'client.nationalId': '987' }, format: 'PDF' });
   });
 });

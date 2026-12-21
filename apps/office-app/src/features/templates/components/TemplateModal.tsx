@@ -31,12 +31,15 @@ const FIELDS = ['nameAr', 'nameEn', 'category', 'language', 'country', 'body'];
 export function TemplateModal({
   template,
   loading = false,
+  loadError,
   onClose,
 }: {
   /** The template to edit; absent = a new one. */
   readonly template?: DocumentTemplate;
   /** The template's body is still loading. */
   readonly loading?: boolean;
+  /** The body could not be loaded: shown instead of the form. */
+  readonly loadError?: unknown;
   readonly onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
@@ -94,7 +97,9 @@ export function TemplateModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      {loading ? (
+      {loadError ? (
+        <ApiErrorAlert error={loadError} />
+      ) : loading ? (
         <LoadingSkeleton rows={6} />
       ) : (
         <Form

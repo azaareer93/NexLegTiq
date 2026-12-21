@@ -1,12 +1,12 @@
-import { generatedDocumentsApi, templatesApi } from '@nexlegtiq/shared-api-client';
+import { templatesApi } from '@nexlegtiq/shared-api-client';
 import type {
   DocumentTemplateSummary,
   GeneratedDocumentPreview,
   MergeOverrides,
 } from '@nexlegtiq/shared-contracts';
-import { ApiErrorAlert, useApiErrorHandler, useLanguage } from '@nexlegtiq/shared-ui';
+import { ApiErrorAlert, Bdi, useApiErrorHandler, useLanguage } from '@nexlegtiq/shared-ui';
 import { mergeFieldLabel } from '@nexlegtiq/shared-ui/template-editor';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   App,
@@ -21,69 +21,14 @@ import {
   Typography,
 } from 'antd';
 import type { FormInstance } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { documentKeys } from './use-documents';
+import { generated, previewDocument, typedOverrides, useGeneration } from './use-generation';
+import type { Format } from './use-generation';
 import { apiClient } from '../../auth';
-import { caseKeys } from '../api/use-cases';
 
-const generated = generatedDocumentsApi(apiClient);
 const templates = templatesApi(apiClient);
-
-/** Seconds between checks of a queued generation (D-283: a job on the report queue). */
-export const GENERATION_POLL_MS = 2000;
-
-type Format = 'PDF' | 'DOCX';
-
-/**
- * The preview page: the filled body (sanitized by the API, values escaped, D-272/D-283) in a sandboxed frame that runs
- * nothing, in the template's direction, with each missing field's blank line highlighted.
- */
-export function previewDocument(html: string, language: 'AR' | 'EN'): string {
-  const lang = language === 'AR' ? 'ar' : 'en';
-  const dir = language === 'AR' ? 'rtl' : 'ltr';
-  return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>body{font-family:system-ui,sans-serif;line-height:1.8;margin:16px}.nlq-missing{background:#fff1b8;outline:2px dashed #d48806}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px}</style></head><body>${html}</body></html>`;
-}
-
-/** The typed overrides, trimmed, without the empty ones. */
-const typedOverrides = (form: FormInstance): MergeOverrides =>
-  Object.fromEntries(
-    Object.entries(form.getFieldsValue(true) as Record<string, string | undefined>)
-      .map(([field, value]) => [field, value?.trim() ?? ''] as const)
-      .filter(([, value]) => value !== ''),
-  );
-
-/** The job: queue it, then poll it until READY or FAILED; READY refreshes the file's documents and calls `onReady` once. */
-function useGeneration(fileId: string, onReady: () => void) {
-  const queryClient = useQueryClient();
-  const start = useMutation({
-    mutationFn: (body: { templateId: string; overrides: MergeOverrides; format: Format }) =>
-      generated.generate(fileId, body),
-  });
-  const job = useQuery({
-    queryKey: ['generated-documents', fileId, 'job', start.data?.id],
-    queryFn: ({ signal }) => generated.get(fileId, start.data?.id ?? '', signal),
-    enabled: start.data !== undefined,
-    refetchInterval: (state) =>
-      (state.state.data ?? start.data)?.status === 'QUEUED' ? GENERATION_POLL_MS : false,
-  });
-  const status = job.data?.status ?? start.data?.status;
-  const ready = job.data?.status === 'READY';
-  const announced = useRef(false);
-  useEffect(() => {
-    if (!ready || announced.current) return;
-    announced.current = true;
-    void queryClient.invalidateQueries({ queryKey: documentKeys.file(fileId) });
-    void queryClient.invalidateQueries({ queryKey: caseKeys.detail(fileId) });
-    onReady();
-  }, [ready, fileId, queryClient, onReady]);
-  return {
-    start,
-    running: start.isPending || status === 'QUEUED',
-    failed: status === 'FAILED' ? (job.data?.errorCode ?? 'SYS-001') : null,
-  };
-}
 
 /** The fields still without a value: an input each (kept once filled), applied to the preview on "Update preview". */
 function MissingFields({
@@ -113,7 +58,7 @@ function MissingFields({
           </Typography.Paragraph>
           {asked.map((field) => (
             <Form.Item key={field} name={field} label={mergeFieldLabel(t, field)}>
-              <Input maxLength={2000} data-testid={`override-${field}`} />
+              <Input dir="auto" maxLength={2000} data-testid={`override-${field}`} />
             </Form.Item>
           ))}
           <Button htmlType="submit" data-testid="generate-refresh">
@@ -166,6 +111,7 @@ function GenerationStatus({
   readonly failed: string | null;
 }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const { translateKey } = useApiErrorHandler();
   if (running) {
     return (
       <Flex gap={8} align="center" role="status" data-testid="generate-progress">
@@ -175,12 +121,11 @@ function GenerationStatus({
     );
   }
   if (!failed) return null;
-  const translate = t as unknown as (key: string, options: { defaultValue: string }) => string;
   return (
     <Alert
       type="error"
       title={t('documents.generate.failed')}
-      description={translate(`errors.${failed}`, { defaultValue: '' })}
+      description={translateKey(`errors.${failed}`)}
       data-testid="generate-failed"
     />
   );
@@ -209,7 +154,7 @@ export function GenerateDocumentModal({
   /** Every field found missing for this template, so its input stays once it is filled. */
   const [asked, setAsked] = useState<readonly string[]>([]);
   const [form] = Form.useForm<Record<string, string>>();
-  const { start, running, failed } = useGeneration(fileId, () => {
+  const { start, abandon, running, failed } = useGeneration(fileId, () => {
     void message.success(t('documents.generate.ready'));
     onClose();
   });
@@ -236,6 +181,11 @@ export function GenerateDocumentModal({
     form.resetFields();
     start.reset();
   };
+  const applyTyped = () => {
+    const typed = typedOverrides(form);
+    setOverrides(typed);
+    return typed;
+  };
   const name = (row: DocumentTemplateSummary) =>
     locale === 'en' ? (row.nameEn ?? row.nameAr) : row.nameAr;
 
@@ -252,9 +202,14 @@ export function GenerateDocumentModal({
         'data-testid': 'generate-confirm',
       }}
       onOk={() =>
-        templateId && start.mutate({ templateId, overrides, format }, { onError: notify })
+        templateId &&
+        // What is typed now, applied or not: the preview catches up with it.
+        start.mutate({ templateId, overrides: applyTyped(), format }, { onError: notify })
       }
-      onCancel={onClose}
+      onCancel={() => {
+        abandon();
+        onClose();
+      }}
       maskClosable={!running}
       destroyOnHidden
     >
@@ -263,7 +218,7 @@ export function GenerateDocumentModal({
           <Form.Item label={t('documents.generate.template')} style={{ flex: 1, margin: 0 }}>
             <Select
               showSearch
-              optionFilterProp="label"
+              optionFilterProp="search"
               loading={library.isPending}
               placeholder={t('documents.generate.templatePlaceholder')}
               aria-label={t('documents.generate.template')}
@@ -272,7 +227,13 @@ export function GenerateDocumentModal({
               disabled={running}
               options={(library.data?.items ?? []).map((item) => ({
                 value: item.id,
-                label: `${name(item)} · ${t(`enums.templateCategory.${item.category}`)}`,
+                label: (
+                  <>
+                    <Bdi>{name(item)}</Bdi> · {t(`enums.templateCategory.${item.category}`)}
+                  </>
+                ),
+                title: `${name(item)} · ${t(`enums.templateCategory.${item.category}`)}`,
+                search: name(item),
               }))}
               data-testid="generate-template"
             />
@@ -297,7 +258,7 @@ export function GenerateDocumentModal({
           asked={asked}
           preview={preview.data}
           disabled={running}
-          onApply={() => setOverrides(typedOverrides(form))}
+          onApply={applyTyped}
         />
         {templateId ? (
           <PreviewFrame

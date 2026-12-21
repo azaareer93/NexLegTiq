@@ -81,7 +81,9 @@ export function TemplateModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      {loading ? (
+      {opened.isError ? (
+        <ApiErrorAlert error={opened.error} />
+      ) : loading ? (
         <LoadingSkeleton rows={6} />
       ) : (
         <Form

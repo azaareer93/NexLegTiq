@@ -141,6 +141,7 @@ function EditorHost({
       key={loading ? 'loading' : 'ready'}
       template={id ? opened.data : undefined}
       loading={loading}
+      loadError={opened.isError ? opened.error : undefined}
       onClose={onClose}
     />
   );
@@ -302,7 +303,11 @@ export function TemplatesPage(): React.JSX.Element {
         loading={remove.isPending}
         onConfirm={() =>
           deleting &&
-          remove.mutate(deleting.id, { onError: notify, onSettled: () => setDeleting(null) })
+          remove.mutate(deleting.id, {
+            onSuccess: () => void message.success(t('settings.docTemplates.deleted')),
+            onError: notify,
+            onSettled: () => setDeleting(null),
+          })
         }
         onCancel={() => setDeleting(null)}
       >

@@ -170,6 +170,7 @@
     "duplicated": "Template duplicated: you can edit the copy now.",
     "deleteTitle": "Delete this template?",
     "deleteBody": "Documents already generated from it stay in their files.",
-    "empty": "No templates match."
+    "empty": "No templates match.",
+    "deleted": "Template deleted."
   }
 }

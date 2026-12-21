@@ -35,6 +35,7 @@ const COMMANDS: readonly { readonly command: Command; readonly icon: ReactNode }
   { command: 'insertOrderedList', icon: <OrderedListOutlined /> },
 ];
 const BLOCKS = ['p', 'h2', 'h3'] as const;
+const TEXT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'DIV']);
 
 /**
  * A rich-text editor for document templates (D-284): a `contentEditable` area with bold/italic/underline, headings and
@@ -55,7 +56,8 @@ export function TemplateEditor({
   const caret = useRef<Range | null>(null);
 
   useEffect(() => {
-    // Only an outside change is written back: rewriting what the user typed would move the caret.
+    // Only an outside change is written back: rewriting what the user typed would move the caret. The body comes from
+    // the API, which rebuilt it from the D-272 subset (no attributes but dir/style/span), so it is inert here.
     if (area.current && area.current.innerHTML !== (value ?? '')) {
       area.current.innerHTML = value ?? '';
     }
@@ -69,8 +71,17 @@ export function TemplateEditor({
       caret.current = range.cloneRange();
     }
   };
-  const run = (command: string, arg?: string) => {
+  /** Puts the caret back where it was before a toolbar control took the focus. */
+  const restore = () => {
     area.current?.focus();
+    const selection = window.getSelection();
+    if (caret.current && selection) {
+      selection.removeAllRanges();
+      selection.addRange(caret.current);
+    }
+  };
+  const run = (command: string, arg?: string) => {
+    restore();
     document.execCommand(command, false, arg);
     emit();
   };
@@ -83,8 +94,9 @@ export function TemplateEditor({
       range.deleteContents();
       range.insertNode(node);
     } else {
-      // No caret yet: at the end of the last paragraph (or of the area).
-      (target.lastElementChild ?? target).appendChild(node);
+      // No caret yet: at the end of the last paragraph or heading (else of the area: never inside a list or a <br>).
+      const last = target.lastElementChild;
+      (last && TEXT_BLOCKS.has(last.tagName) ? last : target).appendChild(node);
     }
     const after = document.createRange();
     after.setStartAfter(node);
@@ -171,6 +183,12 @@ export function TemplateEditor({
         tabIndex={0}
         onInput={() => {
           remember();
+          emit();
+        }}
+        onPaste={(event) => {
+          // Plain text only: pasted markup (and its handlers) never enters the page; the API sanitizes anyway (D-272).
+          event.preventDefault();
+          document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
           emit();
         }}
         onKeyUp={remember}
