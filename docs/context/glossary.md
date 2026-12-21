@@ -23,6 +23,7 @@ Use these exact Arabic terms in i18n files and AI prompts. Add new terms here fi
 | Appeal | الاستئناف | – |
 | Cassation | النقض / التمييز | `CASSATION` |
 | Evidence | الدليل / البيّنة | `EVIDENCE` |
+| Claim / Defence (point argued) | الادعاء / الدفع | `FileClaim.kind` `CLAIM`, `DEFENSE` |
 | Testimony | الشهادة | `WitnessStatement` |
 | Witness / Expert | الشاهد / الخبير | `Witness.isExpert` |
 | Pleading | لائحة / مذكرة | `PLEADING` |

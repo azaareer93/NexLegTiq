@@ -71,6 +71,7 @@ export { REMINDER_STATUSES, SESSION_OUTCOMES, SESSION_STATUSES, SESSION_TYPES } 
 export type { ReminderStatus, SessionOutcome, SessionStatus, SessionType } from './session.js';
 export {
   CLIENT_UPLOAD_STATUSES,
+  PORTAL_THREAD_STATUSES,
   DOCUMENT_LANGUAGES,
   DOCUMENT_STATUSES,
   DOCUMENT_TYPES,
@@ -80,6 +81,7 @@ export {
 } from './document.js';
 export type {
   ClientUploadStatus,
+  PortalThreadStatus,
   DocumentLanguage,
   DocumentStatus,
   DocumentType,
@@ -101,3 +103,15 @@ export {
 export type { Permission, PermissionCondition, Role } from './permissions.js';
 export { PORTAL_TIMELINE_EVENT_TYPES, TIMELINE_EVENT_TYPES } from './timeline.js';
 export type { TimelineEventType } from './timeline.js';
+export {
+  CLAIM_KINDS,
+  EVIDENCE_STRENGTHS,
+  EVIDENCE_SUGGESTION_KINDS,
+  EVIDENCE_SUGGESTION_STATUSES,
+} from './evidence.js';
+export type {
+  ClaimKind,
+  EvidenceStrength,
+  EvidenceSuggestionKind,
+  EvidenceSuggestionStatus,
+} from './evidence.js';

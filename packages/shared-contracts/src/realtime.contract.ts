@@ -16,6 +16,8 @@ export const RealtimePayloadSchemas = {
   'task.assigned': z.object({ taskId: z.uuid(), fileId: z.uuid().nullable() }),
   'task.updated': z.object({ taskId: z.uuid(), fileId: z.uuid().nullable() }),
   notification: z.object({ notificationId: z.uuid() }),
+  /** A new message in a portal conversation of the file (D-280): the office app refetches the conversation. */
+  'portal.message': z.object({ threadId: z.uuid(), fileId: z.uuid() }),
   'ai.job.completed': z.object({ jobId: z.string().min(1).max(200) }),
   'ai.job.failed': z.object({ jobId: z.string().min(1).max(200) }),
 } as const;

@@ -72,6 +72,7 @@ cases), TRAINEE (T), EXTERNAL_COLLABORATOR (X — assigned files only, minimal).
 | `view:reports` | ✓ | ✓ |  |  | ✓ |  |  |
 | `manage:users` / `manage:office` / `manage:subscription` / `export:office` | ✓ |  |  |  |  |  |  |
 | `manage:portal-access` (invite client users) | ✓ | ✓ | ✓ |  |  |  |  |
+| `message:portal` (read and answer clients' portal messages on files they see, D-280) | ✓ | ✓ | ✓ |  |  |  |  |
 Guards: `JwtAuthGuard` (global, `@Public()` opt-out) → `PermissionsGuard` (`@RequirePermissions` = ALL,
 `@RequireAnyPermission` = ANY) → service-level scope (`assigned` filter) → tenant extension. A file-level check
 helper `assertFileAccess(fileId, mode)` is the only way services load a file for mutation.

@@ -25,6 +25,8 @@ import { ClamavScanner } from '../modules/documents/upload/clamav-scanner';
 import { OcrProcessor } from '../modules/documents/workers/ocr.processor';
 import { EmbeddingIndexer } from '../modules/embeddings/embedding-indexer';
 import { EmbeddingQueue } from '../modules/embeddings/embedding-queue';
+import { EvidencePassages } from '../modules/evidence/evidence-passages';
+import { EvidenceSuggester } from '../modules/evidence/evidence-suggester';
 import { InvoiceOverdueSweep } from '../modules/invoices/invoice-overdue.sweep';
 import { InvoicePdfRenderer } from '../modules/invoices/pdf/invoice-pdf.renderer';
 import { NotificationsModule } from '../modules/notifications/notifications.module';
@@ -80,6 +82,8 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     ContractAnalyzer,
     EmbeddingIndexer,
     EmbeddingQueue,
+    EvidencePassages,
+    EvidenceSuggester,
     LegalResearcher,
     OfficeExportBuilder,
     OfficePurge,

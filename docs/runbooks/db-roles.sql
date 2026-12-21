@@ -108,6 +108,10 @@ BEGIN
   IF to_regclass('public.document_chunks') IS NOT NULL THEN
     REVOKE ALL ON public.document_chunks, public.file_embeddings FROM nexlegtiq_readonly;
   END IF;
+  -- Claims are case content and evidence excerpts quote documents (D-281).
+  IF to_regclass('public.evidence_suggestions') IS NOT NULL THEN
+    REVOKE ALL ON public.file_claims, public.evidence_suggestions FROM nexlegtiq_readonly;
+  END IF;
   IF to_regclass('public.witness_statements') IS NOT NULL THEN
     REVOKE ALL ON public.witness_statements FROM nexlegtiq_readonly;
   END IF;

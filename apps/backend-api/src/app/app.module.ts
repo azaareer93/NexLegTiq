@@ -30,6 +30,7 @@ import { DashboardModule } from '../modules/dashboard/dashboard.module';
 import { DataExportModule } from '../modules/data-export/data-export.module';
 import { DocumentTemplatesModule } from '../modules/document-templates/document-templates.module';
 import { DocumentsModule } from '../modules/documents/documents.module';
+import { EvidenceModule } from '../modules/evidence/evidence.module';
 import { FileParticipantsModule } from '../modules/file-participants/file-participants.module';
 import { InvoicesModule } from '../modules/invoices/invoices.module';
 import { LegalFileTypesModule } from '../modules/legal-file-types/legal-file-types.module';
@@ -46,6 +47,7 @@ import { PlatformPlansModule } from '../modules/platform-plans/platform-plans.mo
 import { PlatformUsageModule } from '../modules/platform-usage/platform-usage.module';
 import { PortalModule } from '../modules/portal/portal.module';
 import { PortalAuthModule } from '../modules/portal-auth/portal-auth.module';
+import { PortalMessagesModule } from '../modules/portal-messages/portal-messages.module';
 import { SearchModule } from '../modules/search/search.module';
 import { SessionsModule } from '../modules/sessions/sessions.module';
 import { SubscriptionGuard } from '../modules/subscriptions/subscription.guard';
@@ -77,6 +79,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     PlatformPaymentsModule,
     PortalAuthModule,
     PortalModule,
+    PortalMessagesModule,
     SubscriptionsModule,
     NotificationsModule,
     TimelineModule,
@@ -90,6 +93,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     AiSummariesModule,
     AiResearchModule,
     ContractAnalysisModule,
+    EvidenceModule,
     ClientsModule,
     CourtsModule,
     LegalFileTypesModule,
