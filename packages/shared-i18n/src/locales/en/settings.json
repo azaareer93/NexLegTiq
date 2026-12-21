@@ -146,5 +146,30 @@
       "code": "Code from your authenticator app",
       "ok": "Delete the office"
     }
+  },
+  "docTemplates": {
+    "title": "Document templates",
+    "hint": "Platform templates are shared by every office: duplicate one to adapt it. Your office templates are yours to edit.",
+    "add": "Add template",
+    "createTitle": "New document template",
+    "editTitle": "Edit document template",
+    "search": "Search by name",
+    "allCategories": "All categories",
+    "allLanguages": "All languages",
+    "allSources": "All sources",
+    "name": "Name",
+    "category": "Category",
+    "language": "Language",
+    "source": "Source",
+    "actions": "Actions",
+    "platform": "Platform",
+    "office": "Your office",
+    "duplicate": "Duplicate",
+    "created": "Template added.",
+    "updated": "Template saved.",
+    "duplicated": "Template duplicated: you can edit the copy now.",
+    "deleteTitle": "Delete this template?",
+    "deleteBody": "Documents already generated from it stay in their files.",
+    "empty": "No templates match."
   }
 }

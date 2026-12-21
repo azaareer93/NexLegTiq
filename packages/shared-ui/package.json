@@ -14,6 +14,11 @@
       "import": "./src/court-process.ts",
       "default": "./src/court-process.ts"
     },
+    "./template-editor": {
+      "types": "./src/template-editor.ts",
+      "import": "./src/template-editor.ts",
+      "default": "./src/template-editor.ts"
+    },
     "./package.json": "./package.json"
   },
   "private": true,

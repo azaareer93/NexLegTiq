@@ -16,7 +16,8 @@
     "expand": "Expand menu",
     "audit": "Audit log",
     "invoices": "Invoices",
-    "research": "Legal research"
+    "research": "Legal research",
+    "templates": "Document templates"
   },
   "quick": {
     "label": "Create",

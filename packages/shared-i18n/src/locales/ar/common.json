@@ -67,5 +67,77 @@
     "courtReportAdded": "أُضيفت المحكمة التي أبلغت عنها: {{name}}",
     "courtReportDismissed": "لم يُقبل بلاغك عن محكمة غير مدرجة: {{name}}",
     "courtReportDismissedReason": "لم يُقبل بلاغك عن محكمة غير مدرجة: {{name}} ({{reason}})"
+  },
+  "templateEditor": {
+    "toolbar": "التنسيق",
+    "bold": "غامق",
+    "italic": "مائل",
+    "underline": "تسطير",
+    "insertUnorderedList": "قائمة نقطية",
+    "insertOrderedList": "قائمة مرقّمة",
+    "block": "نمط الفقرة",
+    "blocks": {
+      "p": "فقرة",
+      "h2": "عنوان",
+      "h3": "عنوان فرعي"
+    },
+    "insertField": "إدراج حقل دمج",
+    "body": "نص القالب",
+    "nameAr": "الاسم بالعربية",
+    "nameEn": "الاسم بالإنجليزية",
+    "category": "التصنيف",
+    "language": "اللغة",
+    "country": "الدولة",
+    "anyCountry": "أي دولة"
+  },
+  "mergeFields": {
+    "today": "تاريخ اليوم",
+    "groups": {
+      "office": "المكتب",
+      "client": "الموكل",
+      "file": "الملف",
+      "user": "المُعِدّ"
+    },
+    "office": {
+      "name": "الاسم",
+      "registrationNumber": "رقم التسجيل",
+      "taxId": "الرقم الضريبي",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان",
+      "website": "الموقع الإلكتروني"
+    },
+    "client": {
+      "displayName": "الاسم المعروض",
+      "fullName": "الاسم الكامل",
+      "companyName": "اسم الجهة",
+      "nationalId": "رقم الهوية",
+      "taxId": "الرقم الضريبي",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان"
+    },
+    "file": {
+      "fileNumber": "رقم الملف",
+      "title": "العنوان",
+      "courtCaseNumber": "رقم الدعوى في المحكمة",
+      "courtName": "المحكمة",
+      "judgeName": "القاضي",
+      "openingDate": "تاريخ الفتح"
+    },
+    "user": {
+      "fullName": "الاسم الكامل",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف"
+    },
+    "party": {
+      "name": "الاسم",
+      "nationalId": "رقم الهوية",
+      "taxId": "الرقم الضريبي",
+      "address": "العنوان",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "legalRepresentative": "الممثّل القانوني"
+    }
   }
 }
