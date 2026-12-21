@@ -1,4 +1,4 @@
-import type { Case, Document, DocumentVersion } from '@nexlegtiq/shared-contracts';
+import type { AiJob, Case, Document, DocumentVersion } from '@nexlegtiq/shared-contracts';
 import { permissionsFor } from '@nexlegtiq/shared-types';
 import type { Role } from '@nexlegtiq/shared-types';
 import { isolate } from '@nexlegtiq/shared-utils';
@@ -465,7 +465,7 @@ describe('contract analysis tab (D-282, D-285)', () => {
     chunks: 1,
     createdAt: '2026-12-06T09:00:00.000Z',
   };
-  const JOB = {
+  const JOB: AiJob = {
     id: JOB_ID,
     type: 'analyze-contract',
     status: 'SUCCEEDED',
@@ -487,7 +487,7 @@ describe('contract analysis tab (D-282, D-285)', () => {
   /** The drawer's endpoints plus the analysis: none stored until a job finishes, or `stored` from the start. */
   function serveAnalysis({
     stored = false,
-    job = JOB as typeof JOB & { status: string; errorCode: string | null },
+    job = JOB,
     post = (): Response => ok({ jobId: JOB_ID, status: 'QUEUED' }, 202),
   } = {}): AnalysisCalls {
     const calls: AnalysisCalls = { posted: [], tasks: [] };
