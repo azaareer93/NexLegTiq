@@ -56,8 +56,8 @@ describe('processFormValues and processBody', () => {
   });
 });
 
-// AntD Form renders slowly on a loaded runner.
-describe('ProcessStepsField', { timeout: 20_000 }, () => {
+// AntD Form + Select under jsdom: 19 s locally on the first render, more on a loaded CI runner.
+describe('ProcessStepsField', { timeout: 60_000 }, () => {
   it('should move a step down and up, keeping its id', () => {
     const steps = setup([a, b]);
     expect(screen.getByRole('button', { name: 'Move up — Step 1' })).toHaveProperty(
