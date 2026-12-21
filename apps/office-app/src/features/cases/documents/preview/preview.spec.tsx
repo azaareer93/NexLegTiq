@@ -2,10 +2,11 @@ import type { Case, Document, DocumentVersion } from '@nexlegtiq/shared-contract
 import { permissionsFor } from '@nexlegtiq/shared-types';
 import type { Role } from '@nexlegtiq/shared-types';
 import { isolate } from '@nexlegtiq/shared-utils';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { HttpResponse } from 'msw';
 
+import { taskTitle } from './ContractAnalysisResults';
 import { openDownload } from './open-download';
 import { openPdf } from './pdf-render';
 import { highlight } from './TextPane';
@@ -103,6 +104,8 @@ const version = (versionNumber: number, changeNote: string | null): DocumentVers
   createdAt: `2026-10-0${versionNumber}T09:00:00.000Z`,
 });
 
+const USAGE = { used: 2, quota: 5, remaining: 3, resetsAt: '2026-12-01T00:00:00.000Z' };
+
 const ARABIC_TEXT =
   'قررت المحكمة تأجيل الجلسة.\nThe court adjourned the hearing.\nقررت المحكمة رد الدعوى.';
 
@@ -133,6 +136,7 @@ function serve({
       }),
     ),
     http.get(api(`documents/${DOC_ID}`), () => ok(document)),
+    http.get(api('ai/usage'), () => ok(USAGE)),
     http.get(api(`documents/${DOC_ID}/download`), () => {
       calls.links += 1;
       return download();
@@ -425,6 +429,243 @@ describe('document preview drawer (D-143)', () => {
       const drawer = await openDrawer(locale);
       await within(drawer).findByTestId('document-preview-pdf', {}, { timeout: COLD });
       const { violations } = await axe.run(drawer, {
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      expect(violations.map((violation) => violation.id)).toEqual([]);
+    },
+    180_000,
+  );
+});
+
+describe('contract analysis tab (D-282, D-285)', () => {
+  const JOB_ID = '01920000-0000-7000-8000-0000000009b1';
+  const ANALYSIS = {
+    id: '01920000-0000-7000-8000-0000000009c1',
+    documentId: DOC_ID,
+    fileId: FILE_ID,
+    versionNumber: 2,
+    language: 'EN',
+    jurisdiction: 'PALESTINE',
+    riskScore: 72,
+    riskLevel: 'HIGH',
+    clauses: [
+      {
+        title: 'Penalty',
+        excerpt: 'The tenant pays 10% a day.',
+        risk: 'HIGH',
+        explanation: 'Far above the usual rate.',
+      },
+    ],
+    missingClauses: ['Governing law'],
+    recommendations: ['Add a governing law clause', 'Cap the penalty'],
+    droppedClauses: 1,
+    provider: 'fake',
+    model: 'fake-1',
+    promptVersion: 'contract-analysis.v1',
+    chunks: 1,
+    createdAt: '2026-12-06T09:00:00.000Z',
+  };
+  const JOB = {
+    id: JOB_ID,
+    type: 'analyze-contract',
+    status: 'SUCCEEDED',
+    sourceType: 'DOCUMENT',
+    sourceId: DOC_ID,
+    errorCode: null,
+    result: null,
+    createdAt: '2026-12-06T09:00:00.000Z',
+    updatedAt: '2026-12-06T09:00:05.000Z',
+    finishedAt: '2026-12-06T09:00:05.000Z',
+  };
+  const ANALYSIS_PATH = `documents/${DOC_ID}/contract-analysis`;
+
+  interface AnalysisCalls {
+    posted: unknown[];
+    tasks: unknown[];
+  }
+
+  /** The drawer's endpoints plus the analysis: none stored until a job finishes, or `stored` from the start. */
+  function serveAnalysis({
+    stored = false,
+    job = JOB as typeof JOB & { status: string; errorCode: string | null },
+    post = (): Response => ok({ jobId: JOB_ID, status: 'QUEUED' }, 202),
+  } = {}): AnalysisCalls {
+    const calls: AnalysisCalls = { posted: [], tasks: [] };
+    let analysed = stored;
+    // A Word contract: no preview to fetch, so the drawer opens on a tab that asks for nothing.
+    serve({
+      document: doc({
+        name: 'عقد إيجار.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    });
+    server.use(
+      http.get(api(ANALYSIS_PATH), () => ok(analysed ? [ANALYSIS] : [])),
+      http.post(api(ANALYSIS_PATH), async ({ request }) => {
+        calls.posted.push(await request.json());
+        return post();
+      }),
+      http.get(api(`jobs/${JOB_ID}`), () => {
+        analysed = job.status === 'SUCCEEDED';
+        return ok(job);
+      }),
+      http.post(api('tasks'), async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        calls.tasks.push(body);
+        const me = { id: LAWYER_ID, fullName: 'Sami Nasser' };
+        return ok(
+          {
+            id: '01920000-0000-7000-8000-0000000009e1',
+            title: body['title'],
+            description: body['description'] ?? null,
+            file: { id: FILE_ID, fileNumber: FILE.fileNumber, title: FILE.title },
+            dueDate: null,
+            priority: 'MEDIUM',
+            status: 'TODO',
+            assignedTo: me,
+            createdBy: me,
+            completedAt: null,
+            sortOrder: 0,
+            createdAt: '2026-12-06T09:00:00.000Z',
+            updatedAt: '2026-12-06T09:00:00.000Z',
+          },
+          201,
+        );
+      }),
+    );
+    return calls;
+  }
+
+  const openAnalysis = async (locale: 'en' | 'ar' = 'en') => {
+    const drawer = await openDrawer(locale);
+    await tab(drawer, locale === 'ar' ? 'تحليل العقد' : 'Contract analysis');
+    return within(drawer).findByTestId('contract-analysis', {}, { timeout: COLD });
+  };
+
+  it('should make a recommendation a one-line task title within the limit', () => {
+    expect(taskTitle('  Add\n a clause ')).toBe('Add a clause');
+    const long = taskTitle('x'.repeat(400));
+    expect(long).toHaveLength(300);
+    expect(long.endsWith('…')).toBe(true);
+  });
+
+  it(
+    'should run the analysis, follow its job and show score, clauses, missing clauses and recommendations',
+    async () => {
+      asRole('LAWYER');
+      const calls = serveAnalysis();
+      const pane = await openAnalysis();
+      expect(within(pane).getByTestId('ai-disclaimer')).toBeTruthy();
+      fireEvent.click(within(pane).getByTestId('contract-analyse'));
+      const result = await within(pane).findByTestId(
+        'contract-analysis-result',
+        {},
+        { timeout: COLD },
+      );
+      expect(calls.posted).toEqual([{ language: 'EN', force: false }]);
+      expect(
+        within(result).getByRole('progressbar', { name: 'Risk score 72 of 100' }),
+      ).toBeTruthy();
+      expect(within(result).getByTestId('contract-risk-level').textContent).toBe('High');
+      expect(within(result).getByText('The tenant pays 10% a day.')).toBeTruthy();
+      expect(within(result).getByText('Governing law')).toBeTruthy();
+      expect(within(result).getByTestId('contract-dropped')).toBeTruthy();
+      expect(within(pane).getByTestId('ai-disclaimer')).toBeTruthy();
+      expect(within(pane).getByTestId('contract-analyse').textContent).toContain('Analyse again');
+    },
+    SLOW,
+  );
+
+  it(
+    'should create tasks on the file only for the picked recommendations, after the user confirms',
+    async () => {
+      asRole('LAWYER');
+      const calls = serveAnalysis({ stored: true });
+      const pane = await openAnalysis();
+      const create = await within(pane).findByTestId(
+        'contract-create-tasks',
+        {},
+        { timeout: COLD },
+      );
+      expect((create as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(within(pane).getByText('Cap the penalty'));
+      fireEvent.click(create);
+      expect(calls.tasks).toEqual([]);
+      fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+      await within(pane).findByText('Task created', {}, { timeout: COLD });
+      expect(calls.tasks).toEqual([
+        expect.objectContaining({
+          title: 'Cap the penalty',
+          fileId: FILE_ID,
+          priority: 'MEDIUM',
+          description: `Recommended by the AI contract analysis of ${isolate('عقد إيجار.docx')}.`,
+        }),
+      ]);
+    },
+    SLOW,
+  );
+
+  it(
+    'should explain a quota refusal and a failed job',
+    async () => {
+      asRole('LAWYER');
+      serveAnalysis({ post: () => fail(403, 'AUTH-103') });
+      let pane = await openAnalysis();
+      fireEvent.click(within(pane).getByTestId('contract-analyse'));
+      await within(pane).findByTestId('contract-analysis-quota', {}, { timeout: COLD });
+      cleanup();
+      serveAnalysis({ job: { ...JOB, status: 'FAILED', errorCode: 'AI-004' } });
+      pane = await openAnalysis();
+      fireEvent.click(within(pane).getByTestId('contract-analyse'));
+      const failed = await within(pane).findByTestId(
+        'contract-analysis-failed',
+        {},
+        { timeout: COLD },
+      );
+      expect(within(failed).getAllByRole('alert').length).toBeGreaterThan(0);
+    },
+    SLOW,
+  );
+
+  it(
+    'should hide the tab when AI is off or the role lacks use:ai',
+    async () => {
+      signedIn({
+        id: LAWYER_ID,
+        role: 'LAWYER',
+        uiLanguage: 'EN',
+        permissions: permissionsFor('LAWYER').filter((p) => p !== 'use:ai'),
+      });
+      serveAnalysis();
+      let drawer = await openDrawer();
+      await within(drawer).findByRole('tab', { name: 'Versions' }, { timeout: COLD });
+      expect(within(drawer).queryByRole('tab', { name: 'Contract analysis' })).toBeNull();
+      cleanup();
+      asRole('LAWYER');
+      serveAnalysis();
+      server.use(http.get(api('ai/usage'), () => fail(403, 'AI-005')));
+      drawer = await openDrawer();
+      await within(drawer).findByRole('tab', { name: 'Versions' }, { timeout: COLD });
+      await waitFor(() =>
+        expect(within(drawer).queryByRole('tab', { name: 'Contract analysis' })).toBeNull(),
+      );
+    },
+    SLOW,
+  );
+
+  it.each(['en', 'ar'] as const)(
+    'should pass axe with the analysis shown (%s)',
+    async (locale) => {
+      asRole('LAWYER', locale === 'ar' ? 'AR' : 'EN');
+      serveAnalysis({ stored: true });
+      server.use(
+        http.get(api(ANALYSIS_PATH), () =>
+          ok([{ ...ANALYSIS, language: locale === 'ar' ? 'AR' : 'EN' }]),
+        ),
+      );
+      const pane = await openAnalysis(locale);
+      await within(pane).findByTestId('contract-analysis-result', {}, { timeout: COLD });
+      const { violations } = await axe.run(pane, {
         rules: { 'color-contrast': { enabled: false } },
       });
       expect(violations.map((violation) => violation.id)).toEqual([]);
