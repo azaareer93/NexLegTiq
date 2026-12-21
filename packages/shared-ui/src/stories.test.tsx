@@ -63,10 +63,11 @@ describe('shared-ui stories', () => {
     ).toEqual([]);
   });
 
-  // Form stories (AntD Form + Select under axe) take seconds on a loaded CI runner.
+  // Form stories (AntD Form + Select under axe) take seconds on a loaded CI runner; the first one also pays AntD's form
+  // module start-up (23 s on CI for CourtProcessFields): a timeout leaves axe running and fails every later story.
   it.each(cases)(
     '%s should render accessibly',
-    { timeout: 20_000 },
+    { timeout: 60_000 },
     async (_name, Story, locale) => {
       const { baseElement } = render(<Story />);
       expect(document.documentElement.getAttribute('dir')).toBe(locale === 'ar' ? 'rtl' : 'ltr');
