@@ -12,3 +12,10 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 });
+
+// jsdom has no `ResizeObserver`; AntD's auto-sized TextArea observes itself. No layout here, so nothing to report.
+globalThis.ResizeObserver ??= class {
+  observe = (): undefined => undefined;
+  unobserve = (): undefined => undefined;
+  disconnect = (): undefined => undefined;
+};

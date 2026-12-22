@@ -33,3 +33,5 @@ export type { StatusTagProps, StatusTone } from './components/StatusTag/StatusTa
 export { Illustration } from './components/States/Illustration';
 export type { IllustrationKind } from './components/States/Illustration';
 export { nexTheme } from './theme';
+export { MessageComposer, MessageList, useOutbox } from './components/Messages/Messages';
+export type { ChatMessage } from './components/Messages/Messages';

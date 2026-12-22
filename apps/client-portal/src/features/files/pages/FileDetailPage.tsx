@@ -7,6 +7,7 @@ import { Card, Flex, Result, Tabs, Timeline, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { MessagesTab } from '../../messages/MessagesTab';
 import { ContactCard } from '../components/ContactCard';
 import { DocumentsTab } from '../components/DocumentsTab';
 import { FileStatusTag, NextHearing } from '../components/FileFacts';
@@ -14,7 +15,7 @@ import { LoadFailed } from '../components/ListStates';
 import { UploadsTab } from '../components/UploadsTab';
 import { useFile } from '../hooks';
 
-const TABS = ['overview', 'documents', 'uploads'] as const;
+const TABS = ['overview', 'documents', 'uploads', 'messages'] as const;
 type Tab = (typeof TABS)[number];
 const isTab = (value: string | null): value is Tab => TABS.includes(value as Tab);
 /** The portal's own labels (no payload, D-186); a type outside the public set never reaches here, but reads as a generic update. */
@@ -75,6 +76,11 @@ export function FileDetailPage(): React.JSX.Element {
             key: 'uploads',
             label: t('portal.detail.tabs.uploads'),
             children: <UploadsTab fileId={data.id} />,
+          },
+          {
+            key: 'messages',
+            label: <span data-testid="tab-messages">{t('portal.detail.tabs.messages')}</span>,
+            children: <MessagesTab fileId={data.id} />,
           },
         ]}
       />

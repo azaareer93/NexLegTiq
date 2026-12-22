@@ -1,11 +1,12 @@
 import { OfflineBanner } from '@nexlegtiq/shared-ui';
-import { Button, Flex, Layout, Menu, Typography, theme } from 'antd';
+import { Badge, Button, Flex, Layout, Menu, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
 
 import { LanguageSwitch } from './LanguageSwitch';
 import { APP_NAME } from '../../app/app-name';
 import { signOut, useOffices } from '../auth';
+import { useUnreadMessages } from '../messages/use-messages';
 
 /**
  * Signed-in shell, phone first: the office's name as the brand (the product name when the account spans several
@@ -19,6 +20,8 @@ export function PortalShell(): React.JSX.Element {
   const officeNames = [...new Set(offices.map((office) => office.officeName))];
   const brand = officeNames.length === 1 ? officeNames[0] : APP_NAME;
   const section = pathname.startsWith('/invoices') ? 'invoices' : 'files';
+  // Messages live on each file: the unread count of every office sits on the Files section (D-280).
+  const unread = useUnreadMessages().data?.count ?? 0;
 
   return (
     <Layout style={{ minBlockSize: '100vh' }}>
@@ -55,7 +58,16 @@ export function PortalShell(): React.JSX.Element {
                 key: 'files',
                 label: (
                   <Link to="/" data-testid="nav-files">
-                    {t('portal.nav.files')}
+                    <Flex component="span" gap={6} align="center">
+                      {t('portal.nav.files')}
+                      {unread > 0 ? (
+                        <Badge
+                          count={unread}
+                          aria-label={t('portal.nav.unread', { count: unread })}
+                          data-testid="nav-unread"
+                        />
+                      ) : null}
+                    </Flex>
                   </Link>
                 ),
               },

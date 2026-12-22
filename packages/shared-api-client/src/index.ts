@@ -66,3 +66,4 @@ export { clientProfileApi } from './client-profile.js';
 export type { ClientDocumentListParams, InvoiceListParams } from './client-profile.js';
 export { portalApi, portalAuthApi } from './portal.js';
 export type { PortalClientSession } from './portal.js';
+export { portalMessagesApi, portalThreadsApi } from './portal-messages.js';

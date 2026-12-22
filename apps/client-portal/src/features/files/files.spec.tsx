@@ -42,6 +42,7 @@ const INVOICE_ID = '01920000-0000-7000-8000-000000000401';
 const server = setupServer(
   http.post(api('portal/auth/refresh'), () => ok(SESSION)),
   http.get(api('portal/files'), () => ok([FILE])),
+  http.get(api('portal/messages/unread-count'), () => ok({ count: 0 })),
   http.get(api(`portal/files/${FILE_ID}`), () =>
     ok({
       ...FILE,

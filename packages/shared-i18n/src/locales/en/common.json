@@ -131,5 +131,18 @@
       "email": "Email",
       "legalRepresentative": "Legal representative"
     }
+  },
+  "messages": {
+    "label": "Conversation",
+    "empty": "No messages yet.",
+    "placeholder": "Write a message",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Sent",
+    "read": "Read",
+    "failed": "Not sent",
+    "retry": "Retry",
+    "closed": "This conversation is closed. You can still read it.",
+    "loadOlder": "Show older messages"
   }
 }

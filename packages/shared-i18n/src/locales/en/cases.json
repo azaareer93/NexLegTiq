@@ -90,7 +90,8 @@
       "billing": "Billing",
       "ai": "AI",
       "notes": "Notes",
-      "audit": "Audit"
+      "audit": "Audit",
+      "messages": "Client messages"
     },
     "cards": {
       "overview": "Case details",
@@ -217,5 +218,11 @@
     "empty": "No notes on this case yet.",
     "deleteTitle": "Delete this note?",
     "deleteBody": "The note is deleted for everyone. This cannot be undone."
+  },
+  "messages": {
+    "empty": "No client has written on this file yet",
+    "emptyHint": "Clients write from the portal; their messages appear here and you are notified.",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages"
   }
 }
