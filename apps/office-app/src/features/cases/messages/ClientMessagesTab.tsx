@@ -1,14 +1,8 @@
 import type { PortalMessage, PortalThreadSummary } from '@nexlegtiq/shared-contracts';
 import { PORTAL_MESSAGE_MAX_LENGTH } from '@nexlegtiq/shared-contracts';
-import {
-  ApiErrorAlert,
-  EmptyState,
-  LoadingSkeleton,
-  MessageComposer,
-  MessageList,
-  useOutbox,
-} from '@nexlegtiq/shared-ui';
-import type { ChatMessage } from '@nexlegtiq/shared-ui';
+import { ApiErrorAlert, EmptyState, LoadingSkeleton } from '@nexlegtiq/shared-ui';
+import { MessageComposer, MessageList, useOutbox } from '@nexlegtiq/shared-ui/messages';
+import type { ChatMessage } from '@nexlegtiq/shared-ui/messages';
 import { Alert, Badge, Button, Card, Flex, Segmented, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';

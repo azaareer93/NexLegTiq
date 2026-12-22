@@ -1,7 +1,8 @@
 import type { PortalMessage } from '@nexlegtiq/shared-contracts';
 import { PORTAL_MESSAGE_MAX_LENGTH } from '@nexlegtiq/shared-contracts';
-import { LoadingSkeleton, MessageComposer, MessageList, useOutbox } from '@nexlegtiq/shared-ui';
-import type { ChatMessage } from '@nexlegtiq/shared-ui';
+import { LoadingSkeleton } from '@nexlegtiq/shared-ui';
+import { MessageComposer, MessageList, useOutbox } from '@nexlegtiq/shared-ui/messages';
+import type { ChatMessage } from '@nexlegtiq/shared-ui/messages';
 import { Alert, Button, Flex } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';

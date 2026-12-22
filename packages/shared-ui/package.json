@@ -14,6 +14,11 @@
       "import": "./src/court-process.ts",
       "default": "./src/court-process.ts"
     },
+    "./messages": {
+      "types": "./src/messages.ts",
+      "import": "./src/messages.ts",
+      "default": "./src/messages.ts"
+    },
     "./template-editor": {
       "types": "./src/template-editor.ts",
       "import": "./src/template-editor.ts",
