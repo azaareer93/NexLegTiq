@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { CALENDAR_FEED_RESOURCES } from './tenant-isolation.calendar-feed';
 import { CONTRACT_ANALYSIS_RESOURCES } from './tenant-isolation.contract-analysis';
 import { EMBEDDING_RESOURCES } from './tenant-isolation.embeddings';
 import { EVIDENCE_RESOURCES } from './tenant-isolation.evidence';
@@ -56,6 +57,7 @@ export interface TenantResource {
 
 export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   ...PORTAL_RESOURCES,
+  ...CALENDAR_FEED_RESOURCES,
   ...PORTAL_MESSAGE_RESOURCES,
   ...INVOICE_RESOURCES,
   ...EVIDENCE_RESOURCES,

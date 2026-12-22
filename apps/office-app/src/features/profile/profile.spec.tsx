@@ -37,6 +37,14 @@ const PREFS: NotificationPreferences = [
   { category: 'HEARINGS', inApp: true, email: true },
 ];
 
+const NO_FEED = {
+  active: false,
+  includeTasks: true,
+  includeClientNames: false,
+  createdAt: null,
+  lastFetchedAt: null,
+};
+
 function serve(profile: Profile = PROFILE): { patches: unknown[] } {
   const patches: unknown[] = [];
   server.use(
@@ -47,6 +55,7 @@ function serve(profile: Profile = PROFILE): { patches: unknown[] } {
       return ok({ ...profile, ...body });
     }),
     http.get(api('notifications/preferences'), () => ok(PREFS)),
+    http.get(api('users/me/calendar-feed'), () => ok(NO_FEED)),
     http.patch(api('notifications/preferences'), async ({ request }) => {
       patches.push({ prefs: await request.json() });
       return ok([PREFS[0], { ...PREFS[1], email: false }]);

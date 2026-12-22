@@ -1,7 +1,6 @@
 import { EditOutlined, LockOutlined, MoreOutlined } from '@ant-design/icons';
 import { CaseSchema } from '@nexlegtiq/shared-contracts';
-import type { Case } from '@nexlegtiq/shared-contracts';
-import type { AuthUser } from '@nexlegtiq/shared-contracts';
+import type { AuthUser, Case } from '@nexlegtiq/shared-contracts';
 import { isErrorCode } from '@nexlegtiq/shared-types';
 import {
   Bdi,
@@ -35,6 +34,7 @@ import { EditCaseDrawer } from '../components/EditCaseDrawer';
 import { LifecycleDialogs } from '../components/LifecycleDialogs';
 import type { LifecycleDialog } from '../components/LifecycleDialogs';
 import { DocumentsTab } from '../documents/DocumentsTab';
+import { EvidenceTab } from '../evidence/EvidenceTab';
 import { canWriteConfidentialNotes, fileActions, readTab } from '../file-page';
 import type { FileActions } from '../file-page';
 import { ClientMessagesTab } from '../messages/ClientMessagesTab';
@@ -99,8 +99,7 @@ function Header({
   const location = useLocation();
   return (
     <PageHeader
-      // Back to wherever the user came from (the list keeps its filters in the URL; tab switches replace the entry),
-      // else the list.
+      // Back to where the user came from (the list keeps its filters; tab switches replace the entry), else the list.
       onBack={() => void (location.key === 'default' ? navigate('/cases') : navigate(-1))}
       title={
         <Flex component="span" gap={8} wrap data-testid="case-heading">
@@ -183,6 +182,7 @@ function FileView({
     }
     const tabs: Partial<Record<string, () => React.ReactNode>> = {
       documents: () => <DocumentsTab fileId={file.id} archived={archived} />,
+      evidence: () => <EvidenceTab fileId={file.id} canEdit={actions.edit && !archived} />,
       tasks: () => <TasksView scope={{ fileId: file.id }} readOnly={archived} />,
       parties: () => <PartiesTab fileId={file.id} canEdit={actions.edit} />,
       sessions: () => (
@@ -295,12 +295,8 @@ export function CasePage(): React.JSX.Element {
   const code = isApiError(file.error) ? file.error.code : undefined;
 
   // Also after a refetch: a file deleted or hidden meanwhile is gone, even with older data in the cache.
-  if (!valid || code === 'RES-001') {
-    return <NotFoundPage />;
-  }
-  if (file.data && user) {
-    return <FileView file={file.data} user={user} />;
-  }
+  if (!valid || code === 'RES-001') return <NotFoundPage />;
+  if (file.data && user) return <FileView file={file.data} user={user} />;
   if (file.isError) {
     return (
       <div data-testid="case-error">

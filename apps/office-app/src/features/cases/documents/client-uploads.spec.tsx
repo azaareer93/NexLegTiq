@@ -171,7 +171,7 @@ describe('client uploads on the documents tab (MVP-99)', () => {
       fireEvent.click(card.getByTestId(`client-upload-accept-${PENDING_ID}`));
       const dialog = within(await screen.findByTestId('client-upload-accept-dialog'));
       fireEvent.mouseDown(dialog.getByLabelText('Document type'));
-      fireEvent.click(await screen.findByText('Evidence'));
+      fireEvent.click(await screen.findByTitle('Evidence'));
       fireEvent.change(dialog.getByTestId('client-upload-name'), {
         target: { value: 'Signed contract.pdf' },
       });
