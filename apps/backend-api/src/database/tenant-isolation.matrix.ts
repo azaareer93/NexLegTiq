@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { CONTRACT_ANALYSIS_RESOURCES } from './tenant-isolation.contract-analysis';
 import { EMBEDDING_RESOURCES } from './tenant-isolation.embeddings';
 import { EVIDENCE_RESOURCES } from './tenant-isolation.evidence';
 import {
@@ -290,16 +291,8 @@ export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
     // The calendar defaults to the next 31 days, which include `soon()`.
     http: { list: 'sessions', item: (id) => `sessions/${id}` },
   },
-  {
-    model: 'SessionReminder',
-    create: reminderIn,
-    update: { status: 'CANCELLED' },
-  },
-  {
-    model: 'SessionPartyAttendance',
-    create: attendanceIn,
-    update: { attended: true },
-  },
+  { model: 'SessionReminder', create: reminderIn, update: { status: 'CANCELLED' } },
+  { model: 'SessionPartyAttendance', create: attendanceIn, update: { attended: true } },
   // Folders are nested under their file (`cases/:id/folders`); their HTTP isolation is in folders.int.spec.ts.
   { model: 'DocumentFolder', create: folderIn, update: { name: 'Renamed' } },
   // Documents are listed per file (`cases/:id/documents`), which this matrix's fixed list path cannot express; their
@@ -313,6 +306,7 @@ export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   { model: 'AiUsage', create: aiUsageIn, update: { cached: true } },
   { model: 'AiSummary', create: aiSummaryIn, update: { summary: 'Changed' } },
   { model: 'AiFeedback', create: aiFeedbackIn, update: { comment: 'Changed' } },
+  ...CONTRACT_ANALYSIS_RESOURCES,
   // Witnesses are nested under their file; their HTTP isolation is in witnesses.int.spec.ts.
   { model: 'Witness', create: witnessIn, update: { fullName: 'Renamed' } },
   { model: 'WitnessStatement', create: statementIn, update: { isUnderOath: true } },

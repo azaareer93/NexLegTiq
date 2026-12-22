@@ -1,8 +1,10 @@
-import { aiApi } from '@nexlegtiq/shared-api-client';
+import { aiApi, tasksApi } from '@nexlegtiq/shared-api-client';
 import type {
   AiFeedbackRequest,
   AiJob,
   CreateAiSummaryRequest,
+  CreateContractAnalysisRequest,
+  CreateTaskRequest,
   CreateTasksFromSummaryRequest,
 } from '@nexlegtiq/shared-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../auth';
 
 const ai = aiApi(apiClient);
+const tasks = tasksApi(apiClient);
 
 /** Under `ai`: the realtime bridge refreshes the whole prefix on `ai.job.*` and `document.summary.ready` (D-129). */
 export const aiKeys = {
@@ -19,6 +22,7 @@ export const aiKeys = {
   summaries: (fileId: string) => ['ai', 'summaries', fileId] as const,
   session: (sessionId: string) => ['ai', 'summaries', 'session', sessionId] as const,
   job: (jobId: string) => ['ai', 'job', jobId] as const,
+  contract: (documentId: string) => ['ai', 'contract', documentId] as const,
 };
 
 /** Milliseconds between job checks while the socket is silent (the fallback to `ai.job.*` events). */
@@ -26,8 +30,13 @@ export const JOB_POLL_MS = 5_000;
 export const isFinished = (job: AiJob | undefined): boolean =>
   job?.status === 'SUCCEEDED' || job?.status === 'FAILED';
 
-export const useAiUsage = () =>
-  useQuery({ queryKey: aiKeys.usage, queryFn: ({ signal }) => ai.usage(signal), retry: false });
+export const useAiUsage = (enabled = true) =>
+  useQuery({
+    queryKey: aiKeys.usage,
+    queryFn: ({ signal }) => ai.usage(signal),
+    retry: false,
+    enabled,
+  });
 
 export const useFileSummaries = (fileId: string) =>
   useQuery({
@@ -88,5 +97,48 @@ export function useCreateTasksFromSummary() {
     mutationFn: ({ id, body }: { id: string; body: CreateTasksFromSummaryRequest }) =>
       ai.createTasks(id, body),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+}
+
+/** The document's contract analyses (D-282), under `ai` so `ai.job.*` events refresh them. */
+export const useContractAnalyses = (documentId: string) =>
+  useQuery({
+    queryKey: aiKeys.contract(documentId),
+    queryFn: ({ signal }) => ai.contractAnalyses(documentId, signal),
+    retry: false,
+  });
+
+/** A stored analysis (200) refreshes the list at once; a queued job (202) is followed by the caller. */
+export function useRequestContractAnalysis(documentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateContractAnalysisRequest) => ai.analyseContract(documentId, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.contract(documentId) });
+      void queryClient.invalidateQueries({ queryKey: aiKeys.usage });
+    },
+  });
+}
+
+/**
+ * The recommendations the user picked and confirmed become tasks on the file (D-285): one `POST /tasks` each, in order,
+ * `onCreated` told after each, so a failure part way leaves the rest picked; the task lists refresh either way.
+ */
+export function useCreateTasksFromRecommendations() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      bodies,
+      onCreated,
+    }: {
+      readonly bodies: readonly CreateTaskRequest[];
+      readonly onCreated: (index: number) => void;
+    }) => {
+      for (const [index, body] of bodies.entries()) {
+        await tasks.create(body);
+        onCreated(index);
+      }
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['tasks'] }),
   });
 }
