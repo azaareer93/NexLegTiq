@@ -431,6 +431,7 @@ model Office {
   aiUsages               AiUsage[]
   aiSummaries            AiSummary[]
   aiFeedbacks            AiFeedback[]
+  contractAnalyses       ContractAnalysis[]
   clients                Client[]
   contactPersons         ContactPerson[]
   legalFiles             LegalFile[]
@@ -580,6 +581,7 @@ model User {
   aiUsages          AiUsage[]
   aiSummaries       AiSummary[]
   aiFeedbacks       AiFeedback[]
+  contractAnalyses  ContractAnalysis[]
   evidenceDecisions EvidenceSuggestion[] @relation("EvidenceDecider")
   evidenceCreated   EvidenceSuggestion[] @relation("EvidenceCreator")
   retainerEntries   RetainerEntry[]
@@ -1033,6 +1035,7 @@ model LegalFile {
   conflictsAsB         ConflictOfInterest[] @relation("ConflictFileB")
   timeline             CaseTimelineEvent[]
   aiSummaries          AiSummary[]
+  contractAnalyses     ContractAnalysis[]
   embedding            FileEmbedding?
   notes                FileNote[]
   processTracker       FileProcessTracker?
@@ -1673,6 +1676,7 @@ model Document {
   versions            DocumentVersion[]
   texts               DocumentText[]
   chunks              DocumentChunk[]
+  contractAnalyses    ContractAnalysis[]
   evidenceSuggestions EvidenceSuggestion[]
   clientUpload        ClientUpload?
   generatedBy         GeneratedDocument?
@@ -2163,6 +2167,44 @@ model AiSummary {
   @@unique([id, officeId])
   @@index([officeId, fileId])
   @@map("ai_summaries")
+}
+
+/// An AI contract analysis of a document version against its file's jurisdiction (MVP-181, D-282). Append-only like
+/// summaries (D-148): UPDATE is revoked from the app role; a forced re-analysis adds a newer row and reads take the newest.
+model ContractAnalysis {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  officeId        String       @map("office_id") @db.Uuid
+  documentId      String       @map("document_id") @db.Uuid
+  fileId          String       @map("file_id") @db.Uuid
+  versionNumber   Int          @map("version_number")
+  language        UiLanguage
+  /// The file's jurisdiction when analysed (the prompt states it).
+  jurisdiction    Jurisdiction
+  riskScore       Int          @map("risk_score")
+  riskLevel       AiRiskLevel  @map("risk_level")
+  /// `[{title, excerpt, risk, explanation}]`, each excerpt found in the document's text.
+  clauses         Json         @default("[]")
+  missingClauses  Json         @default("[]") @map("missing_clauses")
+  recommendations Json         @default("[]")
+  /// Clauses dropped because their excerpt is not in the document (hallucinated quotes).
+  droppedClauses  Int          @default(0) @map("dropped_clauses")
+  provider        String
+  model           String
+  promptVersion   String       @map("prompt_version")
+  chunks          Int          @default(1)
+  aiJobId         String?      @map("ai_job_id") @db.Uuid
+  createdById     String       @map("created_by_id") @db.Uuid
+  regeneration    Int          @default(0)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  document  Document  @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  file      LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  createdBy User      @relation(fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([officeId, documentId, versionNumber, language, promptVersion, regeneration])
+  @@index([officeId, fileId])
+  @@map("contract_analyses")
 }
 
 /// A user's rating of an AI summary (MVP-88). Append-only: no updatedAt, UPDATE revoked from the app role.

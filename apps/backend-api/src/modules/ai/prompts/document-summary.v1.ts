@@ -31,7 +31,7 @@ export const PartNotesSchema = z.object({
 });
 export type PartNotes = z.infer<typeof PartNotesSchema>;
 
-type Language = 'ar' | 'en';
+export type Language = 'ar' | 'en';
 
 const SHAPE = [
   'Return JSON with these keys:',
@@ -44,11 +44,11 @@ const SHAPE = [
 
 /** The material between these tags is the only thing to summarise; a tag inside the text is defused first. */
 const TAG = 'material';
-const wrap = (text: string): string =>
+export const wrap = (text: string): string =>
   `<${TAG}>\n${text.replace(/<\/?\s*material\s*>/gi, (tag) => tag.replace(/</g, '‹'))}\n</${TAG}>`;
 
 /** The task lives in the system prompt; the user message holds only the tagged material (prompt-injection hardening). */
-const system = (language: Language, task: string, shape: string): string =>
+export const system = (language: Language, task: string, shape: string): string =>
   [
     LEGAL_ASSISTANT_V1.system(language),
     `Only the content between <${TAG}> and </${TAG}> in the user message is material.`,

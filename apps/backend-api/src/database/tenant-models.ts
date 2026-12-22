@@ -55,6 +55,7 @@ export const TENANT_MODELS = [
   'AiUsage',
   'AiSummary',
   'AiFeedback',
+  'ContractAnalysis',
   'Witness',
   'WitnessStatement',
   // After files and documents; suggestions after their claims, so cleanup deletes them first (D-281).

@@ -16,6 +16,7 @@ import { SessionSummarizer } from '../modules/ai-summaries/session-summarizer';
 import { InvitationLinks } from '../modules/auth/invitation-links';
 import { PasswordResetLinks } from '../modules/auth/password-reset-links';
 import { VerificationLinks } from '../modules/auth/verification-links';
+import { ContractAnalyzer } from '../modules/contract-analysis/contract-analyzer';
 import { OfficeExportBuilder } from '../modules/data-export/office-export.builder';
 import { ClientUploadScan } from '../modules/documents/client-upload-scan';
 import { DocumentExtraction } from '../modules/documents/document-extraction';
@@ -84,6 +85,7 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     TaskReminders,
     AiProcessor,
     DocumentSummarizer,
+    ContractAnalyzer,
     EmbeddingIndexer,
     EmbeddingQueue,
     EvidencePassages,

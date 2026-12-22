@@ -79,7 +79,8 @@
     "tabs": {
       "preview": "Preview",
       "text": "Text",
-      "versions": "Versions"
+      "versions": "Versions",
+      "analysis": "Contract analysis"
     },
     "unsupported": "This type of file cannot be previewed",
     "unsupportedHint": "Read its text in the Text tab, or download it.",
@@ -134,5 +135,30 @@
     "progress": "Generating the document…",
     "ready": "The document was added to the file.",
     "failed": "The document could not be generated."
+  },
+  "contractAnalysis": {
+    "intro": "Check this contract against the file's jurisdiction for risky and missing clauses.",
+    "analyse": "Analyse contract",
+    "analyseAgain": "Analyse again",
+    "pending": "Analysing the contract…",
+    "failed": "The contract could not be analysed",
+    "dismiss": "Dismiss",
+    "score": "Risk score",
+    "scoreLabel": "Risk score {{score}} of 100",
+    "jurisdiction": "Analysed under the law of: {{jurisdiction}}",
+    "clauses": "Risky clauses",
+    "noClauses": "No risky clauses found.",
+    "missing": "Missing clauses",
+    "noMissing": "No missing clauses found.",
+    "recommendations": "Recommendations",
+    "noRecommendations": "No recommendations.",
+    "dropped": "Clauses left out because their quote is not in the document: {{number}}",
+    "createTasks": "Create tasks",
+    "confirmTitle": "Create a task on this file for each selected recommendation ({{number}})?",
+    "confirmOk": "Create",
+    "cancel": "Cancel",
+    "tasksCreated": "Tasks created: {{number}}",
+    "created": "Task created",
+    "taskDescription": "Recommended by the AI contract analysis of {{name}}."
   }
 }

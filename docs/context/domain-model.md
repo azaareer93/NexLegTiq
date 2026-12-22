@@ -120,6 +120,9 @@
 - **AiSummary** 🔒 — `sourceType` (D-039), sourceId, fileId, versionNumber?, language, summary, keyFacts JSON, keyLegalIssues
   JSON, parties JSON, dates JSON, (session summaries add nextSteps JSON?, riskAssessment?), model, provider, promptVersion,
   chunks, aiJobId?, createdById, createdAt; append-only, unique per source + version + language + prompt version (D-148).
+- **ContractAnalysis** 🔒 — documentId, fileId, versionNumber, language, jurisdiction (the file's), riskScore 0–100,
+  riskLevel, clauses JSON `[{title, excerpt, risk, explanation}]`, missingClauses JSON, recommendations JSON,
+  droppedClauses, model, provider, promptVersion, chunks, regeneration, aiJobId?, createdById; append-only (D-282).
 - **AiJob** 🔒 — type, sourceType, sourceId, status QUEUED|RUNNING|SUCCEEDED|FAILED, errorCode, attempts, result (ids only),
   dedupeKey? (one live job per key, D-148), createdById, startedAt, finishedAt; the row id is the queue job id (D-130).
 - **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded
@@ -134,7 +137,7 @@
 - **GeneratedDocument** 🔒 (D-283) — fileId, templateId (no FK) + templateName/templateUpdatedAt snapshot, language,
   `format: PDF|DOCX`, `status: QUEUED|READY|FAILED`, fieldsUsed/missingFields/overriddenFields (names only), documentId?
   (the generated Document, SET NULL), errorCode?, createdById, completedAt?.
-- Phase 2: ContractAnalysis, EvidenceSuggestion, VoiceNote, IngestedEmail.
+- Phase 2: EvidenceSuggestion, VoiceNote, IngestedEmail.
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|
