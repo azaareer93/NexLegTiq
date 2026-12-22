@@ -505,6 +505,9 @@ importers:
       '@types/yazl':
         specifier: 3.3.0
         version: 3.3.0
+      ical.js:
+        specifier: 2.2.1
+        version: 2.2.1
       socket.io-client:
         specifier: 4.8.3
         version: 4.8.3
@@ -7460,6 +7463,9 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  ical.js@2.2.1:
+    resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
 
   iconv-lite@0.4.24:
     resolution: {integrity: sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA==}
@@ -19237,6 +19243,8 @@ snapshots:
   i18next@26.4.2(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
+
+  ical.js@2.2.1: {}
 
   iconv-lite@0.4.24:
     dependencies:

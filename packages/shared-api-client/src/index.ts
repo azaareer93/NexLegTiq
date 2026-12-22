@@ -40,6 +40,7 @@ export { notificationsApi } from './notifications.js';
 export { searchApi } from './search.js';
 export type { SearchParams } from './search.js';
 export type { NotificationListParams } from './notifications.js';
+export { calendarFeedApi } from './calendar-feed.js';
 export { profileApi } from './profile.js';
 export { adminOfficesApi } from './admin-offices.js';
 export type { AdminOfficeListParams } from './admin-offices.js';

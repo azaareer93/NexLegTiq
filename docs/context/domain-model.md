@@ -23,6 +23,7 @@
   PENDING|ACCEPTED|EXPIRED|REVOKED, expiresAt (7d), invitedById, message.
 - **RefreshToken**, **PasswordResetToken** (hashed, 1h, usedAt), **EmailVerificationToken** 🔒 (hashed, 7d, usedAt; D-083),
   **LoginAttempt** (email, ip, success, at).
+- **CalendarFeed** 🔒 (one per user; token hashed, shown once; `includeTasks`, `includeClientNames`, fetch count; D-286).
 - **LegalAcceptance** — userId|clientUserId, documentType TOS|PRIVACY|DPA, version, acceptedAt, ip.
 
 ## Clients & parties
