@@ -3,7 +3,9 @@
     "files": "My files",
     "invoices": "Invoices",
     "signOut": "Sign out",
-    "menu": "Menu"
+    "menu": "Menu",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages"
   },
   "login": {
     "title": "Sign in",
@@ -32,7 +34,8 @@
     "tabs": {
       "overview": "Overview",
       "documents": "Documents",
-      "uploads": "Send documents"
+      "uploads": "Send documents",
+      "messages": "Messages"
     },
     "status": "Status",
     "timeline": "Timeline",
@@ -94,5 +97,8 @@
     "body": "For any question about your file, contact {{office}}.",
     "phone": "Phone",
     "email": "Email"
+  },
+  "messages": {
+    "empty": "No messages yet. Write to your lawyer here; they are notified."
   }
 }

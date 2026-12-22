@@ -1,4 +1,10 @@
-import { ApiError, createApiClient, portalApi, portalAuthApi } from '@nexlegtiq/shared-api-client';
+import {
+  ApiError,
+  createApiClient,
+  portalApi,
+  portalAuthApi,
+  portalMessagesApi,
+} from '@nexlegtiq/shared-api-client';
 import type { PortalClientSession } from '@nexlegtiq/shared-api-client';
 import type { PortalUser } from '@nexlegtiq/shared-contracts';
 import { QueryClient } from '@tanstack/react-query';
@@ -52,6 +58,7 @@ export const apiClient = createApiClient({
 });
 export const portalAuth = portalAuthApi(apiClient);
 export const portal = portalApi(apiClient);
+export const portalMessages = portalMessagesApi(apiClient);
 
 export function startSession(session: PortalClientSession): void {
   // Another account may have been signed in on this device (an invitation opened while signed in): never show its data.

@@ -12,7 +12,6 @@ import {
   PageHeader,
   PriorityTag,
   useApiErrorHandler,
-  useCan,
 } from '@nexlegtiq/shared-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Dropdown, Flex, Tabs, Tag, Typography } from 'antd';
@@ -36,8 +35,10 @@ import { LifecycleDialogs } from '../components/LifecycleDialogs';
 import type { LifecycleDialog } from '../components/LifecycleDialogs';
 import { DocumentsTab } from '../documents/DocumentsTab';
 import { EvidenceTab } from '../evidence/EvidenceTab';
-import { canWriteConfidentialNotes, fileActions, readTab, visibleTabs } from '../file-page';
+import { canWriteConfidentialNotes, fileActions, readTab } from '../file-page';
 import type { FileActions } from '../file-page';
+import { ClientMessagesTab } from '../messages/ClientMessagesTab';
+import { FileTabLabel } from '../messages/FileTabLabel';
 import { NotesTab } from '../notes/NotesTab';
 import { ConflictBanner } from '../parties/ConflictBanner';
 import { PartiesTab } from '../parties/PartiesTab';
@@ -45,6 +46,7 @@ import { useHearingShortcut, useSessionRights } from '../sessions/session-rights
 import { SessionDrawer } from '../sessions/SessionDrawer';
 import { SessionsTab } from '../sessions/SessionsTab';
 import { TimelineTab } from '../timeline/TimelineTab';
+import { useFileTabs } from '../use-file-tabs';
 
 type MenuKey = 'edit' | LifecycleDialog | 'delete';
 type Dialog = MenuKey | null;
@@ -157,16 +159,7 @@ function FileView({
     setHearing(null),
   );
   const remove = useDeleteCase(file.id);
-  const held = {
-    'view:all:invoices': useCan('view:all:invoices'),
-    'view:assigned:invoices': useCan('view:assigned:invoices'),
-    'use:ai': useCan('use:ai'),
-    'view:audit': useCan('view:audit'),
-  };
-
-  const tabs = visibleTabs(
-    (permission) => permission in held && held[permission as keyof typeof held],
-  );
+  const tabs = useFileTabs();
   const tab = readTab(params, tabs);
   const actions = fileActions(file, user);
 
@@ -208,6 +201,7 @@ function FileView({
         />
       ),
       ai: () => <AiTab file={file} user={user} canWriteNotes={actions.edit} />,
+      messages: () => <ClientMessagesTab fileId={file.id} archived={archived} />,
       audit: () => <FileAuditTab fileId={file.id} />,
     };
     return tabs[key]?.() ?? <ComingSoonTab />;
@@ -244,7 +238,7 @@ function FileView({
           onChange={selectTab}
           items={tabs.map((key) => ({
             key,
-            label: <span data-testid={`tab-${key}`}>{t(`cases.file.tabs.${key}`)}</span>,
+            label: <FileTabLabel fileId={file.id} tab={key} />,
             children: tabContent(key),
           }))}
         />

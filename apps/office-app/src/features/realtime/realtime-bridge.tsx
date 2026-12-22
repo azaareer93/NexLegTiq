@@ -29,6 +29,10 @@ export function RealtimeBridge(): null {
   useInvalidateOn('session.summary.ready', () => [['ai']]);
   useInvalidateOn('ai.job.completed', () => [['ai']]);
   useInvalidateOn('ai.job.failed', () => [['ai']]);
+  // A client wrote on the portal (D-280): the file's conversations and their unread counts.
+  useInvalidateOn('portal.message', ({ fileId }) => [
+    ['cases', 'detail', fileId, 'portal-threads'],
+  ]);
   useInvalidateOn('notification', () => [['notifications']]);
   return null;
 }

@@ -14,6 +14,7 @@ export const FILE_TABS = [
   'billing',
   'ai',
   'notes',
+  'messages',
   'audit',
 ] as const;
 export type FileTab = (typeof FILE_TABS)[number];
@@ -23,6 +24,7 @@ const TAB_PERMISSIONS: Partial<Record<FileTab, readonly Permission[]>> = {
   billing: ['view:all:invoices', 'view:assigned:invoices'],
   ai: ['use:ai'],
   audit: ['view:audit'],
+  messages: ['message:portal'],
 };
 
 export const visibleTabs = (can: (permission: Permission) => boolean): FileTab[] =>
