@@ -22,13 +22,17 @@ import { ClientUploadScan } from '../modules/documents/client-upload-scan';
 import { DocumentExtraction } from '../modules/documents/document-extraction';
 import { DocumentScan } from '../modules/documents/document-scan';
 import { ClamavScanner } from '../modules/documents/upload/clamav-scanner';
+import { UploadIntake } from '../modules/documents/upload/upload-intake';
 import { OcrProcessor } from '../modules/documents/workers/ocr.processor';
 import { EmbeddingIndexer } from '../modules/embeddings/embedding-indexer';
 import { EmbeddingQueue } from '../modules/embeddings/embedding-queue';
 import { EvidencePassages } from '../modules/evidence/evidence-passages';
 import { EvidenceSuggester } from '../modules/evidence/evidence-suggester';
+import { GeneratedDocumentBuilder } from '../modules/generated-documents/generated-document.builder';
+import { MergeValues } from '../modules/generated-documents/merge-values';
 import { InvoiceOverdueSweep } from '../modules/invoices/invoice-overdue.sweep';
 import { InvoicePdfRenderer } from '../modules/invoices/pdf/invoice-pdf.renderer';
+import { LegalFilesModule } from '../modules/legal-files/legal-files.module';
 import { NotificationsModule } from '../modules/notifications/notifications.module';
 import { NotificationProcessor } from '../modules/notifications/workers/notification.processor';
 import { OfficePurge } from '../modules/office-deletion/office-purge';
@@ -60,6 +64,8 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     NotificationsModule,
     TimelineModule,
     AiModule,
+    // CaseAccessService, for UploadIntake's checks of a generated document's file.
+    LegalFilesModule,
   ],
   providers: [
     EmailProcessor,
@@ -93,6 +99,9 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     ClientUploadScan,
     DocumentExtraction,
     ClamavScanner,
+    GeneratedDocumentBuilder,
+    MergeValues,
+    UploadIntake,
   ],
 })
 export class WorkerModule {}

@@ -479,6 +479,7 @@ model Office {
   courtProcesses         LocalCourtProcess[]
   processTrackers        FileProcessTracker[]
   documentTemplates      DocumentTemplate[]
+  generatedDocuments     GeneratedDocument[]
 
   @@map("offices")
 }
@@ -572,6 +573,7 @@ model User {
   reviewedClientUploads ClientUpload[]           @relation("ClientUploadReviewer")
   closedPortalThreads   PortalThread[]           @relation("PortalThreadCloser")
   portalMessages        PortalMessage[]
+  generatedDocuments    GeneratedDocument[]      @relation("GeneratedDocumentCreator")
   documentVersions      DocumentVersion[]        @relation("DocumentVersionCreator")
 
   /// Target of the composite (user_id, office_id) FKs: a child row can never name a user of another office (D-079).
@@ -1049,6 +1051,7 @@ model LegalFile {
   documents            Document[]
   clientUploads        ClientUpload[]
   portalThreads        PortalThread[]
+  generatedDocuments   GeneratedDocument[]
   retainerEntries      RetainerEntry[]
 
   @@unique([officeId, fileNumber])
@@ -1676,6 +1679,7 @@ model Document {
   contractAnalyses    ContractAnalysis[]
   evidenceSuggestions EvidenceSuggestion[]
   clientUpload        ClientUpload?
+  generatedBy         GeneratedDocument?
 
   @@unique([id, officeId])
   // One upload per key and uploader (NULLs never collide).
@@ -2330,11 +2334,11 @@ model ClientUser {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  accesses    ClientPortalAccess[]
-  sessions    ClientSession[]
-  resetTokens ClientPasswordResetToken[]
-  auditLogs   AuditLog[]
-  uploads     ClientUpload[]
+  accesses       ClientPortalAccess[]
+  sessions       ClientSession[]
+  resetTokens    ClientPasswordResetToken[]
+  auditLogs      AuditLog[]
+  uploads        ClientUpload[]
   portalThreads  PortalThread[]
   portalMessages PortalMessage[]
 
@@ -2672,4 +2676,51 @@ model DocumentTemplate {
 
   @@index([officeId, category])
   @@map("document_templates")
+}
+
+enum GeneratedDocumentFormat {
+  PDF
+  DOCX
+}
+
+enum GeneratedDocumentStatus {
+  QUEUED
+  READY
+  FAILED
+}
+
+/// A document generated from a template into a file (MVP-189, D-283): the job (its id is the queue job's) and, once READY,
+/// the Document it made. Records the template (its id without a foreign key: a deleted template keeps its name here), the
+/// version used (`templateUpdatedAt`) and the merge fields — paths only, never values (some are encrypted at rest).
+model GeneratedDocument {
+  id                String                  @id @db.Uuid
+  officeId          String                  @map("office_id") @db.Uuid
+  fileId            String                  @map("file_id") @db.Uuid
+  templateId        String                  @map("template_id") @db.Uuid
+  templateName      String                  @map("template_name")
+  templateUpdatedAt DateTime                @map("template_updated_at") @db.Timestamptz(3)
+  language          UiLanguage
+  format            GeneratedDocumentFormat
+  status            GeneratedDocumentStatus @default(QUEUED)
+  fieldsUsed        String[]                @map("fields_used")
+  missingFields     String[]                @map("missing_fields")
+  overriddenFields  String[]                @map("overridden_fields")
+  documentId        String?                 @map("document_id") @db.Uuid
+  errorCode         String?                 @map("error_code")
+  createdById       String                  @map("created_by_id") @db.Uuid
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt       DateTime?               @map("completed_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  file      LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  // SET NULL ("document_id") in the migration: the office id stays (D-187's pattern).
+  document  Document? @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: SetNull, onUpdate: Restrict)
+  createdBy User      @relation("GeneratedDocumentCreator", fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([documentId, officeId])
+  // A file's generated documents, newest first.
+  @@index([officeId, fileId, createdAt])
+  // Foreign-key lookup when a user is deleted.
+  @@index([createdById, officeId])
+  @@map("generated_documents")
 }

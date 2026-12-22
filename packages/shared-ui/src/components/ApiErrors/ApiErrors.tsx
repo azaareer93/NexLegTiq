@@ -38,7 +38,8 @@ export interface ApiErrorHandler {
   /** The support reference to show, when the user cannot fix the failure themselves (or its code is unknown). */
   readonly referenceOf: (error: unknown) => string | undefined;
   /** A `validation.*` key (contracts, API `details`) in the user's language; unknown keys get the generic message. */
-  readonly translateKey: (key: string) => string;
+  /** A `validation.*` key with its values (`{{field}}` of an unknown merge field). */
+  readonly translateKey: (key: string, params?: Readonly<Record<string, unknown>>) => string;
   /** Puts the API's field errors (VAL-001 `details`) on the form fields listed; true when they explain the whole failure. */
   readonly applyToForm: (form: FormInstance, error: unknown, fields: readonly string[]) => boolean;
   /** A failed action without a form of its own (delete, upload, a button): a notification with the reference. */
@@ -79,8 +80,8 @@ export function useApiErrorHandler(): ApiErrorHandler {
   return useMemo(() => {
     // Keys built at runtime (`errors.<CODE>`, API `validation.*`) cannot be typed: each is known or checked with `i18n.exists`.
     const translate = t as unknown as (key: string, options?: Record<string, unknown>) => string;
-    const translateKey = (key: string) =>
-      translate(i18n.exists(key as never) ? key : 'common.states.error');
+    const translateKey = (key: string, params?: Readonly<Record<string, unknown>>) =>
+      translate(i18n.exists(key as never) ? key : 'common.states.error', params);
     const messageOf = (error: unknown) => {
       if (!isKnown(error)) return translate('common.states.error');
       const wait =
@@ -103,7 +104,7 @@ export function useApiErrorHandler(): ApiErrorHandler {
         form.setFields(
           onFields.map((detail) => ({
             name: detail.field,
-            errors: [translateKey(detail.message)],
+            errors: [translateKey(detail.message, detail.params)],
           })),
         );
         return isFieldError(error, fields);

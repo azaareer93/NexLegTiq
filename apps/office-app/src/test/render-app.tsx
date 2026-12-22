@@ -20,7 +20,7 @@ export const ok = (data: JsonBodyType = null, status = 200) =>
 export const fail = (
   status: number,
   code: string,
-  details?: { field: string; message: string }[],
+  details?: { field: string; message: string; params?: Record<string, string> }[],
 ) =>
   HttpResponse.json(
     { success: false, error: { code, message: `dev ${code}`, details }, meta },

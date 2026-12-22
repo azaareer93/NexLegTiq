@@ -32,6 +32,7 @@ import { DocumentTemplatesModule } from '../modules/document-templates/document-
 import { DocumentsModule } from '../modules/documents/documents.module';
 import { EvidenceModule } from '../modules/evidence/evidence.module';
 import { FileParticipantsModule } from '../modules/file-participants/file-participants.module';
+import { GeneratedDocumentsModule } from '../modules/generated-documents/generated-documents.module';
 import { InvoicesModule } from '../modules/invoices/invoices.module';
 import { LegalFileTypesModule } from '../modules/legal-file-types/legal-file-types.module';
 import { LegalFilesModule } from '../modules/legal-files/legal-files.module';
@@ -104,6 +105,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     SessionsModule,
     DocumentsModule,
     DocumentTemplatesModule,
+    GeneratedDocumentsModule,
     TasksModule,
     DataExportModule,
     AuditLogModule,

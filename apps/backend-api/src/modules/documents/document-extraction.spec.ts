@@ -99,6 +99,7 @@ function extractionSetup(overrides: Partial<Setup> = {}) {
   };
   const db = {
     documentVersion: { findFirst: jest.fn().mockResolvedValue(version) },
+    documentText: { findFirst: jest.fn().mockResolvedValue(null) },
     document: {
       updateMany: jest.fn().mockResolvedValue({ count: updated }),
       findFirst: jest.fn().mockResolvedValue({ isConfidential: confidential }),
@@ -153,6 +154,20 @@ const LIVE_PROCESSING = {
 };
 
 describe('DocumentExtraction', () => {
+  it("should keep a generated document's own text instead of reading the file back (D-283)", async () => {
+    const { service, tx, db, storage } = extractionSetup();
+    db.documentText.findFirst.mockResolvedValueOnce({ text: 'نص العقد', pageCount: null });
+    await expect(service.run(JOB)).resolves.toBe('READY');
+    expect(db.documentText.findFirst).toHaveBeenCalledWith({
+      where: { ...JOB, ocrEngine: 'template' },
+      select: { text: true, pageCount: true },
+    });
+    expect(storage.getStream).not.toHaveBeenCalled();
+    expect(tx.documentText.upsert.mock.calls[0]?.[0]).toMatchObject({
+      update: { text: 'نص العقد', ocrEngine: 'template' },
+    });
+  });
+
   it('should store the text, make the document READY and tell the uploader of the version', async () => {
     const { service, tx, db, realtime, embeddings } = extractionSetup();
     await expect(service.run(JOB)).resolves.toBe('READY');
