@@ -34,7 +34,7 @@ export function parseForm<S extends z.ZodType>(
   schema: S,
   values: unknown,
   form: FormInstance,
-  message: (key: string) => string,
+  message: (key: string, params?: Readonly<Record<string, unknown>>) => string,
 ): z.output<S> | null {
   const result = schema.safeParse(values);
   if (result.success) {
@@ -43,7 +43,7 @@ export function parseForm<S extends z.ZodType>(
   form.setFields(
     result.error.issues.map((issue) => ({
       name: issue.path.map((part) => (typeof part === 'number' ? part : String(part))),
-      errors: [message(keyOf(issue))],
+      errors: [message(keyOf(issue), issue.code === 'custom' ? issue.params : undefined)],
     })),
   );
   return null;

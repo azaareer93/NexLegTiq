@@ -41,6 +41,9 @@ export function HomePage(): React.JSX.Element {
             <Link to="/courts" data-testid="nav-courts">
               {t('admin.courts.title')}
             </Link>
+            <Link to="/templates" data-testid="nav-templates">
+              {t('admin.templates.title')}
+            </Link>
           </Flex>
           <Flex gap={12} align="center">
             <Typography.Text data-testid="admin-name">{admin?.fullName}</Typography.Text>

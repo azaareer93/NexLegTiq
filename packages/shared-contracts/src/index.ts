@@ -21,6 +21,7 @@ export * from './document-template.contract.js';
 export * from './evidence.contract.js';
 export * from './fields.js';
 export * from './folder.contract.js';
+export * from './generated-document.contract.js';
 export * from './invoice.contract.js';
 export * from './legal-file-type.contract.js';
 export * from './legal-research.contract.js';

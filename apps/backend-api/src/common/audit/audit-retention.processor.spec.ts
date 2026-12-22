@@ -5,6 +5,7 @@ import {
   MARK_OVERDUE_INVOICES_JOB,
   PURGE_AUDIT_LOGS_JOB,
 } from './audit-retention.processor';
+import { GENERATE_DOCUMENT_JOB } from '../../modules/generated-documents/generated-document-rows';
 import { RENDER_INVOICE_PDF_JOB } from '../../modules/invoices/pdf/invoice-pdf.renderer';
 import { PURGE_OFFICES_JOB } from '../../modules/office-deletion/office-purge';
 import { RENDER_PAYMENT_RECEIPT_JOB } from '../../modules/platform-payments/receipt-pdf.renderer';
@@ -28,6 +29,7 @@ function build(queue: unknown = { upsertJobScheduler: jest.fn() }) {
   const overdue = { run: jest.fn().mockResolvedValue({ marked: 1 }) };
   const pdfs = { run: jest.fn().mockResolvedValue({ rendered: true }) };
   const receipts = { run: jest.fn().mockResolvedValue({ rendered: true, emailed: true }) };
+  const generated = { run: jest.fn().mockResolvedValue({ documentId: 'd1' }) };
   const processor = new AuditRetentionProcessor(
     {} as never,
     { unscoped: () => raw } as never,
@@ -38,8 +40,9 @@ function build(queue: unknown = { upsertJobScheduler: jest.fn() }) {
     receipts as never,
     { run: jest.fn() } as never,
     { run: jest.fn().mockResolvedValue({ purged: 1, expired: 0 }) } as never,
+    generated as never,
   );
-  return { processor, logger, overdue, pdfs, receipts };
+  return { processor, logger, overdue, pdfs, receipts, generated };
 }
 
 const ID = '01920000-0000-7000-8000-000000000001';
@@ -116,5 +119,23 @@ describe('AuditRetentionProcessor', () => {
     // A receipt payload under the invoice job name is refused by the invoice schema.
     expect(() => handle(RENDER_INVOICE_PDF_JOB, receipt)).toThrow(UnrecoverableError);
     expect(() => handle('nope', invoice)).toThrow(UnrecoverableError);
+  });
+
+  it('should generate a document from a template, telling the builder whether this is the last attempt', async () => {
+    const { processor, generated } = build();
+    const handle = (attemptsMade: number) =>
+      (processor as unknown as { handle: (j: unknown, s: AbortSignal) => Promise<unknown> }).handle(
+        {
+          name: GENERATE_DOCUMENT_JOB,
+          data: { generatedDocumentId: ID },
+          id: 'j1',
+          attemptsMade,
+          opts: { attempts: 2 },
+        },
+        new AbortController().signal,
+      );
+    await expect(handle(0)).resolves.toEqual({ documentId: 'd1' });
+    await handle(1);
+    expect(generated.run.mock.calls.map((call) => call[2])).toEqual([false, true]);
   });
 });

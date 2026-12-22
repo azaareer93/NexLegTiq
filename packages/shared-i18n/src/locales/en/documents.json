@@ -119,6 +119,23 @@
     "accepted": "The upload was added to the documents",
     "rejected": "The upload was rejected"
   },
+  "generate": {
+    "open": "Generate from template",
+    "title": "Generate a document from a template",
+    "template": "Template",
+    "templatePlaceholder": "Choose a template",
+    "preview": "Preview",
+    "previewFrame": "Preview of the filled template",
+    "missingTitle": "Fields without a value",
+    "missingHint": "They print as a blank line. Fill them in here, or leave them to complete by hand.",
+    "noMissing": "Every field has a value.",
+    "refresh": "Update preview",
+    "format": "Format",
+    "submit": "Generate",
+    "progress": "Generating the document…",
+    "ready": "The document was added to the file.",
+    "failed": "The document could not be generated."
+  },
   "contractAnalysis": {
     "intro": "Check this contract against the file's jurisdiction for risky and missing clauses.",
     "analyse": "Analyse contract",
