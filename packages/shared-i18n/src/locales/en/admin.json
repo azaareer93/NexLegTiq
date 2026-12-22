@@ -450,5 +450,28 @@
     "updated": "The court process was updated. Case files that started it keep their copy.",
     "activated": "The court process is active again.",
     "deactivated": "The court process was deactivated. Case files that started it keep their copy."
+  },
+  "templates": {
+    "title": "Templates",
+    "hint": "Platform templates: every office reads them and duplicates them to adapt.",
+    "new": "New template",
+    "createTitle": "New platform template",
+    "editTitle": "Edit platform template",
+    "created": "Template added.",
+    "updated": "Template saved.",
+    "deleted": "Template deleted.",
+    "deleteTitle": "Delete this platform template?",
+    "deleteBody": "Offices keep the copies they made of it.",
+    "search": "Search by name",
+    "allCategories": "All categories",
+    "allLanguages": "All languages",
+    "empty": "No platform templates yet",
+    "columns": {
+      "name": "Name",
+      "category": "Category",
+      "language": "Language",
+      "country": "Country",
+      "actions": "Actions"
+    }
   }
 }

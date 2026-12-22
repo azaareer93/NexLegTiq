@@ -59,5 +59,77 @@
     "courtReportAdded": "The court you reported was added: {{name}}",
     "courtReportDismissed": "Your report of a missing court was not accepted: {{name}}",
     "courtReportDismissedReason": "Your report of a missing court was not accepted: {{name}} ({{reason}})"
+  },
+  "templateEditor": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "insertUnorderedList": "Bulleted list",
+    "insertOrderedList": "Numbered list",
+    "block": "Paragraph style",
+    "blocks": {
+      "p": "Paragraph",
+      "h2": "Heading",
+      "h3": "Subheading"
+    },
+    "insertField": "Insert a merge field",
+    "body": "Template text",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "category": "Category",
+    "language": "Language",
+    "country": "Country",
+    "anyCountry": "Any country"
+  },
+  "mergeFields": {
+    "today": "Today's date",
+    "groups": {
+      "office": "Office",
+      "client": "Client",
+      "file": "File",
+      "user": "Prepared by"
+    },
+    "office": {
+      "name": "Name",
+      "registrationNumber": "Registration number",
+      "taxId": "Tax ID",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "website": "Website"
+    },
+    "client": {
+      "displayName": "Name as shown",
+      "fullName": "Full name",
+      "companyName": "Company name",
+      "nationalId": "National ID",
+      "taxId": "Tax ID",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address"
+    },
+    "file": {
+      "fileNumber": "File number",
+      "title": "Title",
+      "courtCaseNumber": "Court case number",
+      "courtName": "Court",
+      "judgeName": "Judge",
+      "openingDate": "Opening date"
+    },
+    "user": {
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "party": {
+      "name": "Name",
+      "nationalId": "National ID",
+      "taxId": "Tax ID",
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email",
+      "legalRepresentative": "Legal representative"
+    }
   }
 }

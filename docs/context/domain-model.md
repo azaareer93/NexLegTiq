@@ -134,7 +134,10 @@
 - **DocumentTemplate** (reference, D-037, D-272) — officeId? (null = platform), nameAr, nameEn?, `category: TemplateCategory`,
   `language: AR|EN`, country? (Jurisdiction, null = any), body (sanitized HTML subset with `{{merge.fields}}` from the
   shared-contracts catalogue). Platform rows read-only to offices (duplicate to change).
-- Phase 2: EvidenceSuggestion, GeneratedDocument, VoiceNote, IngestedEmail.
+- **GeneratedDocument** 🔒 (D-283) — fileId, templateId (no FK) + templateName/templateUpdatedAt snapshot, language,
+  `format: PDF|DOCX`, `status: QUEUED|READY|FAILED`, fieldsUsed/missingFields/overriddenFields (names only), documentId?
+  (the generated Document, SET NULL), errorCode?, createdById, completedAt?.
+- Phase 2: EvidenceSuggestion, VoiceNote, IngestedEmail.
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|

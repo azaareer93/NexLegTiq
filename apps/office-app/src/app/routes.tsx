@@ -19,6 +19,7 @@ import { NAV_ITEMS, NotFoundPage, RequirePermission, RouteError } from '../featu
 import type { NavKey } from '../features/shell';
 import { tasksRoutes } from '../features/tasks/routes';
 import { teamRoutes } from '../features/team/routes';
+import { templatesRoutes } from '../features/templates/routes';
 
 /** A lazy placeholder page, until its feature replaces it (its own chunk: the module is only imported here). */
 const placeholder = (navKey: NavKey): Pick<RouteObject, 'lazy'> => ({
@@ -40,6 +41,7 @@ const FEATURE_ROUTES: Partial<Record<NavKey, RouteObject[]>> = {
   // Under Settings, with its own right: an Admin reads it without managing the office (D-180).
   audit: auditRoutes,
   tasks: tasksRoutes,
+  templates: templatesRoutes,
   team: teamRoutes,
 };
 
