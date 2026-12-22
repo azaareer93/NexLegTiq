@@ -24,6 +24,7 @@ import { AuthModule } from '../modules/auth/auth.module';
 import { JwtAuthGuard } from '../modules/auth/jwt-auth.guard';
 import { CalendarFeedModule } from '../modules/calendar-feed/calendar-feed.module';
 import { ClientsModule } from '../modules/clients/clients.module';
+import { ContractAnalysisModule } from '../modules/contract-analysis/contract-analysis.module';
 import { CourtProcessesModule } from '../modules/court-processes/court-processes.module';
 import { CourtsModule } from '../modules/courts/courts.module';
 import { DashboardModule } from '../modules/dashboard/dashboard.module';
@@ -92,6 +93,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     AiModule,
     AiSummariesModule,
     AiResearchModule,
+    ContractAnalysisModule,
     EvidenceModule,
     CalendarFeedModule,
     ClientsModule,

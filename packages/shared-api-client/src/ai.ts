@@ -5,6 +5,7 @@ import {
   AiSummaryListItemSchema,
   AiSummarySchema,
   AiUsageSummarySchema,
+  ContractAnalysisSchema,
   LegalResearchSchema,
   TaskSchema,
 } from '@nexlegtiq/shared-contracts';
@@ -16,7 +17,9 @@ import type {
   AiSummary,
   AiSummaryListItem,
   AiUsageSummary,
+  ContractAnalysis,
   CreateAiSummaryRequest,
+  CreateContractAnalysisRequest,
   CreateLegalResearchRequest,
   CreateTasksFromSummaryRequest,
   LegalResearch,
@@ -30,6 +33,8 @@ import type { ApiClient } from './api-client.js';
 const RequestAnswerSchema = z.union([AiJobAcceptedSchema, AiSummarySchema]);
 /** The two answers of `POST /ai/research` (D-256): a recent answer (200) or a queued job (202). */
 const ResearchAnswerSchema = z.union([AiJobAcceptedSchema, LegalResearchSchema]);
+/** The two answers of `POST /documents/:id/contract-analysis` (D-282): a stored analysis (200) or a queued job (202). */
+const ContractAnswerSchema = z.union([AiJobAcceptedSchema, ContractAnalysisSchema]);
 
 /** AI summaries, jobs and usage (D-130, D-144, D-148). */
 export function aiApi(client: ApiClient) {
@@ -92,6 +97,29 @@ export function aiApi(client: ApiClient) {
       client.request(
         { method: 'GET', path: `ai/research/${encodeURIComponent(jobId)}`, signal },
         LegalResearchSchema,
+      ),
+    /** The newest contract analysis per language of the document's current version (D-282). */
+    contractAnalyses: (documentId: string, signal?: AbortSignal): Promise<ContractAnalysis[]> =>
+      client.request(
+        {
+          method: 'GET',
+          path: `documents/${encodeURIComponent(documentId)}/contract-analysis`,
+          signal,
+        },
+        ContractAnalysisSchema.array(),
+      ),
+    /** A stored analysis comes back as is; otherwise a job to follow. `force` analyses again. */
+    analyseContract: (
+      documentId: string,
+      body: CreateContractAnalysisRequest,
+    ): Promise<ContractAnalysis | AiJobAccepted> =>
+      client.request(
+        {
+          method: 'POST',
+          path: `documents/${encodeURIComponent(documentId)}/contract-analysis`,
+          body,
+        },
+        ContractAnswerSchema,
       ),
     usage: (signal?: AbortSignal): Promise<AiUsageSummary> =>
       client.request({ method: 'GET', path: 'ai/usage', signal }, AiUsageSummarySchema),

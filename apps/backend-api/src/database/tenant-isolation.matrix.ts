@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { CALENDAR_FEED_RESOURCES } from './tenant-isolation.calendar-feed';
+import { CONTRACT_ANALYSIS_RESOURCES } from './tenant-isolation.contract-analysis';
 import { EMBEDDING_RESOURCES } from './tenant-isolation.embeddings';
 import { EVIDENCE_RESOURCES } from './tenant-isolation.evidence';
 import {
@@ -307,6 +308,7 @@ export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   { model: 'AiUsage', create: aiUsageIn, update: { cached: true } },
   { model: 'AiSummary', create: aiSummaryIn, update: { summary: 'Changed' } },
   { model: 'AiFeedback', create: aiFeedbackIn, update: { comment: 'Changed' } },
+  ...CONTRACT_ANALYSIS_RESOURCES,
   // Witnesses are nested under their file; their HTTP isolation is in witnesses.int.spec.ts.
   { model: 'Witness', create: witnessIn, update: { fullName: 'Renamed' } },
   { model: 'WitnessStatement', create: statementIn, update: { isUnderOath: true } },

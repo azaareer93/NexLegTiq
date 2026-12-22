@@ -170,3 +170,46 @@ describe('aiApi research (D-256)', () => {
     await expect(api().researchResult(JOB)).resolves.toEqual(RESEARCH);
   });
 });
+
+describe('aiApi contract analysis (D-282)', () => {
+  const ANALYSIS = {
+    id: '01920000-0000-7000-8000-0000000000c1',
+    documentId: DOC,
+    fileId: FILE,
+    versionNumber: 1,
+    language: 'EN',
+    jurisdiction: 'PALESTINE',
+    riskScore: 70,
+    riskLevel: 'HIGH',
+    clauses: [{ title: 'Penalty', excerpt: 'pays 10%', risk: 'HIGH', explanation: 'Too high.' }],
+    missingClauses: ['Governing law'],
+    recommendations: ['Add a governing law clause'],
+    droppedClauses: 0,
+    provider: 'fake',
+    model: 'fake-1',
+    promptVersion: 'contract-analysis.v1',
+    chunks: 1,
+    createdAt: '2026-12-06T09:00:00.000Z',
+  };
+
+  it('should list the analyses and tell a stored one from a queued job', async () => {
+    const bodies: unknown[] = [];
+    const path = url(`documents/${DOC}/contract-analysis`);
+    server.use(
+      http.get(path, () => ok([ANALYSIS])),
+      http.post(path, async ({ request }) => {
+        bodies.push(await request.json());
+        return bodies.length === 1 ? ok({ jobId: JOB, status: 'QUEUED' }, 202) : ok(ANALYSIS);
+      }),
+    );
+    await expect(api().contractAnalyses(DOC)).resolves.toEqual([ANALYSIS]);
+    await expect(api().analyseContract(DOC, { language: 'EN' })).resolves.toEqual({
+      jobId: JOB,
+      status: 'QUEUED',
+    });
+    await expect(api().analyseContract(DOC, { language: 'EN', force: true })).resolves.toEqual(
+      ANALYSIS,
+    );
+    expect(bodies).toEqual([{ language: 'EN' }, { language: 'EN', force: true }]);
+  });
+});

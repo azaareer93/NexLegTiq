@@ -1,5 +1,5 @@
 /**
- * AI evals (D-195, D-281): `pnpm nx run backend-api:ai-evals --feature summary|evidence [--provider openai|gemini|fake]`.
+ * AI evals (D-195, D-281, D-282): `pnpm nx run backend-api:ai-evals --feature summary|contract|evidence [--provider openai|gemini|fake]`.
  * Manual and local only — a real provider needs its key and model exported in the shell (OPENAI_API_KEY + OPENAI_MODEL
  * or GEMINI_API_KEY + GEMINI_MODEL; optional AI_MODEL_PRICES, AI_TIMEOUT_MS). Never run in CI. A real run writes
  * `docs/ai-evals/<date>-<promptVersion>.md`; `--provider fake` (answers with the references) only checks the harness.
@@ -11,6 +11,13 @@ import { parseArgs } from 'node:util';
 
 import { z } from 'zod';
 
+import {
+  contractChecks,
+  fakeAnalysis,
+  loadContractFixtures,
+  renderContractReport,
+  runContractEvals,
+} from './contract-harness';
 import {
   evidenceChecks,
   fakeEvidence,
@@ -101,6 +108,22 @@ async function summary(env: Env, date: string): Promise<Outcome> {
   };
 }
 
+/** The contract analysis set (D-282). */
+async function contract(env: Env, date: string): Promise<Outcome> {
+  const fixtures = loadContractFixtures(join(__dirname, 'fixtures', 'contract'));
+  const provider = buildProvider(values.provider, env, fixtures.map(fakeAnalysis));
+  const run = await runContractEvals(fixtures, provider, env.AI_MODEL_PRICES, {
+    maxOutputTokens: env.AI_MAX_OUTPUT_TOKENS,
+    temperature: env.AI_TEMPERATURE,
+  });
+  return {
+    provider: provider.name,
+    promptVersion: run.promptVersion,
+    report: renderContractReport(run, date),
+    pass: contractChecks(run).every((check) => check.pass),
+  };
+}
+
 /** The evidence suggestions set (D-281). */
 async function evidence(env: Env, date: string): Promise<Outcome> {
   const fixtures = loadEvidenceFixtures(join(__dirname, 'fixtures', 'evidence'));
@@ -118,11 +141,11 @@ async function evidence(env: Env, date: string): Promise<Outcome> {
 }
 
 async function main(): Promise<number> {
-  const features = { summary, evidence } as const;
+  const features = { summary, contract, evidence } as const;
   const feature = features[values.feature as keyof typeof features] as
     (typeof features)[keyof typeof features] | undefined;
   if (!feature) {
-    throw new Error(`Unknown feature "${values.feature}" (available: summary, evidence)`);
+    throw new Error(`Unknown feature "${values.feature}" (available: summary, contract, evidence)`);
   }
   const date = new Date().toISOString().slice(0, 10);
   const outcome = await feature(Env.parse(process.env), date);
