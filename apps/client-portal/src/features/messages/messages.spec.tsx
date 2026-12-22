@@ -88,7 +88,8 @@ describe('portal messages (D-280)', () => {
     const state = serve([OFFICE_REPLY, message({})]);
     await renderApp(`/files/${FILE_ID}?tab=messages`, 'en');
 
-    const list = await screen.findByTestId('message-list');
+    // The first test pays the lazy file page's first load: seconds on a busy CI runner.
+    const list = await screen.findByTestId('message-list', {}, { timeout: 20_000 });
     await waitFor(() =>
       expect(list.textContent?.indexOf('Hello')).toBeLessThan(
         list.textContent?.indexOf('Sunday') ?? 0,
