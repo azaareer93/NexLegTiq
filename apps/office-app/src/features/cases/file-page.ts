@@ -7,6 +7,7 @@ export const FILE_TABS = [
   'details',
   'sessions',
   'documents',
+  'evidence',
   'parties',
   'timeline',
   'tasks',
