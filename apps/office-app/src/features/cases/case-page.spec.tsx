@@ -226,6 +226,7 @@ describe('file page', () => {
       expect(screen.queryByTestId('tab-audit')).toBeNull();
       // The AI tab loads its summaries, documents and quota: answer them as empty.
       server.use(
+        http.get(api(`cases/${ID}/similar`), () => ok([])),
         http.get(api('ai/summaries'), () => ok([])),
         http.get(api('ai/usage'), () =>
           ok({ used: 0, quota: null, remaining: null, resetsAt: '2026-12-01T00:00:00.000Z' }),

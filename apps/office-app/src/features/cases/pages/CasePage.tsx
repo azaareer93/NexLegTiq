@@ -45,6 +45,7 @@ import { PartiesTab } from '../parties/PartiesTab';
 import { useHearingShortcut, useSessionRights } from '../sessions/session-rights';
 import { SessionDrawer } from '../sessions/SessionDrawer';
 import { SessionsTab } from '../sessions/SessionsTab';
+import { SimilarCasesPanel } from '../similar/SimilarCasesPanel';
 import { TimelineTab } from '../timeline/TimelineTab';
 import { useFileTabs } from '../use-file-tabs';
 
@@ -200,7 +201,12 @@ function FileView({
           readOnly={archived}
         />
       ),
-      ai: () => <AiTab file={file} user={user} canWriteNotes={actions.edit} />,
+      ai: () => (
+        <Flex vertical gap={16}>
+          <AiTab file={file} user={user} canWriteNotes={actions.edit} />
+          <SimilarCasesPanel fileId={file.id} />
+        </Flex>
+      ),
       messages: () => <ClientMessagesTab fileId={file.id} archived={archived} />,
       audit: () => <FileAuditTab fileId={file.id} />,
     };
@@ -296,7 +302,10 @@ export function CasePage(): React.JSX.Element {
 
   // Also after a refetch: a file deleted or hidden meanwhile is gone, even with older data in the cache.
   if (!valid || code === 'RES-001') return <NotFoundPage />;
-  if (file.data && user) return <FileView file={file.data} user={user} />;
+  if (file.data && user) {
+    // Keyed: from one file to another (a similar case), nothing of the first file's state stays.
+    return <FileView key={file.data.id} file={file.data} user={user} />;
+  }
   if (file.isError) {
     return (
       <div data-testid="case-error">
