@@ -2,6 +2,7 @@ import { permissionsFor } from '@nexlegtiq/shared-types';
 import type { ClsService } from 'nestjs-cls';
 
 import { SimilarCasesController } from './similar-cases.controller';
+import { SimilarCasesRepository } from './similar-cases.repository';
 import { SimilarCasesService } from './similar-cases.service';
 import type { RequestContext } from '../../common/context/request-context';
 import type { PrismaService } from '../../database/prisma.service';
@@ -49,7 +50,7 @@ function build({
     access as unknown as AiAccess,
     { embeddingModel: model } as AiExecutor,
     files as unknown as CaseAccessService,
-    { db } as unknown as PrismaService,
+    new SimilarCasesRepository({ db } as unknown as PrismaService),
     { get: (key: string) => context[key] } as unknown as ClsService<RequestContext>,
   );
   return { service, db, access, files };

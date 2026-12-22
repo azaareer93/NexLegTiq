@@ -24,7 +24,7 @@ interface Person {
 }
 
 const MODEL = 'fake-embedding';
-/** p95 < 300 ms with the perf seed's 5k files in the office (D-235, D-289). */
+/** p95 budget of the ticket, on an office the size of the performance seed (D-235). */
 const BUDGET_MS = 300;
 const PERF_FILES = 5_000;
 
@@ -38,6 +38,7 @@ describe('GET /cases/:id/similar (integration)', () => {
   let raw: PrismaClient;
   let providers: AiProviders;
   const officeIds: string[] = [];
+  const noAiPlan = `SIM-${randomUUID()}`;
   const savedEnv = { ...process.env };
 
   async function newOffice(enableAi = true) {
@@ -130,6 +131,7 @@ describe('GET /cases/:id/similar (integration)', () => {
     await raw.legalFile.deleteMany({ where });
     await raw.user.deleteMany({ where });
     await raw.subscription.deleteMany({ where });
+    await raw.plan.deleteMany({ where: { code: noAiPlan } });
     await raw.officeSettings.deleteMany({ where });
     await raw.office.deleteMany({ where: { id: { in: officeIds } } });
     await app.close();
@@ -192,19 +194,23 @@ describe('GET /cases/:id/similar (integration)', () => {
     const a = await (await newOffice())('OFFICE_MANAGER');
     const b = await (await newOffice())('OFFICE_MANAGER');
     const source = await newFile(a, 'Source of A', 1);
+    await newFile(a, 'File of A', 0.5);
     await newFile(b, 'File of B', 1);
-    expect(await similar(a, source)).toEqual([]);
+    // With a limit of 1, B's nearer file would take the only place if the query ranked it.
+    expect(titles(await similar(a, source, '?limit=1'))).toEqual(['File of A']);
     const { body } = await get(b, `${source}/similar`).expect(404);
     expect(body.error.code).toBe('RES-001');
     await get(a, 'not-an-id/similar').expect(404);
   });
 
-  it('should be empty while the file has no vector, 403 with AI off or without use:ai', async () => {
+  it('should be empty while the file has no vector, 403 with AI off, not in the plan or without use:ai', async () => {
     const inOffice = await newOffice();
     const lawyer = await inOffice('LAWYER');
     const source = await newFile(lawyer, 'Not embedded yet', null);
     await newFile(lawyer, 'Embedded', 1);
     expect(await similar(lawyer, source)).toEqual([]);
+    const older = await newFile(lawyer, 'Embedded by an older model', 1, {}, 'older-model');
+    expect(await similar(lawyer, older)).toEqual([]);
 
     const admin = await inOffice('ADMIN');
     expect((await get(admin, `${source}/similar`).expect(403)).body.error.code).toBe('AUTH-100');
@@ -212,6 +218,26 @@ describe('GET /cases/:id/similar (integration)', () => {
     const off = await (await newOffice(false))('LAWYER');
     const file = await newFile(off, 'AI off', 1);
     expect((await get(off, `${file}/similar`).expect(403)).body.error.code).toBe('AI-005');
+
+    const noPlan = await (await newOffice())('LAWYER');
+    const plan = await raw.plan.create({
+      data: {
+        code: noAiPlan,
+        name: 'Without AI',
+        market: 'GLOBAL',
+        priceMonthly: '0',
+        currency: 'USD',
+        storageQuotaMb: 100,
+        isActive: false,
+        features: { ai: false },
+      },
+    });
+    await raw.subscription.updateMany({
+      where: { officeId: noPlan.officeId },
+      data: { planId: plan.id },
+    });
+    const own = await newFile(noPlan, 'Plan without AI', 1);
+    expect((await get(noPlan, `${own}/similar`).expect(403)).body.error.code).toBe('AUTH-102');
   });
 
   it(`should answer within ${BUDGET_MS} ms (p95) with ${PERF_FILES} files in the office`, async () => {

@@ -152,22 +152,7 @@ function serve(state: { items: AiSummaryListItem[] }) {
   server.use(
     http.get(api(`cases/${ID}`), () => ok(FILE)),
     http.get(api(`cases/${ID}/documents`), () => documentPage.clone()),
-    // One similar file, so the accessibility checks cover the panel under the summaries (D-289).
-    http.get(api(`cases/${ID}/similar`), () =>
-      ok([
-        {
-          id: '01920000-0000-7000-8000-0000000001f2',
-          fileNumber: '2025-LIT-00003',
-          title: 'Shop rent claim',
-          fileType: 'LITIGATION',
-          fileTypeName: FILE.fileTypeName,
-          status: 'CLOSED',
-          isConfidential: false,
-          closingDate: '2025-11-20',
-          score: 0.87,
-        },
-      ]),
-    ),
+    http.get(api(`cases/${ID}/similar`), () => ok([])),
     http.get(api('ai/summaries'), () => ok(state.items)),
     http.get(api('ai/usage'), () => ok(USAGE)),
     http.post(api('ai/summaries'), async ({ request }) => {

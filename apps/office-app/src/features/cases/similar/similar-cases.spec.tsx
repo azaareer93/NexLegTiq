@@ -3,6 +3,7 @@ import type { Locale } from '@nexlegtiq/shared-types';
 import { NexProvider } from '@nexlegtiq/shared-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import axe from 'axe-core';
 import { MemoryRouter } from 'react-router';
 
 import { SimilarCasesPanel } from './SimilarCasesPanel';
@@ -73,6 +74,19 @@ describe('SimilarCasesPanel (D-289)', () => {
     expect(within(near).getByText('تقاضٍ')).toBeTruthy();
     expect(within(near).getByText('2025-LIT-00003').closest('[dir="ltr"]')).toBeTruthy();
   });
+
+  it.each(['en', 'ar'] as const)(
+    'should have no accessibility violations in %s',
+    async (locale) => {
+      server.use(http.get(url, () => ok(FOUND)));
+      renderPanel(locale);
+      await screen.findByTestId(`similar-case-${NEAR}`);
+      const results = await axe.run(screen.getByTestId('similar-cases'), {
+        rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+      });
+      expect(results.violations.map((v) => v.id)).toEqual([]);
+    },
+  );
 
   it('should show an empty state when there are none or the file is not indexed yet', async () => {
     server.use(http.get(url, () => ok([])));

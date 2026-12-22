@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { SimilarCasesController } from './similar-cases.controller';
+import { SimilarCasesRepository } from './similar-cases.repository';
 import { SimilarCasesService } from './similar-cases.service';
 import { AiModule } from '../ai/ai.module';
 import { LegalFilesModule } from '../legal-files/legal-files.module';
@@ -9,6 +10,6 @@ import { LegalFilesModule } from '../legal-files/legal-files.module';
 @Module({
   imports: [AiModule, LegalFilesModule],
   controllers: [SimilarCasesController],
-  providers: [SimilarCasesService],
+  providers: [SimilarCasesService, SimilarCasesRepository],
 })
 export class SimilarCasesModule {}

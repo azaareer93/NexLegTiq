@@ -259,6 +259,6 @@
     "score": "{{percent}}% similar",
     "closed": "Closed {{date}}",
     "empty": "No similar cases yet",
-    "emptyHint": "Your office’s cases closest to this one appear here once AI has indexed them."
+    "emptyHint": "Cases of your office that are close to this one appear here."
   }
 }

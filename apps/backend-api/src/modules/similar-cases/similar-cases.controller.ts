@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { SimilarCaseSchema, SimilarCasesQuerySchema } from '@nexlegtiq/shared-contracts';
 import type { SimilarCase, SimilarCasesQuery } from '@nexlegtiq/shared-contracts';
 
@@ -21,9 +22,11 @@ export class SimilarCasesController {
 
   @Get()
   @RequirePermissions('use:ai')
+  // An exact scan of the office's vectors.
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @ApiOperation({
     summary:
-      'Files the caller may see, most similar first (empty while the file has no profile vector; AI off → 403 AI-005)',
+      'Files the caller may see, most similar first (empty while the file has no profile vector; AI off → 403 AI-005, not in the plan → AUTH-102)',
   })
   @ApiZodQuery(SimilarCasesQuerySchema)
   @ApiZodResponse(HttpStatus.OK, SimilarCaseSchema.array())
