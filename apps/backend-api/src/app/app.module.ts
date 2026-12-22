@@ -52,6 +52,7 @@ import { PortalAuthModule } from '../modules/portal-auth/portal-auth.module';
 import { PortalMessagesModule } from '../modules/portal-messages/portal-messages.module';
 import { SearchModule } from '../modules/search/search.module';
 import { SessionsModule } from '../modules/sessions/sessions.module';
+import { SimilarCasesModule } from '../modules/similar-cases/similar-cases.module';
 import { SubscriptionGuard } from '../modules/subscriptions/subscription.guard';
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module';
 import { TasksModule } from '../modules/tasks/tasks.module';
@@ -96,6 +97,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     AiResearchModule,
     ContractAnalysisModule,
     EvidenceModule,
+    SimilarCasesModule,
     CalendarFeedModule,
     ClientsModule,
     CourtsModule,

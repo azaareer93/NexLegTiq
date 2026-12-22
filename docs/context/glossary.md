@@ -5,6 +5,7 @@ Use these exact Arabic terms in i18n files and AI prompts. Add new terms here fi
 | English | Arabic | Code term |
 |---|---|---|
 | Legal file / Case | ملف قانوني / الدعوى | `LegalFile` (UI: "Case"/"ملف") || Case number (office) | رقم الملف | `fileNumber` |
+| Similar cases | ملفات مشابهة | `GET cases/:id/similar` (D-289) |
 | Court case number | رقم الدعوى في المحكمة | `courtCaseNumber` |
 | Client | الموكل / العميل | `Client` |
 | Party | طرف | `Party` |
