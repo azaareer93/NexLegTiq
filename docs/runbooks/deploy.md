@@ -16,8 +16,10 @@ The host only needs Docker and SSH. Postgres 17 + pgvector, Redis and the bucket
 Cloudflare Pages. Providers (D-294, all in the EU per D-021): **Hetzner** CPX21 in Falkenstein (host), **Neon** Frankfurt
 (Postgres 17 + pgvector), **Upstash** EU (Redis, fixed plan), **Cloudflare R2** with the EU jurisdiction (documents),
 **Resend** in eu-west-1 (email), Cloudflare Registrar/DNS/Pages/Access. Host names, on one registrable domain (D-089):
-`staging-api.<domain>` (API, DNS only), `staging-app.`, `staging-portal.`, `staging-admin.` (Pages). One-level names
-stay inside Cloudflare's free Universal SSL certificate, which does not cover `*.staging.<domain>`.
+`staging.api.<domain>` (API, DNS only), `staging.app.`, `staging.portal.`, `staging.admin.` (Pages). These names are
+two levels deep, which Cloudflare's free Universal SSL certificate does not cover: that is fine here because the API
+record is DNS only (Caddy gets its own Let's Encrypt certificate) and each Pages custom domain gets its own certificate.
+Never turn on the orange-cloud proxy for a two-level name without an Advanced Certificate (paid).
 
 ## First setup (once)
 
@@ -42,7 +44,7 @@ stay inside Cloudflare's free Universal SSL certificate, which does not cover `*
      filled-in `infra/staging/app.env.example`; `OFFICE_APP_URL` must be the office SPA's exact origin — scheme and
      host as the browser shows them — or every office refresh answers 403, D-268), `STAGING_MIGRATE_DATABASE_URL`
      (the migrator role's URL, TLS);
-   - variables: `STAGING_SSH_TARGET` (`deploy@<host>`), `STAGING_API_DOMAIN` (`staging-api.<domain>`),
+   - variables: `STAGING_SSH_TARGET` (`deploy@<host>`), `STAGING_API_DOMAIN` (`staging.api.<domain>`),
      `STAGING_ALLOWED_IPS` (CIDRs separated by spaces — the office, your home, testers; everyone else gets 403).
 5. **Repository variable** `STAGING_DEPLOY=true` switches the deploy job on (images are built either way).
 6. **SPAs** — Cloudflare Pages Git integration, one project per app (office-app first): build command
