@@ -51,8 +51,8 @@ export const COURT_PROCESS_DRAFTS: readonly CourtProcessSeed[] = [
       ['Appeal heard (on the papers or by pleading)', 'نظر الاستئناف تدقيقًا أو مرافعة', 60],
       ['Appeal judgment', 'صدور الحكم الاستئنافي', 30],
       [
-        'Period for cassation, or for requesting leave, ends',
-        'انقضاء مدة الطعن بالتمييز أو طلب الإذن به',
+        'Cassation period ends (request for leave: 10 days only)',
+        'انقضاء مدة الطعن بالتمييز (طلب الإذن: 10 أيام فقط)',
         30,
       ],
     ],
@@ -70,7 +70,7 @@ export const COURT_PROCESS_DRAFTS: readonly CourtProcessSeed[] = [
     },
     steps: [
       [
-        'Request leave to appeal, where the law requires it',
+        'Request leave for cassation, where the law requires it',
         'تقديم طلب الإذن بالتمييز عند لزومه',
         0,
       ],
@@ -103,7 +103,7 @@ export const COURT_PROCESS_DRAFTS: readonly CourtProcessSeed[] = [
         0,
       ],
       ['Serve the claim on the other party', 'تبليغ لائحة الدعوى إلى الخصم', 10],
-      ['Answer filed', 'تقديم اللائحة الجوابية', 15],
+      ['Answer filed', 'تقديم اللائحة الجوابية', 10],
       ['Hearings and evidence', 'الجلسات وتقديم البيّنات', 45],
       ['Judgment', 'صدور الحكم', 20],
       ['Appeal period ends', 'انقضاء مدة الطعن بالاستئناف', 10],
@@ -198,7 +198,7 @@ export const COURT_PROCESS_DRAFTS: readonly CourtProcessSeed[] = [
     jurisdiction: 'EGYPT',
     courtType: 'CASSATION',
     nameEn: 'Civil cassation',
-    nameAr: 'طعن بالنقض المدني',
+    nameAr: 'نقض مدني',
     isDraft: true,
     source: {
       en: 'Egypt, Civil and Commercial Procedure Law No. 13 of 1968 as amended, Articles 248–272.',
@@ -251,8 +251,8 @@ export const COURT_PROCESS_DRAFTS: readonly CourtProcessSeed[] = [
     nameAr: 'دعوى تجارية — المحكمة الاقتصادية',
     isDraft: true,
     source: {
-      en: 'Egypt, Economic Courts Law No. 120 of 2008 as amended by Law No. 146 of 2019, Articles 6, 8 to 8 bis and 10.',
-      ar: 'مصر، قانون المحاكم الاقتصادية رقم 120 لسنة 2008 المعدل بالقانون رقم 146 لسنة 2019، المواد 6 و8 و8 مكررًا و10.',
+      en: 'Egypt, Economic Courts Law No. 120 of 2008 as amended by Law No. 146 of 2019, Articles 6, 8 to 8 bis (c) and 10.',
+      ar: 'مصر، قانون المحاكم الاقتصادية رقم 120 لسنة 2008 المعدل بالقانون رقم 146 لسنة 2019، المواد 6 و8 إلى 8 مكررًا (ج) و10.',
     },
     steps: [
       ['File the statement of claim and pay the fees', 'إيداع صحيفة الدعوى وسداد الرسوم', 0],

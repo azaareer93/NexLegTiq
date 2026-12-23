@@ -12,7 +12,7 @@ export interface CourtProcessSeed {
   readonly courtType: CourtType;
   readonly nameEn: string;
   readonly nameAr: string;
-  /** The law the steps follow and where it was read; stored as the first step's note (D-293). */
+  /** The law and articles the steps follow; stored as the first step's note (D-293). */
   readonly source?: { readonly en: string; readonly ar: string };
   /** Seeded switched off until a lawyer of the country has reviewed it (D-293). */
   readonly isDraft?: true;

@@ -1,6 +1,7 @@
 import { CreateCourtProcessSchema } from '@nexlegtiq/shared-contracts';
 
-import { COURT_PROCESSES, sourceNote } from '../../prisma/court-processes.seed';
+import { COURT_PROCESSES, seedCourtProcesses, sourceNote } from '../../prisma/court-processes.seed';
+import type { PrismaClient } from '../generated/prisma/client';
 
 const DRAFTS = COURT_PROCESSES.filter((process) => process.jurisdiction !== 'PALESTINE');
 
@@ -30,6 +31,36 @@ describe('COURT_PROCESSES seed', () => {
   ])('should cover civil, appeal, cassation, labour and commercial in %s', (country, types) => {
     const rows = DRAFTS.filter(({ jurisdiction }) => jurisdiction === country);
     expect(rows.map(({ courtType }) => courtType).sort()).toEqual(types);
+  });
+
+  it('should insert drafts inactive with the source on their first step, and nothing that exists', async () => {
+    const create = jest.fn().mockResolvedValue({});
+    const count = jest.fn().mockResolvedValue(0);
+    const prisma = { localCourtProcess: { count, create } } as unknown as PrismaClient;
+    expect(await seedCourtProcesses(prisma)).toBe(COURT_PROCESSES.length);
+    const rows = create.mock.calls.map(
+      ([{ data }]: [
+        {
+          data: {
+            jurisdiction: string;
+            isActive: boolean;
+            steps: { description: string | null }[];
+          };
+        },
+      ]) => data,
+    );
+    for (const { jurisdiction, isActive, steps } of rows) {
+      const isDraft = jurisdiction !== 'PALESTINE';
+      expect(isActive).toBe(!isDraft);
+      expect(steps.map(({ description }) => description !== null)).toEqual(
+        steps.map((_, index) => isDraft && index === 0),
+      );
+    }
+
+    create.mockClear();
+    count.mockResolvedValue(1);
+    expect(await seedCourtProcesses(prisma)).toBe(0);
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('should seed Jordan and Egypt as drafts that name their source (D-293)', () => {

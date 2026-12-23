@@ -11,7 +11,7 @@ Use these exact Arabic terms in i18n files and AI prompts. Add new terms here fi
 | Plaintiff | المدعي | `PLAINTIFF` |
 | Defendant | المدعى عليه | `DEFENDANT` |
 | Appellant | المستأنف | `APPELLANT` |
-| Respondent | المستأنف ضده | `RESPONDENT` |
+| Respondent | المستأنف ضده (Jordan: المستأنف عليه) | `RESPONDENT` |
 | Prosecution / Public prosecutor | النيابة العامة / وكيل النيابة | `PROSECUTION`, `PublicProsecutor` |
 | Judge | القاضي | `Judge` |
 | Court process | إجراء قضائي | `LocalCourtProcess` (D-273) |

@@ -207,7 +207,7 @@ function Tracker({
                 <Typography.Paragraph
                   type="secondary"
                   dir="auto"
-                  style={{ whiteSpace: 'pre-line', marginBlock: 4 }}
+                  style={{ whiteSpace: 'pre-line', unicodeBidi: 'plaintext', marginBlock: 4 }}
                 >
                   {step.description}
                 </Typography.Paragraph>

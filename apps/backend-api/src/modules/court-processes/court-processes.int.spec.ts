@@ -470,7 +470,7 @@ describe('court processes (HTTP + PostgreSQL)', () => {
       .expect(400);
   });
 
-  it('should seed missing processes once, hide drafts from offices and leave edits and office rows alone', async () => {
+  it('should seed missing processes once, hide inactive ones from offices and leave existing rows alone', async () => {
     await seedCourtProcesses(raw);
     const jordan = await seedUser(await seedOffice('JORDAN'), 'OFFICE_MANAGER');
     const own = await raw.localCourtProcess.create({
