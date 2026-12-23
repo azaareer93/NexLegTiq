@@ -40,12 +40,16 @@ const SELECT = {
   transcriptStatus: true,
   storageKey: true,
   createdAt: true,
+  updatedAt: true,
   author: { select: { id: true, fullName: true } },
 } satisfies Prisma.VoiceNoteSelect;
 type Row = Prisma.VoiceNoteGetPayload<{ select: typeof SELECT }>;
 
 /** At most this many voice notes of a file in one answer, newest first. */
 const LIMIT = 200;
+
+/** Longer than every attempt of a scan: a note still SCANNING after this lost its job (an enqueue that failed after the commit). */
+const STALE_SCAN_MS = 60 * 60 * 1000;
 
 /**
  * Voice notes of a file (MVP-195, D-291): audio recorded or uploaded in the office app, through the document upload's
@@ -93,6 +97,10 @@ export class VoiceNotesService {
     try {
       const row = await this.uow.run(async (tx, afterCommit) => {
         await lockFile(tx, officeId, fileId);
+        // Again under the lock: the author may have left the file while the audio was uploading.
+        if (isConfidential && !(await this.seesConfidential(fileId, tx))) {
+          throw new PermissionDeniedException();
+        }
         const created = await tx.voiceNote.create({
           data: {
             id,
@@ -162,14 +170,17 @@ export class VoiceNotesService {
     return { downloadUrl, expiresIn: MAX_URL_TTL_SECONDS };
   }
 
-  /** Scans a FAILED voice note again (422 BIZ-016 otherwise): the audio was kept because it cannot be recorded twice. */
+  /**
+   * Scans a voice note again when its scan failed or was lost (422 BIZ-016 otherwise): the audio was kept because it
+   * cannot be recorded twice. A second job for the same note is harmless: a scan only decides a SCANNING one.
+   */
   async retry(fileId: string, id: string): Promise<VoiceNote> {
     const { officeId } = this.caller();
     await this.access.assertFileAccess(fileId, 'contribute');
     return this.uow.run(async (tx, afterCommit) => {
       await lockFile(tx, officeId, fileId);
       const note = await this.find(tx, fileId, id);
-      if (note.status !== 'FAILED') {
+      if (!mayRetry(note)) {
         throw new BusinessRuleException('BIZ-016', 'Only a failed scan can be retried');
       }
       const updated = await tx.voiceNote.update({
@@ -181,8 +192,8 @@ export class VoiceNotesService {
         entityType: 'VoiceNote',
         entityId: id,
         action: 'UPDATE',
-        oldValues: { status: 'FAILED' },
-        newValues: { status: 'SCANNING', retried: true },
+        oldValues: { status: note.status },
+        newValues: { fileId, status: 'SCANNING', retried: true },
       });
       // A new job id: the failed job is kept under the first one.
       this.enqueueScan(afterCommit, id, `scan-voice-${id}-retry-${Date.now()}`);
@@ -206,7 +217,10 @@ export class VoiceNotesService {
         oldValues: { fileId, authorId: note.author.id, isConfidential: note.isConfidential },
       });
       await this.recordEvent(tx, fileId, 'VOICE_NOTE_DELETED');
-      afterCommit(() => this.storage.delete(note.storageKey), 'delete voice note object');
+      afterCommit(
+        () => this.storage.delete(note.storageKey),
+        `delete the object of voice note ${id}`,
+      );
     });
   }
 
@@ -222,12 +236,15 @@ export class VoiceNotesService {
   private enqueueScan(afterCommit: AfterCommit, voiceNoteId: string, jobId: string): void {
     afterCommit(
       () => this.queues.enqueue(QUEUE.OCR, SCAN_VOICE_NOTE_JOB, { voiceNoteId }, { jobId }),
-      'enqueue voice note scan',
+      `enqueue the scan of voice note ${voiceNoteId}`,
     );
   }
 
-  private seesConfidential(fileId: string): Promise<boolean> {
-    return seesConfidentialNotes(this.prisma.db, this.caller(), fileId);
+  private seesConfidential(
+    fileId: string,
+    db: Pick<ScopedTransaction, 'legalFile'> = this.prisma.db,
+  ): Promise<boolean> {
+    return seesConfidentialNotes(db, this.caller(), fileId);
   }
 
   private async visibleWhere(fileId: string): Promise<Prisma.VoiceNoteWhereInput> {
@@ -254,12 +271,20 @@ export class VoiceNotesService {
   }
 
   private toVoiceNote(row: Row): VoiceNote {
-    const { originalFilename, storageKey: _key, sizeBytes, createdAt, ...rest } = row;
+    const {
+      originalFilename,
+      storageKey: _key,
+      sizeBytes,
+      createdAt,
+      updatedAt: _at,
+      ...rest
+    } = row;
     return {
       ...rest,
       filename: originalFilename,
       sizeBytes: Number(sizeBytes),
       canDelete: this.mayDelete(row),
+      canRetry: mayRetry(row),
       createdAt: createdAt.toISOString(),
     };
   }
@@ -272,3 +297,7 @@ export class VoiceNotesService {
     return { userId, role, officeId };
   }
 }
+
+const mayRetry = ({ status, updatedAt }: Row): boolean =>
+  status === 'FAILED' ||
+  (status === 'SCANNING' && Date.now() - updatedAt.getTime() > STALE_SCAN_MS);

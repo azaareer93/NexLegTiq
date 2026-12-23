@@ -258,7 +258,11 @@
     "leave": "Leave",
     "stay": "Stay on this page",
     "deleteTitle": "Delete this voice note?",
-    "deleteBody": "The voice note is deleted for everyone. This cannot be undone."
+    "deleteBody": "The voice note is deleted for everyone. This cannot be undone.",
+    "ready": "The voice note is ready. Listen to it before saving.",
+    "interrupted": "Playback was interrupted. Check your connection, then play it again.",
+    "retryNamed": "Check again: {{name}}",
+    "deleteNamed": "Delete: {{name}}"
   },
   "messages": {
     "empty": "No client has written on this file yet",

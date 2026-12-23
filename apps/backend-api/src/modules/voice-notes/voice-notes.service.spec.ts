@@ -27,6 +27,7 @@ const row = (extra: object = {}) => ({
   transcriptStatus: 'NONE',
   storageKey: 'o1/f1/v1/x.webm',
   createdAt: new Date('2026-12-23T10:00:00Z'),
+  updatedAt: new Date(),
   author: { id: 'u1', fullName: 'Sami' },
   ...extra,
 });
@@ -181,6 +182,18 @@ describe('VoiceNotesService (D-291)', () => {
     await expect(setup({ note: null }).service.download('f1', 'v1')).rejects.toMatchObject({
       code: 'RES-001',
     });
+  });
+
+  it('should scan again a note whose scan was lost, not one still being scanned', async () => {
+    const age = (minutes: number) =>
+      row({ status: 'SCANNING', updatedAt: new Date(Date.now() - minutes * 60_000) });
+    const lost = setup({ note: age(61) });
+    expect((await lost.service.list('f1'))[0]?.canRetry).toBe(true);
+    await lost.service.retry('f1', 'v1');
+    expect(lost.queues.enqueue).toHaveBeenCalledTimes(1);
+    const running = setup({ note: age(59) });
+    expect((await running.service.list('f1'))[0]?.canRetry).toBe(false);
+    await expect(running.service.retry('f1', 'v1')).rejects.toMatchObject({ code: 'BIZ-016' });
   });
 
   it('should scan again only what failed', async () => {

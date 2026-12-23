@@ -89,7 +89,7 @@ describe('voice notes (HTTP + PostgreSQL + storage + ClamAV)', () => {
         currency: 'ILS',
       },
     });
-    return { officeId, manager, senior, lawyer, outsider, fileId: file.id };
+    return { officeId, manager, senior, lawyer, outsider, user, fileId: file.id };
   }
 
   const base = (fileId: string) => `/api/v1/cases/${fileId}/voice-notes`;
@@ -230,6 +230,9 @@ describe('voice notes (HTTP + PostgreSQL + storage + ClamAV)', () => {
         .get(`${base(o.fileId)}/${id}/download`)
         .set(bearerFor(jwt, o.lawyer));
     expect(codeOf(await link(infected.id).expect(422))).toBe('STO-004');
+    await expect(
+      inWorker(o.officeId, () => app.get(StorageService).head(storageKey)),
+    ).resolves.toBeNull();
     expect(await raw.auditLog.count({ where: { entityId: infected.id, action: 'SECURITY' } })).toBe(
       1,
     );
@@ -262,8 +265,24 @@ describe('voice notes (HTTP + PostgreSQL + storage + ClamAV)', () => {
     await send(o.senior, o.fileId, { isConfidential: 'true' }).expect(403);
     expect(await list(o.manager, o.fileId)).toHaveLength(1);
     await http().get(`${url}/download`).set(bearerFor(jwt, o.manager)).expect(200);
+    // Once deleted, its audit rows stay with the file, and hidden with it from an admin when the file is confidential.
+    await http().delete(url).set(bearerFor(jwt, o.manager)).expect(204);
+    const audited = async (who: Caller, path: string) =>
+      dataOf<{ items: { action: string }[] }>(
+        await http().get(path).set(bearerFor(jwt, who)).expect(200),
+      ).items.map((row) => row.action);
+    const all = '/api/v1/audit?entityType=VoiceNote';
+    expect(await audited(o.manager, `/api/v1/cases/${o.fileId}/audit`)).toEqual(
+      expect.arrayContaining(['CREATE', 'DOWNLOAD', 'DELETE']),
+    );
+    const admin = await o.user('ADMIN');
+    expect(await audited(admin, all)).toHaveLength(3);
+    await raw.legalFile.update({ where: { id: o.fileId }, data: { isConfidential: true } });
+    expect(await audited(admin, all)).toEqual([]);
     // The timeline, which every reader of the file sees, does not point at it.
-    const event = await raw.caseTimelineEvent.findFirstOrThrow({ where: { fileId: o.fileId } });
+    const event = await raw.caseTimelineEvent.findFirstOrThrow({
+      where: { fileId: o.fileId, eventType: 'VOICE_NOTE_ADDED' },
+    });
     expect(event).toMatchObject({ sourceId: null });
     expect(JSON.stringify(event.payload ?? {})).not.toContain(note.id);
   });
@@ -283,7 +302,22 @@ describe('voice notes (HTTP + PostgreSQL + storage + ClamAV)', () => {
       await http().delete(url).set(bearerFor(jwt, who)).expect(404);
       await send(who, o.fileId).expect(404);
     }
-    // Under a file of the caller's own office, too.
+    // Under another file, of the same office or the caller's own, too.
+    const second = await raw.legalFile.create({
+      data: {
+        officeId: o.officeId,
+        fileNumber: `V-${randomUUID().slice(0, 8)}`,
+        title: 'Another file',
+        fileType: 'LITIGATION',
+        responsibleLawyerId: o.lawyer.userId,
+        jurisdiction: 'PALESTINE',
+        currency: 'ILS',
+      },
+    });
+    const misplaced = `${base(second.id)}/${note.id}`;
+    await http().get(`${misplaced}/download`).set(bearerFor(jwt, o.manager)).expect(404);
+    await http().post(`${misplaced}/retry`).set(bearerFor(jwt, o.manager)).expect(404);
+    await http().delete(misplaced).set(bearerFor(jwt, o.manager)).expect(404);
     await http()
       .delete(`${base(other.fileId)}/${note.id}`)
       .set(bearerFor(jwt, other.manager))

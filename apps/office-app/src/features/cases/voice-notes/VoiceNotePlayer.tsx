@@ -1,7 +1,7 @@
 import { DownloadOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import type { DownloadLink, VoiceNote } from '@nexlegtiq/shared-contracts';
 import { useApiErrorHandler } from '@nexlegtiq/shared-ui';
-import { Button, Flex, Typography } from 'antd';
+import { App, Button, Flex, Typography } from 'antd';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +23,7 @@ export function VoiceNotePlayer({
 }): React.JSX.Element {
   const { t } = useTranslation();
   const { notify } = useApiErrorHandler();
+  const { message } = App.useApp();
   const { link } = useVoiceNoteMutations(fileId);
   const [source, setSource] = useState<(DownloadLink & { readonly expiresAt: number }) | null>(
     null,
@@ -36,7 +37,11 @@ export function VoiceNotePlayer({
   const load = () =>
     link.mutate(note.id, {
       onSuccess: (fresh) => setSource({ ...fresh, expiresAt: Date.now() + fresh.expiresIn * 1000 }),
-      onError: notify,
+      onError: (error) => {
+        // Back to the play button, which goes on from the same place.
+        setSource(null);
+        notify(error);
+      },
     });
 
   if (!source) {
@@ -73,8 +78,8 @@ export function VoiceNotePlayer({
   }
   return (
     // Voice notes have no captions; their transcription is a later feature (D-291).
-
     <audio
+      ref={focusPlayer}
       controls
       autoPlay
       src={source.downloadUrl}
@@ -91,14 +96,21 @@ export function VoiceNotePlayer({
         void audio.play().catch(() => undefined);
       }}
       onError={({ currentTarget: audio }) => {
-        if (Date.now() < source.expiresAt) {
+        if (audio.error?.code !== MediaError.MEDIA_ERR_NETWORK && Date.now() < source.expiresAt) {
           setUnplayable(true);
           return;
         }
-        resumeAt.current = audio.currentTime;
-        load();
+        // Seeking to the end to measure it is not a place to go on from.
+        if (!measuring.current) resumeAt.current = audio.currentTime;
+        if (Date.now() < source.expiresAt) {
+          setSource(null);
+          void message.error(t('cases.voiceNotes.interrupted'));
+        } else load();
       }}
       data-testid={`voice-audio-${note.id}`}
     />
   );
 }
+
+/** The play button the keyboard was on is gone: go on at the player. */
+const focusPlayer = (audio: HTMLAudioElement | null) => audio?.focus();

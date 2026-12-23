@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 
 import { audioProblem, clock, wholeSeconds } from './audio-file';
-import { FakeRecorder, fakeMicrophone, noMicrophone } from './fake-recorder';
 import { useRecorder } from './use-recorder';
+import { FakeRecorder, fakeMicrophone, noMicrophone } from '../../../test/fake-recorder';
 import { ACTIVITY_EVENT } from '../../auth';
 
 const setup = () => {

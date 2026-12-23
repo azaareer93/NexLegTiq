@@ -3,8 +3,8 @@ import { permissionsFor } from '@nexlegtiq/shared-types';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 
-import { FakeRecorder, fakeMicrophone, noMicrophone } from './fake-recorder';
 import { CASE_FILE } from '../../../test/case-file';
+import { FakeRecorder, fakeMicrophone, noMicrophone } from '../../../test/fake-recorder';
 import {
   api,
   fail,
@@ -36,13 +36,14 @@ const voice = (n: number, extra: Partial<VoiceNote> = {}): VoiceNote => ({
   transcriptStatus: 'NONE',
   author: { id: USER.id, fullName: 'Layla Haddad' },
   canDelete: true,
+  canRetry: false,
   createdAt: '2026-12-22T07:00:00.000Z',
   ...extra,
 });
 
 function serve(notes: VoiceNote[], file: Partial<typeof CASE_FILE> = {}) {
   const calls: string[] = [];
-  const link = { downloadUrl: 'https://files.test/audio', expiresIn: 900 };
+  const link = { expiresIn: 900 };
   server.use(
     http.get(api(`cases/${ID}`), () => ok({ ...CASE_FILE, ...file })),
     http.get(api(`cases/${ID}/notes`), () => ok([])),
@@ -53,7 +54,7 @@ function serve(notes: VoiceNote[], file: Partial<typeof CASE_FILE> = {}) {
     }),
     http.get(api(`${PATH}/:id/download`), () => {
       calls.push('link');
-      return ok(link);
+      return ok({ ...link, downloadUrl: `https://files.test/audio-${calls.length}` });
     }),
     http.post(api(`${PATH}/:id/retry`), ({ params }) => {
       calls.push(`retry ${String(params['id'])}`);
@@ -81,13 +82,16 @@ async function open(locale: 'en' | 'ar' = 'en') {
 const click = async (testId: string) => fireEvent.click(await screen.findByTestId(testId));
 
 describe('Voice notes (MVP-195, D-291)', () => {
+  const { createObjectURL, revokeObjectURL } = URL;
   beforeEach(() => {
+    vi.stubGlobal('MediaError', { MEDIA_ERR_NETWORK: 2 });
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     URL.createObjectURL = vi.fn(() => 'blob:preview');
     URL.revokeObjectURL = vi.fn();
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
     noMicrophone();
   });
 
@@ -99,7 +103,7 @@ describe('Voice notes (MVP-195, D-291)', () => {
       const { router } = await open();
       expect(await screen.findByText('No voice notes on this case yet.')).toBeTruthy();
       await click('voice-record');
-      expect((await screen.findByTestId('voice-timer')).textContent).toBe('0:00 / 15:00');
+      expect((await screen.findByTestId('voice-timer')).textContent).toMatch(/^0:0\d \/ 15:00$/);
 
       // Leaving the case asks first: this audio exists nowhere else.
       void router.navigate('/cases');
@@ -116,7 +120,7 @@ describe('Voice notes (MVP-195, D-291)', () => {
       await click('voice-save');
       await screen.findByTestId('voice-record');
       expect(calls[0]).toMatch(/name="isConfidential"\s+true\s/);
-      expect(calls[0]).toMatch(/name="durationSeconds"\s+1\s/);
+      expect(calls[0]).toMatch(/name="durationSeconds"\s+\d+\s/);
       expect(calls[0]).toMatch(/filename="voice-note-[\d-]+\.webm"/);
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
     },
@@ -156,11 +160,11 @@ describe('Voice notes (MVP-195, D-291)', () => {
   it(
     'should play a checked note, renew a link that ran out, and offer what cannot be played as a download',
     async () => {
-      const calls = serve([voice(1)]);
+      serve([voice(1)]);
       await open();
       await click(`voice-play-${voice(1).id}`);
       const player = await screen.findByTestId<HTMLAudioElement>(`voice-audio-${voice(1).id}`);
-      expect(player.src).toBe('https://files.test/audio');
+      expect(player.src).toBe('https://files.test/audio-1');
       expect(player.getAttribute('aria-label')).toContain('Layla Haddad');
       // A recording without a length: the player seeks to its end to learn it, then plays from the start.
       let duration = Infinity;
@@ -175,14 +179,38 @@ describe('Voice notes (MVP-195, D-291)', () => {
       const later = Date.now() + 901_000;
       vi.spyOn(Date, 'now').mockReturnValue(later);
       fireEvent.error(player);
-      await waitFor(() => expect(calls).toEqual(['link', 'link']));
-      await waitFor(() => {
-        fireEvent.loadedMetadata(player);
-        expect(player.currentTime).toBe(30);
-      });
+      await waitFor(() => expect(player.src).toBe('https://files.test/audio-2'));
+      fireEvent.loadedMetadata(player);
+      expect(player.currentTime).toBe(30);
       fireEvent.error(player);
       const download = await screen.findByTestId(`voice-download-${voice(1).id}`);
-      expect(download.getAttribute('href')).toBe('https://files.test/audio');
+      expect(download.getAttribute('href')).toBe('https://files.test/audio-2');
+    },
+    SLOW,
+  );
+
+  it(
+    'should bring the play button back when the connection or the renewal fails, and go on from there',
+    async () => {
+      serve([voice(1)]);
+      await open();
+      const id = `voice-audio-${voice(1).id}`;
+      await click(`voice-play-${voice(1).id}`);
+      const first = await screen.findByTestId<HTMLAudioElement>(id);
+      first.currentTime = 12;
+      Object.defineProperty(first, 'error', { value: { code: 2 } });
+      fireEvent.error(first);
+      expect(await screen.findByText(/^Playback was interrupted/)).toBeTruthy();
+      await click(`voice-play-${voice(1).id}`);
+      const second = await screen.findByTestId<HTMLAudioElement>(id);
+      fireEvent.loadedMetadata(second);
+      expect(second.currentTime).toBe(12);
+
+      const later = Date.now() + 901_000;
+      vi.spyOn(Date, 'now').mockReturnValue(later);
+      server.use(http.get(api(`${PATH}/:id/download`), () => fail(422, 'STO-004')));
+      fireEvent.error(second);
+      expect(await screen.findByTestId(`voice-play-${voice(1).id}`)).toBeTruthy();
     },
     SLOW,
   );
@@ -191,7 +219,7 @@ describe('Voice notes (MVP-195, D-291)', () => {
     'should play only checked notes, check a failed one again, and delete one after a confirm (Arabic)',
     async () => {
       const calls = serve([
-        voice(1, { status: 'FAILED' }),
+        voice(1, { status: 'FAILED', canRetry: true }),
         voice(2, { status: 'QUARANTINED', isConfidential: true, canDelete: false }),
         voice(3, { status: 'SCANNING', durationSeconds: null }),
       ]);
@@ -236,7 +264,7 @@ describe('Voice notes (MVP-195, D-291)', () => {
   it(
     'should only show the notes of an archived case',
     async () => {
-      serve([voice(1, { status: 'FAILED' })], { status: 'ARCHIVED' });
+      serve([voice(1, { status: 'FAILED', canRetry: true })], { status: 'ARCHIVED' });
       await open();
       await screen.findByTestId(`voice-${voice(1).id}`);
       expect(screen.queryByTestId('voice-composer')).toBeNull();

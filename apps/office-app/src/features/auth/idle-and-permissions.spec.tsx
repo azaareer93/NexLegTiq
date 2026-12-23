@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 
 import { IdleTimeout } from './components/IdleTimeout';
-import { queryClient, useSession } from './session';
+import { ACTIVITY_EVENT, queryClient, useSession } from './session';
 import { AppRoot } from '../../app/app-root';
 import {
   api,
@@ -107,6 +107,11 @@ describe('IdleTimeout', () => {
       vi.advanceTimersByTime(28 * MINUTE);
     });
     fireEvent.keyDown(window, { key: 'a' });
+    act(() => {
+      vi.advanceTimersByTime(28 * MINUTE);
+    });
+    // Recording a voice note counts too (D-291).
+    fireEvent(window, new Event(ACTIVITY_EVENT));
     act(() => {
       vi.advanceTimersByTime(28 * MINUTE);
     });

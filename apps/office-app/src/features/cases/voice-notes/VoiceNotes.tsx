@@ -92,11 +92,12 @@ function VoiceNoteCard({
         ) : null}
         {canWrite ? (
           <Flex gap={8} wrap>
-            {note.status === 'FAILED' ? (
+            {note.canRetry ? (
               <Button
                 size="small"
                 loading={retry.isPending}
                 onClick={() => retry.mutate(note.id, { onError: notify })}
+                aria-label={t('cases.voiceNotes.retryNamed', { name: isolate(note.filename) })}
                 data-testid={`voice-retry-${note.id}`}
               >
                 {t('cases.voiceNotes.retry')}
@@ -107,6 +108,7 @@ function VoiceNoteCard({
                 size="small"
                 danger
                 onClick={() => setDeleting(true)}
+                aria-label={t('cases.voiceNotes.deleteNamed', { name: isolate(note.filename) })}
                 data-testid={`voice-delete-${note.id}`}
               >
                 {t('common.actions.delete')}

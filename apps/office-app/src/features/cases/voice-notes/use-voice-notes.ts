@@ -7,7 +7,7 @@ import { caseKeys } from '../api/use-cases';
 
 export const voiceNoteKey = (fileId: string) => [...caseKeys.detail(fileId), 'voice-notes'];
 
-/** A scan takes seconds and always ends (READY, QUARANTINED or FAILED): look again while one is running. */
+/** A scan takes seconds: look again while one is running, not once it is known to be lost (`canRetry`). */
 const SCAN_POLL_MS = 5_000;
 
 export const useVoiceNotes = (fileId: string) =>
@@ -15,7 +15,9 @@ export const useVoiceNotes = (fileId: string) =>
     queryKey: voiceNoteKey(fileId),
     queryFn: ({ signal }) => voiceNotesApi(apiClient, fileId).list(signal),
     refetchInterval: ({ state }) =>
-      state.data?.some((note) => note.status === 'SCANNING') ? SCAN_POLL_MS : false,
+      state.data?.some((note) => note.status === 'SCANNING' && !note.canRetry)
+        ? SCAN_POLL_MS
+        : false,
   });
 
 export function useVoiceNoteMutations(fileId: string) {

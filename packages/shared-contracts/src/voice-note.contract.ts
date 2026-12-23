@@ -31,6 +31,8 @@ export const VoiceNoteSchema = z.object({
   transcriptStatus: z.enum(TRANSCRIPT_STATUSES),
   author: z.object({ id: z.uuid(), fullName: z.string() }),
   canDelete: z.boolean(),
+  /** Its scan failed, or was lost (still SCANNING after an hour): it can be scanned again. */
+  canRetry: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type VoiceNote = z.infer<typeof VoiceNoteSchema>;

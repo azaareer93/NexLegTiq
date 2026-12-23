@@ -79,7 +79,10 @@ export class VoiceNotesController {
   @Post(':noteId/retry')
   @HttpCode(HttpStatus.ACCEPTED)
   @RequireAnyPermission(...EDIT)
-  @ApiOperation({ summary: 'Scan a FAILED voice note again; 422 BIZ-016 otherwise' })
+  @ApiOperation({
+    summary:
+      'Scan a voice note again whose scan failed or was lost (canRetry); 422 BIZ-016 otherwise',
+  })
   @ApiZodResponse(HttpStatus.ACCEPTED, VoiceNoteSchema)
   retry(
     @Param('id', uuid) fileId: string,

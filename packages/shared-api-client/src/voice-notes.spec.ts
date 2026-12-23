@@ -19,6 +19,7 @@ const NOTE = {
   transcriptStatus: 'NONE',
   author: { id: '01920000-0000-7000-8000-0000000000c1', fullName: 'ليلى' },
   canDelete: true,
+  canRetry: false,
   createdAt: '2026-12-23T09:00:00.000Z',
 };
 const url = `${ORIGIN}/api/v1/cases/${FILE}/voice-notes`;

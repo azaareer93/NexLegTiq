@@ -42,7 +42,7 @@ export function voiceNotesApi(client: ApiClient, fileId: string) {
     /** A 15-minute link (audited); 422 BIZ-015 / STO-004 until scanned clean. */
     downloadLink: (id: string): Promise<DownloadLink> =>
       client.request({ method: 'GET', path: `${path(id)}/download` }, DownloadLinkSchema),
-    /** Scans a FAILED one again (202); 422 BIZ-016 otherwise. */
+    /** Scans one again whose scan failed or was lost, `canRetry` (202); 422 BIZ-016 otherwise. */
     retry: (id: string): Promise<VoiceNote> =>
       client.request({ method: 'POST', path: `${path(id)}/retry` }, VoiceNoteSchema),
     remove: (id: string): Promise<void> => client.request({ method: 'DELETE', path: path(id) }),

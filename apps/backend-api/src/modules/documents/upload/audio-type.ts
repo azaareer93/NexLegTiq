@@ -52,7 +52,8 @@ const isOgg = ({ text }: Head) =>
 const isM4a = ({ text }: Head) =>
   text.slice(4, 8) === 'ftyp' && MP4_BRANDS.test(text.slice(8, 12)) && !/hdlr.{8}vide/s.test(text);
 const isWav = ({ text }: Head) => text.startsWith('RIFF') && text.slice(8, 12) === 'WAVE';
-const isMp3 = ({ bytes, text }: Head) => text.startsWith('ID3') || isMp3Frame(bytes);
+const isMp3 = ({ bytes, text }: Head) =>
+  (text.startsWith('ID3') && [2, 3, 4].includes(bytes[3] ?? 0)) || isMp3Frame(bytes);
 
 const MATCHES: Record<Kind, (head: Head) => boolean> = {
   webm: isWebm,

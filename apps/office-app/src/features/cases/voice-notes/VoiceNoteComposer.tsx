@@ -11,6 +11,14 @@ import type { AudioProblem } from './audio-file';
 import { useRecorder } from './use-recorder';
 import { useVoiceNoteMutations } from './use-voice-notes';
 
+const SR_ONLY: React.CSSProperties = {
+  position: 'absolute',
+  inlineSize: 1,
+  blockSize: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+};
 const MAX_MB = MAX_UPLOAD_BYTES / (1024 * 1024);
 
 interface Draft {
@@ -56,6 +64,8 @@ export function VoiceNoteComposer({
   const [refused, setRefused] = useState<AudioProblem | null>(null);
   const [isConfidential, setConfidential] = useState(false);
   const [progress, setProgress] = useState(0);
+  /** After saving or discarding, the keyboard goes back to where it started. */
+  const [refocus, setRefocus] = useState(false);
 
   const take = (file: Blob, filename: string, seconds: number | null) => {
     add.reset();
@@ -78,6 +88,7 @@ export function VoiceNoteComposer({
       {
         onSuccess: () => {
           setDraft(null);
+          setRefocus(true);
           void message.success(t('cases.voiceNotes.saved'));
         },
       },
@@ -91,9 +102,17 @@ export function VoiceNoteComposer({
       : null;
   };
   const problemText = problem();
+  const announcement = () => {
+    if (recording) return t('cases.voiceNotes.recording');
+    return draft ? t('cases.voiceNotes.ready') : '';
+  };
 
   return (
     <Card data-testid="voice-composer">
+      {/* Always there, so a screen reader hears it start, and stop by itself after 15 minutes. */}
+      <div role="status" style={SR_ONLY}>
+        {announcement()}
+      </div>
       <Flex vertical gap={12}>
         {problemText ? (
           <Alert type="error" showIcon title={problemText} data-testid="voice-problem" />
@@ -104,8 +123,6 @@ export function VoiceNoteComposer({
             <Typography.Text strong>
               <Bdi>{draft.filename}</Bdi>
             </Typography.Text>
-            {/* The author's own speech, about to be saved: there are no captions to offer. */}
-            {}
             <audio
               controls
               src={draft.url}
@@ -130,12 +147,14 @@ export function VoiceNoteComposer({
             {add.isPending ? (
               <Progress
                 percent={Math.round(progress * 100)}
+                format={(percent) => <Ltr>{format.number(percent ?? 0)}%</Ltr>}
                 aria-label={t('cases.voiceNotes.uploading')}
               />
             ) : null}
             <Flex gap={8} wrap>
               <Button
                 type="primary"
+                autoFocus
                 loading={add.isPending}
                 onClick={() => save(draft)}
                 data-testid="voice-save"
@@ -147,6 +166,7 @@ export function VoiceNoteComposer({
                 onClick={() => {
                   add.reset();
                   setDraft(null);
+                  setRefocus(true);
                 }}
                 data-testid="voice-discard"
               >
@@ -156,18 +176,28 @@ export function VoiceNoteComposer({
           </>
         ) : recording ? (
           <Flex gap={12} wrap align="center">
-            <Typography.Text strong role="status">
-              {t('cases.voiceNotes.recording')}
-            </Typography.Text>
+            <Typography.Text strong>{t('cases.voiceNotes.recording')}</Typography.Text>
             <span role="timer" data-testid="voice-timer">
               <Ltr>
                 {clock(recorder.seconds, digit)} / {clock(MAX_RECORDING_SECONDS, digit)}
               </Ltr>
             </span>
-            <Button type="primary" danger onClick={recorder.stop} data-testid="voice-stop">
+            <Button
+              type="primary"
+              danger
+              autoFocus
+              onClick={recorder.stop}
+              data-testid="voice-stop"
+            >
               {t('cases.voiceNotes.stop')}
             </Button>
-            <Button onClick={recorder.cancel} data-testid="voice-cancel">
+            <Button
+              onClick={() => {
+                recorder.cancel();
+                setRefocus(true);
+              }}
+              data-testid="voice-cancel"
+            >
               {t('cases.voiceNotes.discard')}
             </Button>
           </Flex>
@@ -176,6 +206,7 @@ export function VoiceNoteComposer({
             <Flex gap={8} wrap>
               <Button
                 type="primary"
+                autoFocus={refocus}
                 icon={<AudioOutlined aria-hidden />}
                 loading={recorder.phase === 'requesting'}
                 onClick={() => {
