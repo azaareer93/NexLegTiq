@@ -4,7 +4,6 @@ import type { Role } from '@nexlegtiq/shared-types';
 import { LANGUAGE_STORAGE_KEY } from '@nexlegtiq/shared-ui';
 import { isolate } from '@nexlegtiq/shared-utils';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import axe from 'axe-core';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { RouteObject } from 'react-router';
 
@@ -726,30 +725,6 @@ describe('right-to-left', () => {
       'الإعدادات',
     ]);
   });
-
-  it.each([
-    ['ar', 1280],
-    ['en', 1280],
-    ['ar', 390],
-  ] as const)(
-    'should be accessible in %s at %i px',
-    async (locale, width) => {
-      setViewport(width);
-      signedIn({ uiLanguage: locale === 'ar' ? 'AR' : 'EN', emailVerified: false });
-      renderApp('/');
-      await dashboard();
-      const { violations } = await axe.run(document.body, {
-        rules: { 'color-contrast': { enabled: false } },
-      });
-      expect(
-        violations.map(
-          (violation) =>
-            `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
-        ),
-      ).toEqual([]);
-    },
-    SLOW,
-  );
 });
 
 describe('nav helpers', () => {

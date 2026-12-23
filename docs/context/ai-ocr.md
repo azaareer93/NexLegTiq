@@ -78,6 +78,8 @@ Architecture (`modules/ai`):
 Embeddings foundation (D-271): document chunks and a file profile vector (pgvector, HNSW cosine), kept current by the
 `embed` job on the `ai` queue; `AI_EMBEDDING_PROVIDER` switches it on, `backfill-embeddings` embeds existing data.
 Contract analysis vs the file's jurisdiction (D-282): `analyze-contract` job, `contract_analyses` (append-only), quotes checked
-against the text; the UI is a tab of the document drawer whose recommendations become tasks after a confirm (D-285). Evidence suggestions, similar cases via
-pgvector (text-embedding-3-small 1536), case questions with cited sources (D-290), drafting from templates, voice transcription (Google STT), email ingestion,
+against the text; the UI is a tab of the document drawer whose recommendations become tasks after a confirm (D-285).
+Similar cases (D-289): `GET cases/:id/similar`, exact cosine over the profile vectors of the office's files the caller may
+see, no provider call; a card on the file's AI tab.
+Case questions with cited sources (D-290). Later: drafting from templates, voice transcription (Google STT), email ingestion,
 hallucination/bias detectors.

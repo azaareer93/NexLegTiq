@@ -146,6 +146,28 @@ export const CaseListItemSchema = z.object({
 });
 export type CaseListItem = z.infer<typeof CaseListItemSchema>;
 
+/** `GET /cases/:id/similar` query (D-289). */
+export const SimilarCasesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+export type SimilarCasesQuery = z.infer<typeof SimilarCasesQuerySchema>;
+
+/** A file of the office close to another by its profile vector, nearest first (D-289). */
+export const SimilarCaseSchema = CaseListItemSchema.pick({
+  id: true,
+  fileNumber: true,
+  title: true,
+  fileType: true,
+  fileTypeName: true,
+  status: true,
+  isConfidential: true,
+}).extend({
+  closingDate: DateOnlySchema.nullable(),
+  /** Cosine similarity of the two profiles, 0 to 1. */
+  score: z.number().min(0).max(1),
+});
+export type SimilarCase = z.infer<typeof SimilarCaseSchema>;
+
 /** `GET /cases/:id` (and the answer of create/update): the Details tab; heavy tabs load separately. */
 export const CaseSchema = CaseListItemSchema.extend({
   description: z.string().nullable(),

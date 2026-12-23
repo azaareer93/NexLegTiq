@@ -21,7 +21,11 @@ export function FileStatusTag({ status }: { readonly status: FileStatus }): Reac
 }
 
 /** The file's title as a link to its page (keyboard and new-tab friendly), with the confidential mark. */
-export function TitleLink({ row }: { readonly row: CaseListItem }): React.JSX.Element {
+export function TitleLink({
+  row,
+}: {
+  readonly row: Pick<CaseListItem, 'id' | 'title' | 'isConfidential'>;
+}): React.JSX.Element {
   const { t } = useTranslation();
   return (
     <Flex gap={8} align="center" wrap>

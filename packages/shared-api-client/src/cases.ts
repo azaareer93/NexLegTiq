@@ -4,6 +4,7 @@ import {
   CaseSchema,
   FileClientSchema,
   FileTeamMemberSchema,
+  SimilarCaseSchema,
   TimelinePageSchema,
 } from '@nexlegtiq/shared-contracts';
 import type {
@@ -20,6 +21,7 @@ import type {
   CreateCaseSchema,
   FileClient,
   FileTeamMember,
+  SimilarCase,
   TimelinePage,
   UpdateCaseRequest,
 } from '@nexlegtiq/shared-contracts';
@@ -52,6 +54,12 @@ export function casesApi(client: ApiClient) {
       client.request(
         { method: 'GET', path: `${path(id)}/timeline`, query: { ...query }, signal },
         TimelinePageSchema,
+      ),
+    /** The office's files closest to this one that the caller may see, nearest first (D-289). */
+    similar: (id: string, signal?: AbortSignal): Promise<SimilarCase[]> =>
+      client.request(
+        { method: 'GET', path: `${path(id)}/similar`, signal },
+        SimilarCaseSchema.array(),
       ),
     get: (id: string, signal?: AbortSignal): Promise<Case> =>
       client.request({ method: 'GET', path: path(id), signal }, CaseSchema),
