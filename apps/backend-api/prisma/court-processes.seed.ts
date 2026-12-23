@@ -1,3 +1,4 @@
+import { COURT_PROCESS_DRAFTS } from './court-processes.drafts';
 import { uuidV7 } from '../src/common/ids/uuid-v7';
 import type { PrismaClient } from '../src/generated/prisma/client';
 import type { CourtType, Jurisdiction } from '../src/generated/prisma/enums';
@@ -11,13 +12,26 @@ export interface CourtProcessSeed {
   readonly courtType: CourtType;
   readonly nameEn: string;
   readonly nameAr: string;
+  /** The law and articles the steps follow; stored as the first step's note (D-293). */
+  readonly source?: { readonly en: string; readonly ar: string };
+  /** Seeded switched off until a lawyer of the country has reviewed it (D-293). */
+  readonly isDraft?: true;
   readonly steps: readonly Step[];
 }
 
+const INDICATIVE = {
+  en: 'Typical durations are indicative, not legal deadlines. Check the law in force.',
+  ar: 'المدد المعتادة استرشادية وليست مواعيد قانونية. يُرجى الرجوع إلى القانون النافذ.',
+};
+
+/** The first step's note: the source and the "indicative" warning, Arabic first. */
+export const sourceNote = ({ en, ar }: { en: string; ar: string }): string =>
+  `المصدر: ${ar}\n${INDICATIVE.ar}\n\nSource: ${en}\n${INDICATIVE.en}`;
+
 /**
  * Platform court processes (MVP-192, D-273): the civil first-instance and appeal processes of Palestine, in outline after
- * the Civil and Commercial Procedure Law No. 2 of 2001. Durations are typical days from the previous step, not statutory
- * deadlines; to be reviewed by the owner with a practising lawyer before launch.
+ * the Civil and Commercial Procedure Law No. 2 of 2001; drafts for Jordan and Egypt (D-293). Durations are typical days
+ * from the previous step, not statutory deadlines; to be reviewed by the owner with a practising lawyer before launch.
  */
 export const COURT_PROCESSES: readonly CourtProcessSeed[] = [
   {
@@ -55,25 +69,24 @@ export const COURT_PROCESSES: readonly CourtProcessSeed[] = [
       ['Cassation period ends', 'انقضاء مدة الطعن بالنقض', 40],
     ],
   },
+  ...COURT_PROCESS_DRAFTS,
 ];
 
 /** Inserts the platform processes that are missing; never touches existing ones (the platform admin edits them). */
 export async function seedCourtProcesses(prisma: PrismaClient): Promise<number> {
   let created = 0;
-  for (const { id, jurisdiction, courtType, nameEn, nameAr, steps } of COURT_PROCESSES) {
+  for (const { steps, source, isDraft, ...process } of COURT_PROCESSES) {
+    const { id } = process;
     if ((await prisma.localCourtProcess.count({ where: { id } })) > 0) continue;
     await prisma.localCourtProcess.create({
       data: {
-        id,
-        jurisdiction,
-        courtType,
-        nameEn,
-        nameAr,
-        steps: steps.map(([stepEn, stepAr, typicalDurationDays]) => ({
+        ...process,
+        isActive: !isDraft,
+        steps: steps.map(([stepEn, stepAr, typicalDurationDays], index) => ({
           id: uuidV7(),
           nameAr: stepAr,
           nameEn: stepEn,
-          description: null,
+          description: source && index === 0 ? sourceNote(source) : null,
           typicalDurationDays,
         })),
       },

@@ -25,6 +25,7 @@
     "nameAr": "Step name in Arabic",
     "nameEn": "Step name in English",
     "days": "Typical duration (days)",
+    "description": "Note (optional)",
     "add": "Add step",
     "remove": "Remove step",
     "moveUp": "Move up",

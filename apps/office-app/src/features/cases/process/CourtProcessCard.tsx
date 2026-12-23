@@ -11,7 +11,19 @@ import {
   useFormat,
 } from '@nexlegtiq/shared-ui';
 import { isolate } from '@nexlegtiq/shared-utils';
-import { Button, Card, DatePicker, Flex, Form, Input, Modal, Select, Skeleton, Steps } from 'antd';
+import {
+  Button,
+  Card,
+  DatePicker,
+  Flex,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Skeleton,
+  Steps,
+  Typography,
+} from 'antd';
 import type { StepsProps } from 'antd';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
@@ -165,7 +177,7 @@ function Tracker({
   const last = done.at(-1);
   const current = tracker.steps.find((step) => step.isCurrent);
 
-  const description = (step: TrackedStep) => {
+  const dates = (step: TrackedStep) => {
     if (step.completedOn) {
       return t('cases.process.completedAt', { date: isolate(format.date(step.completedOn)) });
     }
@@ -188,7 +200,20 @@ function Tracker({
         items={tracker.steps.map((step) => ({
           title: <Bdi>{name(step)}</Bdi>,
           status: stepStatus(step),
-          content: description(step),
+          content: (
+            <>
+              {dates(step)}
+              {step.description ? (
+                <Typography.Paragraph
+                  type="secondary"
+                  dir="auto"
+                  style={{ whiteSpace: 'pre-line', unicodeBidi: 'plaintext', marginBlock: 4 }}
+                >
+                  {step.description}
+                </Typography.Paragraph>
+              ) : null}
+            </>
+          ),
         }))}
       />
       {current === undefined ? (
