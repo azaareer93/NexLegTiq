@@ -78,6 +78,8 @@ export {
   FOLDER_SYSTEM_KEYS,
   OCR_STATUSES,
   TEMPLATE_CATEGORIES,
+  TRANSCRIPT_STATUSES,
+  VOICE_NOTE_STATUSES,
 } from './document.js';
 export type {
   ClientUploadStatus,
@@ -88,6 +90,8 @@ export type {
   FolderSystemKey,
   OcrStatus,
   TemplateCategory,
+  TranscriptStatus,
+  VoiceNoteStatus,
 } from './document.js';
 export {
   conditionFor,

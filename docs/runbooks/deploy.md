@@ -45,7 +45,8 @@ add them to `docs/context/legal-facts.md`.
    staging is not public, and list them in `CORS_ORIGINS`. When the SPA's Content-Security-Policy is set (Pages
    `_headers`), it must allow the document preview (D-143): `img-src 'self' blob:` (images are shown from object URLs),
    `worker-src 'self'` (pdf.js's worker is one of the app's own assets) and the bucket's origin in `connect-src` (the app
-   fetches the bytes through the presigned link).
+   fetches the bytes through the presigned link). Voice notes (D-291) need `media-src 'self' blob:` plus the bucket's
+   origin (playback), and a `Permissions-Policy`, if one is set, must have `microphone=(self)` (recording).
 7. **Platform admin** (D-145) — set `ADMIN_JWT_SECRET` (≥ 32 random characters, not `JWT_SECRET`) and, ideally,
    `ADMIN_IP_ALLOWLIST` in the app env; then, from your machine with the migrator's `DATABASE_URL`:
    `ADMIN_EMAIL=you@… ADMIN_NAME="…" pnpm nx run backend-api:create-admin` — it prints a first password once; sign in to

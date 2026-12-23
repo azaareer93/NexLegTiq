@@ -35,11 +35,11 @@ import { LifecycleDialogs } from '../components/LifecycleDialogs';
 import type { LifecycleDialog } from '../components/LifecycleDialogs';
 import { DocumentsTab } from '../documents/DocumentsTab';
 import { EvidenceTab } from '../evidence/EvidenceTab';
-import { canWriteConfidentialNotes, fileActions, readTab } from '../file-page';
+import { fileActions, readTab } from '../file-page';
 import type { FileActions } from '../file-page';
 import { ClientMessagesTab } from '../messages/ClientMessagesTab';
 import { FileTabLabel } from '../messages/FileTabLabel';
-import { NotesTab } from '../notes/NotesTab';
+import { FileNotesTab } from '../notes/FileNotesTab';
 import { ConflictBanner } from '../parties/ConflictBanner';
 import { PartiesTab } from '../parties/PartiesTab';
 import { useHearingShortcut, useSessionRights } from '../sessions/session-rights';
@@ -193,14 +193,7 @@ function FileView({
         <TimelineTab fileId={file.id} onOpenHearing={setHearing} onOpenTab={selectTab} />
       ),
       billing: () => <BillingTab fileId={file.id} archived={archived} clients={file.clients} />,
-      notes: () => (
-        <NotesTab
-          subject={{ fileId: file.id }}
-          canWrite={actions.edit}
-          canConfidential={canWriteConfidentialNotes(file, user)}
-          readOnly={archived}
-        />
-      ),
+      notes: () => <FileNotesTab file={file} user={user} canWrite={actions.edit && !archived} />,
       ai: () => (
         <Flex vertical gap={16}>
           <AiTab file={file} user={user} canWriteNotes={actions.edit} />

@@ -69,6 +69,9 @@ export const auth = authApi(apiClient);
  */
 const LAST_ACTIVITY_KEY = 'nlq.lastActivity';
 
+/** Work the usual input events do not show (recording a voice note); dispatched on `window`, it counts as activity. */
+export const ACTIVITY_EVENT = 'nexlegtiq:activity';
+
 export function recordActivity(at = Date.now()): void {
   try {
     localStorage.setItem(LAST_ACTIVITY_KEY, String(at));

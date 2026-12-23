@@ -39,6 +39,7 @@ Use these exact Arabic terms in i18n files and AI prompts. Add new terms here fi
 | Administrative staff | موظف إداري | `ADMIN` |
 | External collaborator | متعاون خارجي | `EXTERNAL_COLLABORATOR` |
 | Retainer | دفعة مقدمة / أتعاب مقدمة | `RETAINER` |
+| Voice note | ملاحظة صوتية | `VoiceNote` |
 | Invoice | فاتورة | `Invoice` |
 | Time entry | تسجيل وقت | `TimeEntry` |
 | Conflict of interest | تعارض المصالح | `ConflictOfInterest` |

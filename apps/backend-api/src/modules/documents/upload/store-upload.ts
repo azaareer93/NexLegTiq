@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { MAX_UPLOAD_BYTES } from '@nexlegtiq/shared-contracts';
 
 import { SNIFF_BYTES, sniffFileType } from './file-type';
+import type { SniffedType } from './file-type';
 import { tooLarge } from './multipart';
 import type { IncomingFile } from './multipart';
 import { AppException } from '../../../common/errors/app.exception';
@@ -33,6 +34,8 @@ export async function storeUpload(
   storage: StorageService,
   file: IncomingFile,
   keyOf: (ext: string) => string,
+  /** What the route accepts, judged by the leading bytes: documents by default, audio for voice notes (D-291). */
+  sniff: (head: Buffer, filename: string) => SniffedType | null = sniffFileType,
 ): Promise<StoredUpload> {
   const rest = (file.stream as AsyncIterable<Buffer>)[Symbol.asyncIterator]();
   const parts: Buffer[] = [];
@@ -44,7 +47,7 @@ export async function storeUpload(
     headBytes += next.value.length;
   }
   const head = Buffer.concat(parts);
-  const type = sniffFileType(head, file.filename);
+  const type = sniff(head, file.filename);
   if (!type) {
     await drain(rest);
     throw new AppException('VAL-005', 'File type not allowed or not matching its name');

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  ACTIVITY_EVENT,
   apiClient,
   broadcast,
   onRemoteActivity,
@@ -16,7 +17,14 @@ import {
 export const IDLE_WARNING_MS = 60_000;
 /** Activity is shared with the other tabs at most this often, so working in one tab keeps them all signed in. */
 const BROADCAST_EVERY_MS = 15_000;
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'] as const;
+const ACTIVITY_EVENTS = [
+  'pointerdown',
+  'keydown',
+  'wheel',
+  'touchstart',
+  'mousemove',
+  ACTIVITY_EVENT,
+] as const;
 /**
  * The server counts only API requests as activity (MVP-168): while the user works without any (reading a long document),
  * a light authenticated request at most this often keeps the server's idle timer in step with this one.

@@ -336,6 +336,14 @@
     "RETAINER_DEPOSITED": "دفعة مقدمة",
     "PROCESS_STEP_COMPLETED": "إنجاز مرحلة قضائية",
     "PROCESS_STEP_UNDONE": "إلغاء إنجاز مرحلة قضائية",
-    "CLIENT_MESSAGE": "رسالة من الموكل"
+    "CLIENT_MESSAGE": "رسالة من الموكل",
+    "VOICE_NOTE_ADDED": "إضافة ملاحظة صوتية",
+    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية"
+  },
+  "voiceNoteStatus": {
+    "SCANNING": "قيد الفحص",
+    "READY": "جاهزة",
+    "QUARANTINED": "محجوبة",
+    "FAILED": "تعذّر الفحص"
   }
 }

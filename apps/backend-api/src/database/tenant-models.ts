@@ -34,6 +34,7 @@ export const TENANT_MODELS = [
   'ConflictOfInterest',
   'CaseTimelineEvent',
   'FileNote',
+  'VoiceNote',
   'TaskTemplate',
   'Task',
   // Invoice before TimeEntry (entries point at it); lines last of the three, so cleanup deletes them first.

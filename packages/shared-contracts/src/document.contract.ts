@@ -15,7 +15,7 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 export const OriginalFilenameSchema = plainText(255);
 
 /** Multipart form values are strings: only the words `true` and `false`. */
-const FormBoolean = z.enum(['true', 'false']).transform((v) => v === 'true');
+export const FormBoolean = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 /**
  * The text fields of `POST /documents` (multipart, D-126). They must come **before** the `file` part, so the file's access

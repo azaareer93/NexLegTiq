@@ -67,12 +67,17 @@ describe('AuditLogService (D-180)', () => {
   function setup(rows: unknown[] = [row(), row({ id: '01920000-0000-7000-8000-0000000000a2' })]) {
     const findMany = jest.fn().mockResolvedValue(rows);
     const db = {
-      auditLog: { findMany },
+      auditLog: {
+        findMany: (args: { where: { action?: string }; take?: number }) =>
+          // The look-up of hard-deleted notes (D-291), not the page of rows.
+          args.take ? findMany(args) : Promise.resolve([{ entityId: 'n1' }]),
+      },
       legalFile: { findMany: jest.fn().mockResolvedValue([]) },
       task: { findMany: jest.fn().mockResolvedValue([{ id: 't1' }]) },
       document: { findMany: jest.fn().mockResolvedValue([]) },
       session: { findMany: jest.fn().mockResolvedValue([]) },
       fileNote: { findMany: jest.fn().mockResolvedValue([]) },
+      voiceNote: { findMany: jest.fn().mockResolvedValue([]) },
       timeEntry: { findMany: jest.fn().mockResolvedValue([]) },
       witness: { findMany: jest.fn().mockResolvedValue([]) },
       office: { findFirstOrThrow: jest.fn().mockResolvedValue({ timezone: 'Asia/Hebron' }) },
@@ -126,7 +131,7 @@ describe('AuditLogService (D-180)', () => {
     expect(files.assertFileAccess).toHaveBeenCalledWith(FILE, 'read');
     // The file, its task, and the two value matches.
     expect(findMany.mock.calls[0][0].where.AND[1].OR[0]).toEqual({
-      entityId: { in: [FILE, 't1'] },
+      entityId: { in: [FILE, 't1', 'n1'] },
     });
     expect(findMany.mock.calls[0][0].where.AND[1].OR).toHaveLength(3);
   });
@@ -136,7 +141,7 @@ describe('AuditLogService (D-180)', () => {
     db.legalFile.findMany.mockResolvedValueOnce([{ id: FILE }]).mockResolvedValueOnce([]);
     await service.list({ limit: 50 });
     expect(findMany.mock.calls[0][0].where.AND[1].OR[1]).toEqual({
-      entityId: { notIn: [FILE, 't1'] },
+      entityId: { notIn: [FILE, 't1', 'n1'] },
     });
   });
 

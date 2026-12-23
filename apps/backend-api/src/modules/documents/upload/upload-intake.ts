@@ -76,9 +76,17 @@ export class UploadIntake {
   }
 
   /** Streams the file to storage; deleted again when it does not fit the quota. */
-  async store(file: IncomingFile, fileId: string, documentId: string): Promise<StoredUpload> {
-    const stored = await storeUpload(this.storage, file, (ext) =>
-      this.storage.keyFor(fileId, documentId, `${uuidV7()}.${ext}`),
+  async store(
+    file: IncomingFile,
+    fileId: string,
+    documentId: string,
+    sniff?: Parameters<typeof storeUpload>[3],
+  ): Promise<StoredUpload> {
+    const stored = await storeUpload(
+      this.storage,
+      file,
+      (ext) => this.storage.keyFor(fileId, documentId, `${uuidV7()}.${ext}`),
+      sniff,
     );
     try {
       await this.entitlements.assertStorageFor(BigInt(stored.sizeBytes));

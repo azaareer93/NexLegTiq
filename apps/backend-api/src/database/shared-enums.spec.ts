@@ -34,6 +34,8 @@ import {
   EVIDENCE_STRENGTHS,
   EVIDENCE_SUGGESTION_KINDS,
   EVIDENCE_SUGGESTION_STATUSES,
+  TRANSCRIPT_STATUSES,
+  VOICE_NOTE_STATUSES,
 } from '@nexlegtiq/shared-types';
 
 import {
@@ -72,6 +74,8 @@ import {
   EvidenceStrength,
   EvidenceSuggestionKind,
   EvidenceSuggestionStatus,
+  TranscriptStatus,
+  VoiceNoteStatus,
 } from '../generated/prisma/enums';
 
 /** The enums in shared-types are hand-written copies of the Prisma enums used by the apps and contracts. */
@@ -112,6 +116,8 @@ describe('shared-types enums match the Prisma schema', () => {
     ['ReminderStatus', REMINDER_STATUSES, ReminderStatus],
     ['ProductEventType', PRODUCT_EVENT_TYPES, ProductEventType],
     ['TemplateCategory', TEMPLATE_CATEGORIES, TemplateCategory],
+    ['VoiceNoteStatus', VOICE_NOTE_STATUSES, VoiceNoteStatus],
+    ['TranscriptStatus', TRANSCRIPT_STATUSES, TranscriptStatus],
   ] as const)('%s', (_name, shared, prisma) => {
     expect([...shared].sort()).toEqual(Object.values(prisma).sort());
   });

@@ -62,6 +62,14 @@ export const CLIENT_UPLOAD_STATUSES = [
 ] as const;
 export type ClientUploadStatus = (typeof CLIENT_UPLOAD_STATUSES)[number];
 
+/** Where a voice note's malware scan stands (D-291): playable only when READY. Mirrors the Prisma enum; labels: `enums.voiceNoteStatus.<VALUE>`. */
+export const VOICE_NOTE_STATUSES = ['SCANNING', 'READY', 'QUARANTINED', 'FAILED'] as const;
+export type VoiceNoteStatus = (typeof VOICE_NOTE_STATUSES)[number];
+
+/** A voice note's transcript (D-291): NONE until transcription exists; that story adds its own states. Mirrors the Prisma enum. */
+export const TRANSCRIPT_STATUSES = ['NONE'] as const;
+export type TranscriptStatus = (typeof TRANSCRIPT_STATUSES)[number];
+
 /** A portal conversation (D-280): CLOSED is read-only for both sides. Mirrors the Prisma enum. */
 export const PORTAL_THREAD_STATUSES = ['OPEN', 'CLOSED'] as const;
 export type PortalThreadStatus = (typeof PORTAL_THREAD_STATUSES)[number];

@@ -220,6 +220,50 @@
     "deleteTitle": "Delete this note?",
     "deleteBody": "The note is deleted for everyone. This cannot be undone."
   },
+  "voiceNotes": {
+    "title": "Voice notes",
+    "record": "Record voice note",
+    "upload": "Upload audio file",
+    "hint": "Up to {{minutes}} minutes per recording, or a WebM, Ogg, M4A, MP3 or WAV file up to {{max}} MB",
+    "recording": "Recording",
+    "stop": "Stop",
+    "discard": "Discard",
+    "preview": "Listen before saving",
+    "uploading": "Uploading voice note",
+    "saved": "Voice note saved. You can play it once it has been checked.",
+    "empty": "No voice notes on this case yet.",
+    "play": "Play",
+    "playNamed": "Play: {{name}}",
+    "of": "Voice note by {{name}}, {{date}}",
+    "unplayable": "This browser cannot play this audio file.",
+    "download": "Download",
+    "retry": "Check again",
+    "explain": {
+      "QUARANTINED": "Malware was found in this file, so it was deleted.",
+      "FAILED": "The check could not finish. The audio is kept; check it again to play it."
+    },
+    "problem": {
+      "unsupported": "This browser cannot record audio. Use an up-to-date browser, or upload an audio file.",
+      "denied": "The microphone is blocked. Allow it for this site in the browser settings, then try again.",
+      "noDevice": "No microphone was found. Connect one, or upload an audio file.",
+      "failed": "Recording did not work. Check that no other app is using the microphone, then try again."
+    },
+    "refused": {
+      "type": "This type of file is not accepted. Choose a WebM, Ogg, M4A, MP3 or WAV file.",
+      "size": "The file is larger than {{max}} MB",
+      "empty": "The file is empty"
+    },
+    "leaveTitle": "Leave without saving the voice note?",
+    "leaveBody": "The voice note is not saved yet and will be lost.",
+    "leave": "Leave",
+    "stay": "Stay on this page",
+    "deleteTitle": "Delete this voice note?",
+    "deleteBody": "The voice note is deleted for everyone. This cannot be undone.",
+    "ready": "The voice note is ready. Listen to it before saving.",
+    "interrupted": "Playback was interrupted. Check your connection, then play it again.",
+    "retryNamed": "Check again: {{name}}",
+    "deleteNamed": "Delete: {{name}}"
+  },
   "messages": {
     "empty": "No client has written on this file yet",
     "emptyHint": "Clients write from the portal; their messages appear here and you are notified.",

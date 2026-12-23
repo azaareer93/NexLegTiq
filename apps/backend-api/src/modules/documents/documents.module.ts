@@ -41,6 +41,6 @@ import { LegalFilesModule } from '../legal-files/legal-files.module';
     ClientUploadIntake,
     ClientUploadsService,
   ],
-  exports: [DocumentAccessService, ClientUploadIntake],
+  exports: [DocumentAccessService, ClientUploadIntake, UploadIntake],
 })
 export class DocumentsModule {}

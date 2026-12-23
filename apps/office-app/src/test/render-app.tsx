@@ -85,6 +85,8 @@ const SHELL_DEFAULTS = [
   http.get(api('time-entries/timer'), () => ok(null)),
   // The Parties tab's witnesses (D-163): none.
   http.get(api('cases/:id/witnesses'), () => ok([])),
+  // The Notes tab's voice notes (D-291): none.
+  http.get(api('cases/:id/voice-notes'), () => ok([])),
   // The office's file types (D-261).
   http.get(api('file-types'), () => ok(FILE_TYPE_OPTIONS)),
   // The Details tab's court process (D-273): none started, nothing suggested.

@@ -52,6 +52,8 @@
 - **FileClient** 🔒 (fileId, clientId, isPrimary; exactly one primary, at least one client) · **FileTeamMember** 🔒 (fileId, userId, role; one RESPONSIBLE_LAWYER and at most one PARALEGAL per file, mirrored by `responsibleLawyerId` / `responsibleParalegalId` — D-140).
 - **FileNumberSequence** 🔒 (officeId, year, typeCode, lastValue) — keyed by what the format shows (D-095).
 - **FileNote** 🔒 — fileId?, clientId?, authorId, body, isConfidential (encrypted when confidential), pinned.
+- **VoiceNote** 🔒 (D-291) — fileId, authorId, originalFilename, mimeType, sizeBytes, durationSeconds? (browser-measured),
+  checksumSha256, storageKey, `status: SCANNING|READY|QUARANTINED|FAILED`, isConfidential, `transcriptStatus: NONE`.
 - **CaseTimelineEvent** 🔒 — fileId, `eventType` (FILE_OPENED, FILE_CLOSED, FILE_REOPENED, FILE_REASSIGNED,
   SESSION_CREATED, SESSION_UPDATED, DOCUMENT_UPLOADED, DOCUMENT_SHARED, TASK_COMPLETED, PARTY_ADDED,
   WITNESS_STATEMENT_ADDED, SUMMARY_GENERATED, INVOICE_SENT, INVOICE_PAID, …), sourceType, sourceId (uuid),
@@ -138,7 +140,7 @@
 - **GeneratedDocument** 🔒 (D-283) — fileId, templateId (no FK) + templateName/templateUpdatedAt snapshot, language,
   `format: PDF|DOCX`, `status: QUEUED|READY|FAILED`, fieldsUsed/missingFields/overriddenFields (names only), documentId?
   (the generated Document, SET NULL), errorCode?, createdById, completedAt?.
-- Phase 2: EvidenceSuggestion, VoiceNote, IngestedEmail.
+- Phase 2: EvidenceSuggestion, IngestedEmail.
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|

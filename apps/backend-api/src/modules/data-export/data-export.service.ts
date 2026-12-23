@@ -128,7 +128,7 @@ export class DataExportService {
   async userExport(client: AuditClient): Promise<Record<string, unknown>> {
     const db = this.prisma.db;
     const userId = this.userId();
-    const [profile, tasks, timeEntries, notes, audit] = await Promise.all([
+    const [profile, tasks, timeEntries, notes, voiceNotes, audit] = await Promise.all([
       db.user.findUniqueOrThrow({
         where: { id: userId },
         select: {
@@ -147,6 +147,7 @@ export class DataExportService {
       db.task.findMany({ where: { OR: [{ assignedToId: userId }, { createdById: userId }] } }),
       db.timeEntry.findMany({ where: { userId } }),
       db.fileNote.findMany({ where: { authorId: userId } }),
+      db.voiceNote.findMany({ where: { authorId: userId }, omit: { storageKey: true } }),
       db.auditLog.findMany({
         where: { userId },
         orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
@@ -171,6 +172,7 @@ export class DataExportService {
           tasks,
           timeEntries,
           notes,
+          voiceNotes,
           audit,
         },
         (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v),

@@ -13,6 +13,7 @@ import { TenantProcessor } from '../../../common/queue/tenant-processor';
 import { TenantRunner } from '../../../common/tenancy/tenant-runner';
 import { AppConfig } from '../../../config/app-config';
 import { PrismaService } from '../../../database/prisma.service';
+import { VoiceNoteScan } from '../../voice-notes/voice-note-scan';
 import { ClientUploadScan } from '../client-upload-scan';
 import { DocumentExtraction } from '../document-extraction';
 import type { ProcessingFailure } from '../document-extraction';
@@ -22,10 +23,14 @@ import {
   PROCESS_DOCUMENT_JOB,
   SCAN_CLIENT_UPLOAD_JOB,
   SCAN_DOCUMENT_JOB,
+  SCAN_VOICE_NOTE_JOB,
+  VoiceNoteJobSchema,
 } from '../document-jobs';
-import type { ClientUploadJob, DocumentJob } from '../document-jobs';
+import type { ClientUploadJob, DocumentJob, VoiceNoteJob } from '../document-jobs';
 import { DocumentScan } from '../document-scan';
 import { UnreadableDocumentError } from '../extraction/extract-text';
+
+type OcrJob = DocumentJob | ClientUploadJob | VoiceNoteJob;
 
 /**
  * The single consumer of the `ocr` queue (D-126, D-132):
@@ -34,15 +39,17 @@ import { UnreadableDocumentError } from '../extraction/extract-text';
  * - `process-document`: text extraction and Tesseract OCR (`DocumentExtraction`, D-139); an unreadable file fails at once
  *   (no retry would help), other errors are retried; after the last failed attempt the document is FAILED with EXT-002.
  * - `scan-client-upload`: the scan of a client's portal upload (`ClientUploadScan`, D-187); FAILED after the last attempt.
+ * - `scan-voice-note`: the scan of a voice note (`VoiceNoteScan`, D-291); FAILED after the last attempt.
  * Concurrency and the attempt timeout come from `OCR_WORKER_CONCURRENCY` / `OCR_JOB_TIMEOUT_MS` when set.
  */
 @Injectable()
 @Processor(QUEUE.OCR, workerOptions(QUEUE.OCR))
-export class OcrProcessor
-  extends TenantProcessor<DocumentJob | ClientUploadJob>
-  implements OnApplicationBootstrap
-{
-  protected readonly schema = z.union([DocumentJobSchema, ClientUploadJobSchema]);
+export class OcrProcessor extends TenantProcessor<OcrJob> implements OnApplicationBootstrap {
+  protected readonly schema = z.union([
+    DocumentJobSchema,
+    ClientUploadJobSchema,
+    VoiceNoteJobSchema,
+  ]);
 
   constructor(
     tenant: TenantRunner,
@@ -50,6 +57,7 @@ export class OcrProcessor
     logger: PinoLogger,
     private readonly scan: DocumentScan,
     private readonly uploadScan: ClientUploadScan,
+    private readonly voiceNoteScan: VoiceNoteScan,
     private readonly extraction: DocumentExtraction,
     private readonly config: AppConfig,
   ) {
@@ -65,14 +73,16 @@ export class OcrProcessor
     return this.config.ocr.timeoutMs ?? policyMs;
   }
 
-  protected async handle(
-    job: Job<(DocumentJob | ClientUploadJob) & TenantJobData>,
-    signal: AbortSignal,
-  ): Promise<unknown> {
+  protected async handle(job: Job<OcrJob & TenantJobData>, signal: AbortSignal): Promise<unknown> {
     if (job.name === SCAN_CLIENT_UPLOAD_JOB) {
       const upload = ClientUploadJobSchema.safeParse(job.data);
       if (!upload.success) throw new UnrecoverableError('Invalid job payload');
       return { outcome: await this.uploadScan.run(upload.data, signal) };
+    }
+    if (job.name === SCAN_VOICE_NOTE_JOB) {
+      const note = VoiceNoteJobSchema.safeParse(job.data);
+      if (!note.success) throw new UnrecoverableError('Invalid job payload');
+      return { outcome: await this.voiceNoteScan.run(note.data, signal) };
     }
     const parsed = DocumentJobSchema.safeParse(job.data);
     if (!parsed.success) throw new UnrecoverableError('Invalid job payload');
@@ -129,6 +139,12 @@ export class OcrProcessor
       return async (data) => {
         const fields = ClientUploadJobSchema.safeParse(data);
         if (fields.success) await this.uploadScan.markFailed(fields.data);
+      };
+    }
+    if (name === SCAN_VOICE_NOTE_JOB) {
+      return async (data) => {
+        const fields = VoiceNoteJobSchema.safeParse(data);
+        if (fields.success) await this.voiceNoteScan.markFailed(fields.data);
       };
     }
     return null;

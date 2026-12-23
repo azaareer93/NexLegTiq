@@ -39,6 +39,7 @@
     "AuditLog": "Audit log",
     "Office": "Office",
     "FileNote": "Note",
+    "VoiceNote": "Voice note",
     "FileClient": "Case client",
     "FileTeamMember": "Case team",
     "Witness": "Witness",

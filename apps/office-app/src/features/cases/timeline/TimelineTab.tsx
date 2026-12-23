@@ -1,4 +1,5 @@
 import {
+  AudioOutlined,
   AuditOutlined,
   CalendarOutlined,
   CheckCircleOutlined,
@@ -60,6 +61,8 @@ const ICONS: Readonly<Record<string, React.ReactNode>> = {
   PROCESS_STEP_COMPLETED: <CheckCircleOutlined />,
   PROCESS_STEP_UNDONE: <RollbackOutlined />,
   CLIENT_MESSAGE: <MessageOutlined />,
+  VOICE_NOTE_ADDED: <AudioOutlined />,
+  VOICE_NOTE_DELETED: <AudioOutlined />,
 };
 
 /** Where an event's "open" goes: a hearing opens its drawer, documents and tasks their tab of the file. */
@@ -72,6 +75,7 @@ function sourceAction(event: TimelineEvent, open: Opener): (() => void) | null {
   }
   if (event.sourceType === 'Document') return () => open.tab('documents');
   if (event.sourceType === 'Task') return () => open.tab('tasks');
+  if (event.eventType === 'VOICE_NOTE_ADDED') return () => open.tab('notes');
   return null;
 }
 

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { CreateNoteRequest, Note, UpdateNoteRequest } from '@nexlegtiq/shared-contracts';
-import type { UserId } from '@nexlegtiq/shared-types';
 import { ClsService } from 'nestjs-cls';
 
+import { seesConfidentialNotes } from './confidential-notes';
 import { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
 import { CipherContexts } from '../../common/crypto/cipher-contexts';
@@ -13,7 +13,6 @@ import {
   ValidationException,
 } from '../../common/errors/app.exception';
 import { uuidV7 } from '../../common/ids/uuid-v7';
-import { assignedFilesWhere } from '../../common/rbac/case-scope';
 import { PrismaService } from '../../database/prisma.service';
 import { UnitOfWork } from '../../database/unit-of-work';
 import type { ScopedTransaction } from '../../database/unit-of-work';
@@ -95,14 +94,8 @@ export class NotesService {
     if (live === 0) throw new ResourceNotFoundException();
   }
 
-  /** Whether the caller may read the file's confidential notes: the office manager or someone assigned to it. */
-  private async seesFileConfidential(fileId: string): Promise<boolean> {
-    const { userId, role } = this.caller();
-    if (role === 'OFFICE_MANAGER') return true;
-    const assigned = await this.prisma.db.legalFile.count({
-      where: { AND: [{ id: fileId }, assignedFilesWhere(userId as UserId)] },
-    });
-    return assigned > 0;
+  private seesFileConfidential(fileId: string): Promise<boolean> {
+    return seesConfidentialNotes(this.prisma.db, this.caller(), fileId);
   }
 
   /** The confidential notes the caller may read: all, none, or (on a client) their own. */
