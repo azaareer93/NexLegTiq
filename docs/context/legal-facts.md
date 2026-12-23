@@ -12,24 +12,24 @@
 | Item | Status |
 |---|---|
 | Customer data (database, Redis, document storage, backups) is hosted **in the EU** — Germany or Finland | **Owner commitment** (D-021, Jira comment 2026-11-10 — no provider is contracted yet) — the FAQ's "AWS us-east-1" is wrong and must go |
-| The exact providers and country (VPS, managed Postgres, managed Redis, object storage, backup bucket) | **Pending owner** — nothing in the repo names one yet (`docs/runbooks/deploy.md`, `infra/staging/`); the legal text says "EU (Germany or Finland)" until they are contracted |
+| The exact providers and country (VPS, managed Postgres, managed Redis, object storage, email) | **Owner choice, not contracted yet** (D-294, 2026-11-27/12-06): Hetzner (Falkenstein, DE), Neon (Frankfurt, DE), Upstash (EU, Frankfurt), Cloudflare R2 (EU jurisdiction), Resend (Ireland, eu-west-1). The legal text keeps saying "EU" until the accounts exist; the backup bucket's second provider is still **pending owner** |
 | Static web apps (office app, portal, admin panel) are served by **Cloudflare Pages** (a global CDN — static files only, no customer data) | Fact (D-020, `ops-security.md`) |
 | AI text providers (OpenAI, Google Gemini) process redacted text **outside the EU** (their API endpoints are not EU-pinned: `api.openai.com`, `generativelanguage.googleapis.com`) | Fact — the transfer and its safeguard must be disclosed; **pending owner** (see §5) |
 | Google Vision (opt-in OCR) is called on the **EU endpoint** `eu-vision.googleapis.com` **by default**; production only refuses hosts outside `https://*.googleapis.com`, so a global or US endpoint is possible by configuration | Fact (D-142, `GOOGLE_VISION_ENDPOINT`); the text may say "EU endpoint" only while the deployment keeps the default |
 
 ## 2. Sub-processors actually used by the code
 
-Only these. Anything else on the current DPA/FAQ list (AWS, Supabase, Upstash, SendGrid, Stripe, PayPal) is **not used**
+Only these. Anything else on the current DPA/FAQ list (AWS, Supabase, SendGrid, Stripe, PayPal) is **not used**
 and must be removed, or named only once it is contracted.
 
 | Sub-processor (category) | Data it receives | When | Status |
 |---|---|---|---|
-| VPS host (API + worker containers) | everything the app processes | always | Category fact; **provider pending owner** (EU) |
-| Managed PostgreSQL 17 | all office data (encrypted storage is a provider requirement); sensitive ids also AES-256-GCM in the app (D-056) | always | Category fact; **provider pending owner** (EU) |
-| Managed Redis | queue jobs (ids, not documents), AI answers cache (office's own data, 24 h), WebSocket fan-out | always | Category fact; **provider pending owner** (EU) |
-| S3-compatible object storage | uploaded documents, office exports | always | Category fact; **provider pending owner** (EU) |
+| VPS host (API + worker containers) | everything the app processes | always | Category fact; provider **Hetzner**, Falkenstein DE (D-294, owner choice, not contracted yet) |
+| Managed PostgreSQL 17 | all office data (encrypted storage is a provider requirement); sensitive ids also AES-256-GCM in the app (D-056) | always | Category fact; provider **Neon**, Frankfurt DE (D-294, owner choice, not contracted yet) |
+| Managed Redis | queue jobs (ids, not documents), AI answers cache (office's own data, 24 h), WebSocket fan-out | always | Category fact; provider **Upstash**, EU (D-294, owner choice, not contracted yet) |
+| S3-compatible object storage | uploaded documents, office exports | always | Category fact; provider **Cloudflare R2**, EU jurisdiction (D-294, owner choice, not contracted yet) |
 | Backup bucket at a **second** provider | `age`-encrypted database dumps and a copy of documents (D-141) | once `BACKUP_ENABLED` | Category fact; **provider pending owner** (EU) |
-| Email delivery: SMTP relay **or Resend** (`EMAIL_PROVIDER`) | recipient address, name, the email's text and links | always | Fact (code supports exactly these two); **which one pending owner** |
+| Email delivery: **Resend** (`EMAIL_PROVIDER=resend`) | recipient address, name, the email's text and links | always | Fact (code supports SMTP or Resend); provider **Resend**, sending region Ireland eu-west-1 (D-294, owner choice 2026-12-06, not contracted yet) |
 | **OpenAI** (API) | PII-pseudonymized text of documents/hearings (§3) | only when AI is configured, in the plan and on for the office | Use: Fact (code sends `store: false`). Zero retention: **pending owner** — an account agreement with OpenAI (owner 7A, 2026-11-10) |
 | **Google Gemini** (API, paid account) | the same pseudonymized text, as primary or fallback provider | as above | Use: Fact. Paid account excluding training: **owner commitment** (7A) — nothing in the code enforces it |
 | **Google Cloud Vision** | **unredacted scan images** (scans cannot be redacted) | only offices that switch on `enableVisionOcr` (default off), on a plan with the `googleVisionOcr` flag and a page budget; never documents **the office has marked confidential** (no automatic detection) | Fact (D-142; owner 7A: listed as "only for offices that switch it on") |

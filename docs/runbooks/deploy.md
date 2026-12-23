@@ -13,21 +13,29 @@ ci.yml (lint · typecheck · test · build · secret scan)
 ```
 
 The host only needs Docker and SSH. Postgres 17 + pgvector, Redis and the bucket are managed services; the SPAs are on
-Cloudflare Pages. Nothing in the repo names a VPS provider yet; the region is the EU, Germany or Finland (D-021) — pick providers there and
-add them to `docs/context/legal-facts.md`.
+Cloudflare Pages. Providers (D-294, all in the EU per D-021): **Hetzner** CPX21 in Falkenstein (host), **Neon** Frankfurt
+(Postgres 17 + pgvector), **Upstash** EU (Redis, fixed plan), **Cloudflare R2** with the EU jurisdiction (documents),
+**Resend** in eu-west-1 (email), Cloudflare Registrar/DNS/Pages/Access. Host names, on one registrable domain (D-089):
+`staging.api.<domain>` (API, DNS only), `staging.app.`, `staging.portal.`, `staging.admin.` (Pages). These names are
+two levels deep, which Cloudflare's free Universal SSL certificate does not cover: that is fine here because the API
+record is DNS only (Caddy gets its own Let's Encrypt certificate) and each Pages custom domain gets its own certificate.
+Never turn on the orange-cloud proxy for a two-level name without an Advanced Certificate (paid).
 
 ## First setup (once)
 
-1. **Managed services** — Postgres 17 with `vector`, `pg_trgm`, `unaccent`, `citext`; run `docs/runbooks/db-roles.sql` as
-   the admin and set passwords for `nexlegtiq_migrator` and `nexlegtiq_app`. A Redis with TLS. A private bucket
+1. **Managed services** — Postgres 17 with `vector`, `pg_trgm`, `unaccent`, `citext` (Neon project in Frankfurt); run
+   `docs/runbooks/db-roles.sql` as the admin and set passwords for `nexlegtiq_migrator` and `nexlegtiq_app`. Both URLs use
+   Neon's **direct** host (not `-pooler`). A Redis with TLS (Upstash EU, **fixed** plan: BullMQ issues commands even
+   when idle). A Resend domain in eu-west-1 with its DNS records on Cloudflare. In R2, create the bucket with the EU
+   jurisdiction (the S3 endpoint is then `https://<account-id>.eu.r2.cloudflarestorage.com`). A private bucket
    (`nexlegtiq-documents-staging`) with an access key limited to it, and a **CORS rule** letting the office app read
    document previews (D-143): `GET`, `HEAD` from the office-app origin(s) only (the Pages domain and its custom domain),
    headers `*`, max age 3600 — never `*` as an origin. Without it the preview drawer shows "download failed" while
    downloads still work.
-2. **Host** — a VPS with ≥ 4 GB RAM (ClamAV alone needs ~1.5 GB), Docker Engine + compose plugin, ports 80/443 open,
+2. **Host** — a VPS with ≥ 4 GB RAM (Hetzner CPX21, Falkenstein, Ubuntu LTS; a Hetzner Cloud Firewall with 22/80/443 in) (ClamAV alone needs ~1.5 GB), Docker Engine + compose plugin, ports 80/443 open,
    everything else closed. Create a `deploy` user in the `docker` group, allow only key login, and
-   `sudo install -d -o deploy -m 700 /opt/nexlegtiq/staging`. Point `STAGING_API_DOMAIN` (DNS A/AAAA, **not** proxied
-   by a CDN: Caddy must see client IPs, `TRUST_PROXY_HOPS=1`) at it.
+   `sudo install -d -o deploy -m 700 /opt/nexlegtiq/staging`. Point `STAGING_API_DOMAIN` (DNS A/AAAA, **DNS only** — grey cloud in Cloudflare, never
+   proxied: Caddy must see client IPs, `TRUST_PROXY_HOPS=1`) at it.
 3. **Deploy key** — `ssh-keygen -t ed25519 -C deploy-staging -f deploy-staging` on your machine; the public key goes into
    `~deploy/.ssh/authorized_keys`, the private key into the secret below. Host key: `ssh-keyscan -t ed25519 <host>`,
    checked against the provider console's fingerprint.
@@ -36,7 +44,7 @@ add them to `docs/context/legal-facts.md`.
      filled-in `infra/staging/app.env.example`; `OFFICE_APP_URL` must be the office SPA's exact origin — scheme and
      host as the browser shows them — or every office refresh answers 403, D-268), `STAGING_MIGRATE_DATABASE_URL`
      (the migrator role's URL, TLS);
-   - variables: `STAGING_SSH_TARGET` (`deploy@<host>`), `STAGING_API_DOMAIN` (`api.staging.<domain>`),
+   - variables: `STAGING_SSH_TARGET` (`deploy@<host>`), `STAGING_API_DOMAIN` (`staging.api.<domain>`),
      `STAGING_ALLOWED_IPS` (CIDRs separated by spaces — the office, your home, testers; everyone else gets 403).
 5. **Repository variable** `STAGING_DEPLOY=true` switches the deploy job on (images are built either way).
 6. **SPAs** — Cloudflare Pages Git integration, one project per app (office-app first): build command
