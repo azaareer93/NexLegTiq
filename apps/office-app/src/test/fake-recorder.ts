@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
 
 /** jsdom has no media devices: a `MediaRecorder` and a microphone the test drives. */
 export class FakeRecorder {
@@ -28,7 +28,7 @@ export class FakeRecorder {
 }
 
 /** Installs the fakes; returns the microphone's track (`stop` = released) and the permission prompt. */
-export function fakeMicrophone() {
+export function fakeMicrophone(): { track: { stop: Mock }; getUserMedia: Mock } {
   const track = { stop: vi.fn() };
   const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [track] });
   FakeRecorder.supported = ['audio/webm;codecs=opus'];
