@@ -1,7 +1,7 @@
 import type { Case } from '@nexlegtiq/shared-contracts';
 import { permissionsFor } from '@nexlegtiq/shared-types';
 import type { Role } from '@nexlegtiq/shared-types';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { HttpResponse } from 'msw';
 
@@ -226,6 +226,7 @@ describe('file page', () => {
       expect(screen.queryByTestId('tab-audit')).toBeNull();
       // The AI tab loads its summaries, documents and quota: answer them as empty.
       server.use(
+        http.get(api(`cases/${ID}/similar`), () => ok([])),
         http.get(api('ai/summaries'), () => ok([])),
         http.get(api('ai/usage'), () =>
           ok({ used: 0, quota: null, remaining: null, resetsAt: '2026-12-01T00:00:00.000Z' }),
@@ -245,6 +246,7 @@ describe('file page', () => {
       fireEvent.click(screen.getByTestId('tab-ai'));
       await waitFor(() => expect(router.state.location.search).toBe('?tab=ai'));
       expect(await screen.findByTestId('ai-tab')).toBeTruthy();
+      expect(screen.getByTestId('similar-cases')).toBeTruthy();
       fireEvent.click(screen.getByTestId('tab-details'));
       await waitFor(() => expect(router.state.location.search).toBe(''));
       // Tab switches replace the history entry, so "back" leaves the file.
@@ -456,6 +458,32 @@ describe('file page', () => {
       expect(screen.getByTestId('case-archived-banner')).toBeTruthy();
       expect(screen.queryByTestId('case-actions')).toBeNull();
       expect(screen.queryByTestId('case-edit')).toBeNull();
+    },
+    SLOW,
+  );
+
+  it(
+    'should keep nothing of one file open when going to another that is already loaded (D-289)',
+    async () => {
+      setViewport(1280);
+      asRole('OFFICE_MANAGER');
+      serveFile();
+      const other = '01920000-0000-7000-8000-0000000001f9';
+      server.use(
+        http.get(api(`cases/${other}`), () => ok({ ...FILE, id: other, title: 'Shop rent' })),
+        http.get(api(`cases/${other}/sessions`), () => HttpResponse.json(EMPTY_PAGE)),
+      );
+      const { router } = renderApp(`/cases/${other}`);
+      await page();
+      await act(() => router.navigate(`/cases/${ID}`));
+      await waitFor(() =>
+        expect(within(screen.getByTestId('case-heading')).queryByText('Shop rent')).toBeNull(),
+      );
+      fireEvent.click(screen.getByTestId('case-edit'));
+      expect(await screen.findByTestId('case-title-input')).toBeTruthy();
+      await act(() => router.navigate(`/cases/${other}`));
+      expect(within(screen.getByTestId('case-heading')).getByText('Shop rent')).toBeTruthy();
+      expect(screen.queryByTestId('case-title-input')).toBeNull();
     },
     SLOW,
   );
