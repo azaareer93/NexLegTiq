@@ -297,5 +297,12 @@
     "reject": "Reject",
     "unlink": "Unlink",
     "dismissMissing": "Dismiss"
+  },
+  "similar": {
+    "title": "Similar cases",
+    "score": "{{percent}}% similar",
+    "closed": "Closed {{date}}",
+    "empty": "No similar cases yet",
+    "emptyHint": "Cases of your office that are close to this one appear here."
   }
 }

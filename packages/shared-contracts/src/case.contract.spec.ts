@@ -1,4 +1,9 @@
-import { CaseQuerySchema, CreateCaseSchema, UpdateCaseSchema } from './case.contract.js';
+import {
+  CaseQuerySchema,
+  CreateCaseSchema,
+  SimilarCasesQuerySchema,
+  UpdateCaseSchema,
+} from './case.contract.js';
 
 const CLIENT = '01920000-0000-7000-8000-0000000000c1';
 const LAWYER = '01920000-0000-7000-8000-000000000002';
@@ -105,5 +110,15 @@ describe('CaseQuerySchema', () => {
     { search: 'a\u202Eb' },
   ])('should refuse %j', (query) => {
     expect(CaseQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('SimilarCasesQuerySchema (D-289)', () => {
+  it('should default to 10 files and take 1 to 50', () => {
+    expect(SimilarCasesQuerySchema.parse({})).toEqual({ limit: 10 });
+    expect(SimilarCasesQuerySchema.parse({ limit: '50' })).toEqual({ limit: 50 });
+    for (const limit of ['0', '51', '1.5', 'x']) {
+      expect(SimilarCasesQuerySchema.safeParse({ limit }).success).toBe(false);
+    }
   });
 });

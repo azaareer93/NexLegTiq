@@ -193,7 +193,7 @@ export class SearchService {
 }
 
 /** Rows in the order of `ids` (the rank); ids the access re-check dropped are left out. */
-function inOrder<T extends { id: string }>(ids: readonly string[], rows: readonly T[]): T[] {
+export function inOrder<T extends { id: string }>(ids: readonly string[], rows: readonly T[]): T[] {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.flatMap((id) => byId.get(id) ?? []);
 }

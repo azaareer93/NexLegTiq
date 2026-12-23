@@ -38,6 +38,11 @@ export class AiAccess {
     if (!configured) {
       throw new AiFinalException('AI-001', 'No AI provider is configured');
     }
+    await this.assertOfficeAllows();
+  }
+
+  /** The office's switch and plan alone: for reads that call no provider, whatever is configured (D-289). */
+  async assertOfficeAllows(): Promise<void> {
     const settings = await this.prisma.db.officeSettings.findFirst({ select: { enableAi: true } });
     if (settings?.enableAi === false) {
       throw new AppException('AI-005', 'AI is disabled for this office');

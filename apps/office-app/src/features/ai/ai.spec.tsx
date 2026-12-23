@@ -152,6 +152,7 @@ function serve(state: { items: AiSummaryListItem[] }) {
   server.use(
     http.get(api(`cases/${ID}`), () => ok(FILE)),
     http.get(api(`cases/${ID}/documents`), () => documentPage.clone()),
+    http.get(api(`cases/${ID}/similar`), () => ok([])),
     http.get(api('ai/summaries'), () => ok(state.items)),
     http.get(api('ai/usage'), () => ok(USAGE)),
     http.post(api('ai/summaries'), async ({ request }) => {

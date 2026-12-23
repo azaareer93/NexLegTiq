@@ -235,6 +235,18 @@ describe('casesApi', () => {
   };
   const pagination = { page: 2, limit: 20, total: 21, totalPages: 2, hasMore: false };
 
+  it('should read the similar files of a file (D-289)', async () => {
+    const { id, fileNumber, title, fileType, fileTypeName, status, isConfidential } = row;
+    const file = { id, fileNumber, title, fileType, fileTypeName, status, isConfidential };
+    const similar = [{ ...file, closingDate: null, score: 0.8 }];
+    server.use(
+      http.get(url(`cases/${row.id}/similar`), () =>
+        HttpResponse.json({ success: true, data: similar, meta }),
+      ),
+    );
+    await expect(setup('access-1').cases.similar(row.id)).resolves.toEqual(similar);
+  });
+
   it("should read a file's timeline page by cursor and types (D-150)", async () => {
     let query = '';
     const page = {
