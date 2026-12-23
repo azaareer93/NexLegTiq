@@ -171,6 +171,30 @@ describe('aiApi research (D-256)', () => {
   });
 });
 
+describe('aiApi case questions (D-290)', () => {
+  it('should queue a question about a file and read its answer', async () => {
+    const answer = {
+      status: 'NOT_FOUND',
+      answer: null,
+      citations: [],
+      documentsSearched: 2,
+      language: 'EN',
+      provider: 'fake',
+      model: 'fake-1',
+      promptVersion: 'case-qa.v1',
+      createdAt: '2026-12-23T09:00:00.000Z',
+    };
+    server.use(
+      http.post(url(`cases/${FILE}/questions`), () => ok({ jobId: JOB, status: 'QUEUED' }, 202)),
+      http.get(url(`cases/${FILE}/questions/${JOB}`), () => ok(answer)),
+    );
+    await expect(
+      api().askCase(FILE, { question: 'When was it signed?', language: 'EN' }),
+    ).resolves.toEqual({ jobId: JOB, status: 'QUEUED' });
+    await expect(api().caseAnswer(FILE, JOB)).resolves.toEqual(answer);
+  });
+});
+
 describe('aiApi contract analysis (D-282)', () => {
   const ANALYSIS = {
     id: '01920000-0000-7000-8000-0000000000c1',

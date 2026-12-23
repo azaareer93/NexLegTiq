@@ -40,14 +40,14 @@ export interface EvidenceMaterial {
 }
 
 const TAG = 'material';
-const wrap = (value: string): string =>
+export const wrapMaterial = (value: string): string =>
   `<${TAG}>\n${value.replace(/<\/?\s*material\s*>/gi, (tag) => tag.replace(/</g, '‹'))}\n</${TAG}>`;
 
 /**
  * The redactor reads the JSON, where a line break is the characters `\n`: the letter would hide the name, id or phone after
- * it. So no character JSON escapes as a letter is left; NFKC before `wrap` also catches full-width tags.
+ * it. So no character JSON escapes as a letter is left; NFKC before `wrapMaterial` also catches full-width tags.
  */
-const plain = (value: string): string =>
+export const plainMaterial = (value: string): string =>
   value.normalize('NFKC').replace(/[\s\p{Cc}\p{Cs}]+/gu, ' ');
 
 const TASK = [
@@ -72,9 +72,9 @@ export const EVIDENCE_SUGGESTIONS_V1 = {
     return {
       version: this.version,
       system: [LEGAL_ASSISTANT_V1.system(language), TASK].join('\n'),
-      user: wrap(
+      user: wrapMaterial(
         JSON.stringify(material, (_key, value: unknown) =>
-          typeof value === 'string' ? plain(value) : value,
+          typeof value === 'string' ? plainMaterial(value) : value,
         ),
       ),
     };

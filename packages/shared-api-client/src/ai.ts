@@ -5,6 +5,7 @@ import {
   AiSummaryListItemSchema,
   AiSummarySchema,
   AiUsageSummarySchema,
+  CaseAnswerSchema,
   ContractAnalysisSchema,
   LegalResearchSchema,
   TaskSchema,
@@ -17,6 +18,8 @@ import type {
   AiSummary,
   AiSummaryListItem,
   AiUsageSummary,
+  AskCaseQuestionRequest,
+  CaseAnswer,
   ContractAnalysis,
   CreateAiSummaryRequest,
   CreateContractAnalysisRequest,
@@ -120,6 +123,22 @@ export function aiApi(client: ApiClient) {
           body,
         },
         ContractAnswerSchema,
+      ),
+    /** A question about a file, answered from its documents (D-290): a job to follow. */
+    askCase: (fileId: string, body: AskCaseQuestionRequest): Promise<AiJobAccepted> =>
+      client.request(
+        { method: 'POST', path: `cases/${encodeURIComponent(fileId)}/questions`, body },
+        AiJobAcceptedSchema,
+      ),
+    /** The answer of a finished question of the caller (kept 24 h). */
+    caseAnswer: (fileId: string, jobId: string, signal?: AbortSignal): Promise<CaseAnswer> =>
+      client.request(
+        {
+          method: 'GET',
+          path: `cases/${encodeURIComponent(fileId)}/questions/${encodeURIComponent(jobId)}`,
+          signal,
+        },
+        CaseAnswerSchema,
       ),
     usage: (signal?: AbortSignal): Promise<AiUsageSummary> =>
       client.request({ method: 'GET', path: 'ai/usage', signal }, AiUsageSummarySchema),

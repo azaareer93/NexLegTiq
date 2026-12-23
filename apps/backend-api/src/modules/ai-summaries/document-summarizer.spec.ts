@@ -29,6 +29,7 @@ const FILE = {
   clients: [],
   parties: [],
   teamMembers: [],
+  witnesses: [],
 };
 
 function setup({

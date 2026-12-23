@@ -14,6 +14,7 @@ import { openDownload } from './open-download';
 import { PreviewPane } from './PreviewPane';
 import { QueryError } from './QueryError';
 import { TextPane } from './TextPane';
+import type { TextPassage } from './TextPane';
 import { useDocumentDetail, useDownloadDocument } from './use-document-preview';
 import { VersionsPane } from './VersionsPane';
 import { useAiUsage } from '../../../ai/use-ai';
@@ -35,24 +36,26 @@ type TabKey = 'preview' | 'text' | 'versions' | 'analysis';
 /**
  * A document opened from the Documents tab (D-143): preview, extracted text and versions, and a download of the current
  * version. Tabs mount when first shown, so a preview, a text page and a download link (each an audit row, D-128) are
- * asked for only when the user looks at them.
+ * asked for only when the user looks at them. With a `passage` it opens on the text, at that passage (D-290).
  */
 export function DocumentPreviewDrawer({
   fileId,
   documentId,
   canUpload,
+  passage,
   onClose,
 }: {
   readonly fileId: string;
   readonly documentId: string;
   readonly canUpload: boolean;
+  readonly passage?: TextPassage;
   readonly onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
   const { notify } = useApiErrorHandler();
   const detail = useDocumentDetail(fileId, documentId);
   const download = useDownloadDocument();
-  const [tab, setTab] = useState<TabKey>('preview');
+  const [tab, setTab] = useState<TabKey>(passage ? 'text' : 'preview');
   const showsAi = useShowsAi();
   const document = detail.data;
   const body = () => {
@@ -74,7 +77,9 @@ export function DocumentPreviewDrawer({
           {
             key: 'text',
             label: t('documents.preview.tabs.text'),
-            children: <TextPane key={document.currentVersion} document={document} />,
+            children: (
+              <TextPane key={document.currentVersion} document={document} passage={passage} />
+            ),
           },
           {
             key: 'versions',

@@ -37,6 +37,7 @@ const FILE_PEOPLE = {
     },
   },
   teamMembers: { select: { user: { select: { fullName: true } } } },
+  witnesses: { select: { fullName: true } },
 } as const;
 
 interface FilePeople {
@@ -59,6 +60,7 @@ interface FilePeople {
     };
   }[];
   teamMembers: { user: { fullName: string } }[];
+  witnesses: { fullName: string }[];
 }
 
 const present = (values: readonly (string | null)[]): string[] => [
@@ -66,8 +68,8 @@ const present = (values: readonly (string | null)[]): string[] => [
 ];
 
 /**
- * Who the PII redactor must hide in a file's documents (D-057, D-131): its clients and their contact persons, parties and their legal representatives, and team as people, and
- * the companies and bodies among them as organisations (matched whole only).
+ * Who the PII redactor must hide in a file's documents (D-057, D-131): its clients and their contact persons, parties and their legal representatives, witnesses and team as people, and the
+ * companies and bodies among them as organisations (matched whole only).
  */
 export async function fileRedactionContext(
   db: FileReader,
@@ -82,6 +84,7 @@ export async function fileRedactionContext(
     names: present([
       file.responsibleLawyer.fullName,
       ...file.teamMembers.map(({ user }) => user.fullName),
+      ...file.witnesses.map((witness) => witness.fullName),
       ...people.flatMap((client) => [client.displayName, client.fullName]),
       ...parties.filter((party) => party.isIndividual).map((party) => party.fullName),
       ...parties.map((party) => party.legalRepresentative),

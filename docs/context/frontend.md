@@ -45,6 +45,7 @@ Implementation, menu permissions and placeholder/403/404 pages: D-091 (`apps/off
   + tabs **Details, Sessions, Documents, Evidence (D-287), Parties, Timeline, Tasks, Billing, AI (summaries and similar cases, D-289), Notes, Client messages (D-288), Audit**, tab in URL.
   Details: fields + client/court/judge/billing cards, next-hearing card with reminders, key counts.
   Documents: folder tree + list, upload dragger (multi), status/OCR chips, version history, share-with-client toggle, preview drawer (PDF/image preview, extracted text with search, versions + new version, D-143).
+  AI: questions about the file with clickable sources that open the drawer's text at the passage (D-290), document summaries (D-148).
   Parties: grouped by role, conflict warning banner. Timeline: grouped by month, icons per event type.
   Tasks: Kanban (TODO/IN_PROGRESS/BLOCKED/DONE, @dnd-kit) + list view. Billing: timer, time entries, invoices, retainer.
   AI: summaries per document/session with disclaimer, "generate", "create tasks from next steps".

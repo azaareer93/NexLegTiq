@@ -179,6 +179,7 @@ describe('SessionSummarizer (D-179)', () => {
           clients: [],
           parties: [],
           teamMembers: [],
+          witnesses: [],
         }),
       },
     };

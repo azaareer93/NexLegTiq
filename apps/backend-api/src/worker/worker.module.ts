@@ -16,6 +16,7 @@ import { SessionSummarizer } from '../modules/ai-summaries/session-summarizer';
 import { InvitationLinks } from '../modules/auth/invitation-links';
 import { PasswordResetLinks } from '../modules/auth/password-reset-links';
 import { VerificationLinks } from '../modules/auth/verification-links';
+import { CaseAnswerer } from '../modules/case-qa/case-answerer';
 import { ContractAnalyzer } from '../modules/contract-analysis/contract-analyzer';
 import { OfficeExportBuilder } from '../modules/data-export/office-export.builder';
 import { ClientUploadScan } from '../modules/documents/client-upload-scan';
@@ -86,6 +87,7 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     AiProcessor,
     DocumentSummarizer,
     ContractAnalyzer,
+    CaseAnswerer,
     EmbeddingIndexer,
     EmbeddingQueue,
     EvidencePassages,

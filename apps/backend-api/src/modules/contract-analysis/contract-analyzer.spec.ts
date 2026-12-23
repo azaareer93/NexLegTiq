@@ -37,6 +37,7 @@ const FILE = {
   clients: [],
   parties: [],
   teamMembers: [],
+  witnesses: [],
 };
 const P2002 = Object.assign(new Error('unique'), {
   name: 'PrismaClientKnownRequestError',

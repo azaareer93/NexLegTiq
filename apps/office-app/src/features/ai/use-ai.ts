@@ -2,6 +2,7 @@ import { aiApi, tasksApi } from '@nexlegtiq/shared-api-client';
 import type {
   AiFeedbackRequest,
   AiJob,
+  AskCaseQuestionRequest,
   CreateAiSummaryRequest,
   CreateContractAnalysisRequest,
   CreateTaskRequest,
@@ -23,6 +24,7 @@ export const aiKeys = {
   session: (sessionId: string) => ['ai', 'summaries', 'session', sessionId] as const,
   job: (jobId: string) => ['ai', 'job', jobId] as const,
   contract: (documentId: string) => ['ai', 'contract', documentId] as const,
+  caseAnswer: (jobId: string) => ['ai', 'case-answer', jobId] as const,
 };
 
 /** Milliseconds between job checks while the socket is silent (the fallback to `ai.job.*` events). */
@@ -142,3 +144,16 @@ export function useCreateTasksFromRecommendations() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['tasks'] }),
   });
 }
+
+/** A question about a file (D-290): the queued job is followed by the caller. */
+export const useAskCase = (fileId: string) =>
+  useMutation({ mutationFn: (body: AskCaseQuestionRequest) => ai.askCase(fileId, body) });
+
+/** The answer of a finished question (kept 24 h on the server). */
+export const useCaseAnswer = (fileId: string, jobId: string, ready: boolean) =>
+  useQuery({
+    queryKey: aiKeys.caseAnswer(jobId),
+    queryFn: ({ signal }) => ai.caseAnswer(fileId, jobId, signal),
+    enabled: ready,
+    retry: false,
+  });
