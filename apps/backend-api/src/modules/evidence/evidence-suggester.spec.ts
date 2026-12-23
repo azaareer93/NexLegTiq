@@ -54,6 +54,7 @@ function setup({
         clients: [],
         parties: [],
         teamMembers: [],
+        witnesses: [],
       }),
     },
     fileClaim: { findMany: jest.fn().mockResolvedValue(claims) },

@@ -90,6 +90,7 @@
     "matches_one": "{{count}} match on this page",
     "matches_other": "{{count}} matches on this page",
     "textPending": "The text is not ready yet. It appears once the document has been read.",
+    "passageOlder": "The quote comes from an earlier version of this document, so it cannot be located in the current text.",
     "textNone": "No text was extracted from this document.",
     "newVersion": "Upload a new version",
     "pickFile": "Choose file",

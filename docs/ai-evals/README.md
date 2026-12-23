@@ -24,5 +24,8 @@ never a real or anonymised client file. Changing a reference summary needs the o
 **Evidence suggestions** (`--feature evidence`, D-281; fixtures in `fixtures/evidence/`, 3 files): recall and precision of the
 claim–document pairs ≥ 70 %, excerpts found in their document ≥ 90 %, missing evidence named for unsupported claims ≥ 90 %,
 schema ≥ 95 % — provisional until the first real run.
+**Case questions** (`--feature case-qa`, D-290; fixtures in `fixtures/case-qa/`, 10 questions on 2 files): citation precision
+and recall ≥ 80 %, citations passing the check ≥ 90 %, unanswerable questions said to be so ≥ 90 %, schema ≥ 95 % —
+provisional until the first real run.
 
 `--provider fake` answers with the references and only checks that the harness works.

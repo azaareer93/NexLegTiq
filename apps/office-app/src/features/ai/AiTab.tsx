@@ -16,7 +16,7 @@ import { isolate } from '@nexlegtiq/shared-utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Flex, Tag } from 'antd';
 import type { TFunction } from 'i18next';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GeneratePanel } from './GeneratePanel';
@@ -26,6 +26,10 @@ import { apiClient } from '../auth';
 import { useDocuments } from '../cases/documents/use-documents';
 import { canWriteConfidentialNotes } from '../cases/file-page';
 import { noteKeys } from '../cases/notes/use-notes';
+
+const AskCasePanel = lazy(async () => ({
+  default: (await import('./AskCasePanel')).AskCasePanel,
+}));
 
 const cases = casesApi(apiClient);
 const NOTE_MAX = 10_000;
@@ -196,6 +200,9 @@ function AiBody({ fileId, canWriteNotes, canConfidential, items, usage, onOff }:
 
   return (
     <Flex vertical gap={16} data-testid="ai-tab">
+      <Suspense fallback={<LoadingSkeleton rows={2} />}>
+        <AskCasePanel fileId={fileId} onAiOff={onOff} />
+      </Suspense>
       <Flex gap={8} wrap align="start" justify="space-between">
         <GeneratePanel
           documents={documents.data?.items ?? []}
@@ -234,7 +241,7 @@ function AiBody({ fileId, canWriteNotes, canConfidential, items, usage, onOff }:
   );
 }
 
-/** The file's AI tab (D-148): summaries of its documents, a picker to summarise another, quota and states. */
+/** The file's AI tab (D-148): questions about the file (D-290), summaries of its documents, a picker to summarise another, quota and states. */
 export function AiTab({
   file,
   user,

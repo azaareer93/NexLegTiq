@@ -8,6 +8,7 @@ export * from './ai.contract.js';
 export * from './audit.contract.js';
 export * from './auth.contract.js';
 export * from './calendar-feed.contract.js';
+export * from './case-question.contract.js';
 export * from './case.contract.js';
 export * from './client-portal.contract.js';
 export * from './client-upload.contract.js';

@@ -5,6 +5,21 @@
     "reportIssue": "Report an issue",
     "switchTo": "Generate in {{language}}"
   },
+  "ask": {
+    "title": "Ask about this file",
+    "question": "Your question",
+    "hint": "Answered only from this file's documents that you can see. Each question is answered on its own.",
+    "submit": "Ask",
+    "pending": "Searching the file's documents…",
+    "failed": "The answer could not be prepared",
+    "notFound": "The file's documents do not answer this question",
+    "notFoundHint": "Try other words, or check that the document is uploaded and ready.",
+    "partial": "Partially verified answer",
+    "partialHint": "One or more sources were removed because they did not match the documents. Check the answer before relying on it.",
+    "sources": "Sources",
+    "openSource": "Open source {{number}}: {{name}}",
+    "place": "Version {{version}} · passage {{passage}}"
+  },
   "copy": {
     "done": "Summary copied to the case notes",
     "heading": "AI summary of {{name}} ({{language}})"

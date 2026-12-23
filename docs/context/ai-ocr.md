@@ -32,6 +32,7 @@ flag, the office opt-in `enableVisionOcr` and the monthly page budget `ocrPagesM
 | Session summary + next steps (P0) | `POST sessions/:id/outcome` with minutes > 100 words, or manual | `SessionSummarySchema { summary, keyFacts[], nextSteps[{action, dueInDays?}], riskAssessment: LOW|MEDIUM|HIGH }` |
 | Witness statement summary (P1-in-MVP) | manual | same as document summary |
 | Evidence suggestions (Phase 2) | manual, `POST cases/:id/evidence-suggestions` | `EvidenceOutputSchema { claims[{claim, evidence[{document, excerpt, strength, rationale}], missing[]}] }` — five claims per call, excerpts checked against the text; one counted operation (D-281) |
+| Case questions (Phase 2) | manual, `POST cases/:id/questions` | `CaseQaOutputSchema { found, answer, citations[{passage, quote}] }` — the 8 nearest chunks of the file's visible documents, citations checked against them, answer kept 24 h; one counted operation (D-290) |
 "Create tasks from next steps" creates Task rows with `sourceType=AI_NEXT_STEP` after the user confirms (never silently).
 
 Implementation (D-130, `apps/backend-api/src/modules/ai`): `AiExecutor.execute` / `BaseAiService`, `AiProviders` (OpenAI and
@@ -78,5 +79,5 @@ Embeddings foundation (D-271): document chunks and a file profile vector (pgvect
 `embed` job on the `ai` queue; `AI_EMBEDDING_PROVIDER` switches it on, `backfill-embeddings` embeds existing data.
 Contract analysis vs the file's jurisdiction (D-282): `analyze-contract` job, `contract_analyses` (append-only), quotes checked
 against the text; the UI is a tab of the document drawer whose recommendations become tasks after a confirm (D-285). Evidence suggestions, similar cases via
-pgvector (text-embedding-3-small 1536), case Q&A with RAG, drafting from templates, voice transcription (Google STT), email ingestion,
+pgvector (text-embedding-3-small 1536), case questions with cited sources (D-290), drafting from templates, voice transcription (Google STT), email ingestion,
 hallucination/bias detectors.
