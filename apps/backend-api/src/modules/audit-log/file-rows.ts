@@ -9,7 +9,7 @@ type Db = PrismaService['db'];
  * shortcut: child ids are read per request and JSON values scanned without an index; a `file_id` column on the audit
  * log when a file's history grows slow.
  */
-/** The files and their tasks, documents, hearings, notes, time entries and witnesses: the ids their audit rows carry. */
+/** The files and their tasks, documents, hearings, notes, voice notes, time entries and witnesses: the ids their audit rows carry. */
 export async function fileEntityIds(db: Db, fileIds: readonly string[]): Promise<string[]> {
   const where = { fileId: { in: [...fileIds] } };
   const select = { id: true } as const;
@@ -18,6 +18,7 @@ export async function fileEntityIds(db: Db, fileIds: readonly string[]): Promise
     db.document.findMany({ where, select }),
     db.session.findMany({ where, select }),
     db.fileNote.findMany({ where, select }),
+    db.voiceNote.findMany({ where, select }),
     db.timeEntry.findMany({ where, select }),
     db.witness.findMany({ where, select }),
   ]);

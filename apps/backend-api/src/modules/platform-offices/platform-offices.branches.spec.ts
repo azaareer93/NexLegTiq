@@ -57,6 +57,7 @@ function build(o: Opts = {}) {
     auditLog: { count: jest.fn().mockResolvedValue(4) },
     officeSettings: { findUnique: jest.fn().mockResolvedValue(null) },
     documentVersion: { groupBy: jest.fn().mockResolvedValue([]) },
+    voiceNote: { groupBy: jest.fn().mockResolvedValue([]) },
     aiUsage: { groupBy: jest.fn().mockResolvedValue([]) },
     office: {
       findUniqueOrThrow: jest.fn().mockResolvedValue({

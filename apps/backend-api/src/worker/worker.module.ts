@@ -47,6 +47,7 @@ import { ReminderProcessor } from '../modules/sessions/workers/reminder.processo
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module';
 import { TaskReminders } from '../modules/tasks/task-reminders';
 import { TimelineModule } from '../modules/timeline/timeline.module';
+import { VoiceNoteScan } from '../modules/voice-notes/voice-note-scan';
 
 /**
  * Root module of the worker process (D-011). Processors (`TenantProcessor` subclasses) are registered only here, so
@@ -97,6 +98,7 @@ import { TimelineModule } from '../modules/timeline/timeline.module';
     OcrProcessor,
     DocumentScan,
     ClientUploadScan,
+    VoiceNoteScan,
     DocumentExtraction,
     ClamavScanner,
     GeneratedDocumentBuilder,

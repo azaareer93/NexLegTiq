@@ -73,6 +73,7 @@ describe('AuditLogService (D-180)', () => {
       document: { findMany: jest.fn().mockResolvedValue([]) },
       session: { findMany: jest.fn().mockResolvedValue([]) },
       fileNote: { findMany: jest.fn().mockResolvedValue([]) },
+      voiceNote: { findMany: jest.fn().mockResolvedValue([]) },
       timeEntry: { findMany: jest.fn().mockResolvedValue([]) },
       witness: { findMany: jest.fn().mockResolvedValue([]) },
       office: { findFirstOrThrow: jest.fn().mockResolvedValue({ timezone: 'Asia/Hebron' }) },

@@ -79,7 +79,7 @@ export class PlatformUsageService {
     // unscoped: the platform realm reads across offices (D-145), counts and admin rows only.
     const raw = this.prisma.unscoped();
     const since = new Date(now.getTime() - days * DAY_MS);
-    const [byDay, byOffice, storage, daily, weekly, offices] = await Promise.all([
+    const [byDay, byOffice, versions, voice, daily, weekly, offices] = await Promise.all([
       raw.$queryRaw<{ date: string; cost: string; ops: number }[]>`
         SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date,
                sum(cost_usd)::text AS cost, count(*)::int AS ops
@@ -92,11 +92,12 @@ export class PlatformUsageService {
         orderBy: { _sum: { costUsd: 'desc' } },
         take: TOP,
       }),
-      raw.documentVersion.groupBy({
+      raw.documentVersion.groupBy({ by: ['officeId'], _sum: { sizeBytes: true } }),
+      // Voice notes count in an office's storage (D-291), by the same rule as StorageUsageService.
+      raw.voiceNote.groupBy({
         by: ['officeId'],
+        where: { status: { not: 'QUARANTINED' } },
         _sum: { sizeBytes: true },
-        orderBy: { _sum: { sizeBytes: 'desc' } },
-        take: TOP,
       }),
       raw.user.count({
         where: { isActive: true, lastLoginAt: { gte: new Date(now.getTime() - DAY_MS) } },
@@ -118,6 +119,14 @@ export class PlatformUsageService {
           raw.office.count({ where: { id: { in: ids }, legalFiles: { some: {} } } }),
         ])
       : [0, 0];
+    const bytes = new Map<string, bigint>();
+    for (const { officeId, _sum } of [...versions, ...voice]) {
+      bytes.set(officeId, (bytes.get(officeId) ?? 0n) + (_sum.sizeBytes ?? 0n));
+    }
+    const storage = [...bytes]
+      .map(([officeId, total]) => ({ officeId, total }))
+      .sort((a, b) => (a.total === b.total ? 0 : a.total < b.total ? 1 : -1))
+      .slice(0, TOP);
     const names = await this.officeNames([
       ...byOffice.map((r) => r.officeId),
       ...storage.map((r) => r.officeId),
@@ -135,7 +144,7 @@ export class PlatformUsageService {
       storageByOffice: storage.map((r) => ({
         officeId: r.officeId,
         officeName: names.get(r.officeId) ?? '',
-        bytes: (r._sum.sizeBytes ?? 0n).toString(),
+        bytes: r.total.toString(),
       })),
       activeUsers: { daily, weekly },
       signups: { offices: ids.length, verified, withCase },

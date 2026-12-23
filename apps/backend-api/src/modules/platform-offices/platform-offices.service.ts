@@ -247,7 +247,7 @@ export class PlatformOfficesService {
     monthStart.setUTCHours(0, 0, 0, 0);
     // unscoped: platform admin usage overview across offices (D-080).
     const raw = this.prisma.unscoped();
-    const [users, files, bytes, ai, logins] = await Promise.all([
+    const [users, files, bytes, voice, ai, logins] = await Promise.all([
       raw.user.groupBy({
         by: ['officeId'],
         where: { officeId, isActive: true },
@@ -261,6 +261,12 @@ export class PlatformOfficesService {
       raw.documentVersion.groupBy({
         by: ['officeId'],
         where: { officeId },
+        _sum: { sizeBytes: true },
+      }),
+      // Voice notes count in the office's quota (D-291): the same rule as StorageUsageService.
+      raw.voiceNote.groupBy({
+        by: ['officeId'],
+        where: { officeId, status: { not: 'QUARANTINED' } },
         _sum: { sizeBytes: true },
       }),
       raw.aiUsage.groupBy({
@@ -279,7 +285,10 @@ export class PlatformOfficesService {
     ]);
     const u = new Map(users.map((x) => [x.officeId, x._count._all]));
     const f = new Map(files.map((x) => [x.officeId, x._count._all]));
-    const b = new Map(bytes.map((x) => [x.officeId, x._sum.sizeBytes ?? 0n]));
+    const b = new Map<string, bigint>();
+    for (const { officeId: id, _sum } of [...bytes, ...voice]) {
+      b.set(id, (b.get(id) ?? 0n) + (_sum.sizeBytes ?? 0n));
+    }
     const a = new Map(ai.map((x) => [x.officeId, x._count._all]));
     const l = new Map(logins.map((x) => [x.officeId, x._max.lastLoginAt]));
     const now = new Date();

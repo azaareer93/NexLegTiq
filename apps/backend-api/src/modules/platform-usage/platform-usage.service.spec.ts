@@ -39,6 +39,9 @@ function setup({
         { officeId: ADMIN, _sum: { sizeBytes: null } },
       ]),
     },
+    voiceNote: {
+      groupBy: jest.fn().mockResolvedValue([{ officeId: ADMIN, _sum: { sizeBytes: 4096n } }]),
+    },
     user: { count: jest.fn().mockResolvedValueOnce(3).mockResolvedValueOnce(9) },
     office: {
       findMany: jest
@@ -90,8 +93,8 @@ describe('PlatformUsageService (D-183)', () => {
       { officeId: OFFICE, officeName: 'Haddad Law', model: 'n', costUsd: '0', operations: 1 },
     ]);
     expect(usage.storageByOffice).toEqual([
+      { officeId: ADMIN, officeName: '', bytes: '4096' },
       { officeId: OFFICE, officeName: 'Haddad Law', bytes: '2048' },
-      { officeId: ADMIN, officeName: '', bytes: '0' },
     ]);
     expect(usage.activeUsers).toEqual({ daily: 3, weekly: 9 });
     expect(usage.signups).toEqual({ offices: 1, verified: 1, withCase: 0 });

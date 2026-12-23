@@ -8,6 +8,8 @@ import { ZipFile } from 'yazl';
 import { z } from 'zod';
 
 import { csvTable } from './export-csv';
+import { addVoiceNotes, segment } from './export-zip';
+import type { ManifestEntry } from './export-zip';
 import type { RequestContext } from '../../common/context/request-context';
 import { MailService } from '../../common/mail/mail.service';
 import { StorageService } from '../../common/storage/storage.service';
@@ -24,32 +26,17 @@ const DAY_MS = 86_400_000;
 /** The audit rows an export carries: the newest ones (an office's whole history can be millions of rows). */
 const AUDIT_ROWS = 50_000;
 
-interface ManifestEntry {
-  readonly path: string;
-  readonly sha256: string;
-  readonly bytes: number;
-  readonly rows?: number;
-}
-
 /** JSON with BigInt as text (Decimal and Date already serialise as text). */
 const json = (value: unknown) =>
   Buffer.from(
     JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v), 2),
   );
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
-/** A path segment safe in every ZIP tool: no separators, no control characters, at most 120 characters. */
-const segment = (name: string) =>
-  [...name]
-    .map((ch) => (ch.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(ch) ? '_' : ch))
-    .join('')
-    .trim()
-    .slice(0, 120) || '_';
-
 /**
  * Builds an office's export (MVP-106, D-184) in the report worker, in the office's tenant context: one JSON file per
  * entity, CSVs of files, clients, invoices and time entries, every live document under `documents/<file>/<folders>/`,
- * and `manifest.json` with the SHA-256 of each entry. The ZIP streams to storage (encrypted at rest when configured),
- * then the requester gets an email that links to the app.
+ * every scanned voice note under `voice-notes/<file>/` (D-291), and `manifest.json` with the SHA-256 of each entry.
+ * The ZIP streams to storage (encrypted at rest when configured), then the requester gets an email that links to the app.
  * shortcut: each entity's JSON is built in memory (fine for an office's tables; page it if an office outgrows that).
  */
 @Injectable()
@@ -112,6 +99,7 @@ export class OfficeExportBuilder {
       add(`data/${name}.json`, json(rows), rows.length);
     for (const [name, csv] of Object.entries(this.csvs(data))) add(`csv/${name}.csv`, csv);
     await this.documents(zip, manifest);
+    await addVoiceNotes(zip, manifest, this.prisma.db, this.storage);
     add(
       'manifest.json',
       json({
@@ -169,6 +157,7 @@ export class OfficeExportBuilder {
       folders: db.documentFolder.findMany(),
       documents: db.document.findMany({ omit: { storageKey: true } }),
       notes: db.fileNote.findMany(),
+      voiceNotes: db.voiceNote.findMany({ omit: { storageKey: true } }),
       timeEntries: db.timeEntry.findMany(),
       invoices: db.invoice.findMany(),
       invoiceLines: db.invoiceLineItem.findMany(),

@@ -30,3 +30,8 @@ export const SCAN_CLIENT_UPLOAD_JOB = 'scan-client-upload';
 export const ClientUploadJobSchema = z.object({ uploadId: z.uuid() });
 export type ClientUploadJob = z.infer<typeof ClientUploadJobSchema>;
 export const clientUploadJobId = (job: ClientUploadJob) => `scan-upload-${job.uploadId}`;
+
+/** `ocr` queue: scan a voice note (D-291). */
+export const SCAN_VOICE_NOTE_JOB = 'scan-voice-note';
+export const VoiceNoteJobSchema = z.object({ voiceNoteId: z.uuid() });
+export type VoiceNoteJob = z.infer<typeof VoiceNoteJobSchema>;

@@ -50,7 +50,9 @@
     "RETAINER_DEPOSITED": "استلام دفعة مقدمة",
     "PROCESS_STEP_COMPLETED": "إنجاز المرحلة القضائية: {{stepAr}}",
     "PROCESS_STEP_UNDONE": "إلغاء إنجاز المرحلة القضائية: {{stepAr}}",
-    "CLIENT_MESSAGE": "استلام رسالة من الموكل"
+    "CLIENT_MESSAGE": "استلام رسالة من الموكل",
+    "VOICE_NOTE_ADDED": "إضافة ملاحظة صوتية",
+    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية"
   },
   "separator": " · ",
   "unknownPerson": "زميل",

@@ -277,6 +277,8 @@ enum TimelineEventType {
   PROCESS_STEP_COMPLETED
   PROCESS_STEP_UNDONE
   CLIENT_MESSAGE
+  VOICE_NOTE_ADDED
+  VOICE_NOTE_DELETED
 }
 
 enum DocumentType {
@@ -443,6 +445,7 @@ model Office {
   conflicts              ConflictOfInterest[]
   timelineEvents         CaseTimelineEvent[]
   fileNotes              FileNote[]
+  voiceNotes             VoiceNote[]
   witnesses              Witness[]
   fileClaims             FileClaim[]
   evidenceSuggestions    EvidenceSuggestion[]
@@ -563,6 +566,7 @@ model User {
   resolvedConflicts     ConflictOfInterest[]
   timelineEvents        CaseTimelineEvent[]
   fileNotes             FileNote[]
+  voiceNotes            VoiceNote[]
   recordedStatements    WitnessStatement[]
   assignedTasks         Task[]                   @relation("TaskAssignee")
   timeEntries           TimeEntry[]
@@ -1040,6 +1044,7 @@ model LegalFile {
   contractAnalyses     ContractAnalysis[]
   embedding            FileEmbedding?
   notes                FileNote[]
+  voiceNotes           VoiceNote[]
   processTracker       FileProcessTracker?
   witnesses            Witness[]
   claims               FileClaim[]
@@ -1260,6 +1265,48 @@ model FileNote {
   @@index([officeId, fileId, createdAt(sort: Desc)])
   @@index([officeId, clientId, createdAt(sort: Desc)])
   @@map("file_notes")
+}
+
+/// A voice note's malware scan (D-291): playable only when READY.
+enum VoiceNoteStatus {
+  SCANNING
+  READY
+  QUARANTINED
+  FAILED
+}
+
+/// NONE until voice notes are transcribed; that story adds its states.
+enum TranscriptStatus {
+  NONE
+}
+
+/// Audio recorded or uploaded on a file (MVP-195, D-291); internal to the office, never on the client portal. Hard
+/// deleted with its object. Confidential ones follow the confidential-note rule (D-154).
+model VoiceNote {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  officeId         String           @map("office_id") @db.Uuid
+  fileId           String           @map("file_id") @db.Uuid
+  authorId         String           @map("author_id") @db.Uuid
+  originalFilename String           @map("original_filename")
+  mimeType         String           @map("mime_type")
+  sizeBytes        BigInt           @map("size_bytes")
+  /// As the author's browser measured it, for display only; null when it could not.
+  durationSeconds  Int?             @map("duration_seconds")
+  checksumSha256   String           @map("checksum_sha256") @db.Char(64)
+  /// `{officeId}/{fileId}/{voiceNoteId}/{uuid}.{ext}`; the object is gone once QUARANTINED.
+  storageKey       String           @unique @map("storage_key")
+  status           VoiceNoteStatus  @default(SCANNING)
+  isConfidential   Boolean          @default(false) @map("is_confidential")
+  transcriptStatus TranscriptStatus @default(NONE) @map("transcript_status")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  author User      @relation(fields: [authorId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, fileId, createdAt(sort: Desc)])
+  @@map("voice_notes")
 }
 
 // ─── Witnesses and testimony (MVP-143, D-163) ───────────────────────────────────────────────────────────────────

@@ -27,6 +27,7 @@ export * from './legal-file-type.contract.js';
 export * from './legal-research.contract.js';
 export * from './locale.contract.js';
 export * from './note.contract.js';
+export * from './voice-note.contract.js';
 export * from './notification.contract.js';
 export * from './office-deletion.contract.js';
 export * from './office-export.contract.js';

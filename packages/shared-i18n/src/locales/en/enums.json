@@ -336,6 +336,14 @@
     "RETAINER_DEPOSITED": "Retainer deposit",
     "PROCESS_STEP_COMPLETED": "Court step completed",
     "PROCESS_STEP_UNDONE": "Court step undone",
-    "CLIENT_MESSAGE": "Client message"
+    "CLIENT_MESSAGE": "Client message",
+    "VOICE_NOTE_ADDED": "Voice note added",
+    "VOICE_NOTE_DELETED": "Voice note deleted"
+  },
+  "voiceNoteStatus": {
+    "SCANNING": "Being checked",
+    "READY": "Ready",
+    "QUARANTINED": "Blocked",
+    "FAILED": "Check failed"
   }
 }

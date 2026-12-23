@@ -8,6 +8,7 @@ import { csvCell, csvTable } from './export-csv';
 import { OfficeExportBuilder } from './office-export.builder';
 import type { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
+import { ResourceNotFoundException } from '../../common/errors/app.exception';
 import type { MailService } from '../../common/mail/mail.service';
 import type { QueueProducer } from '../../common/queue/queue-producer';
 import type { StorageService } from '../../common/storage/storage.service';
@@ -114,6 +115,7 @@ describe('DataExportService (D-184)', () => {
       task: { findMany: jest.fn().mockResolvedValue([{ id: 't1', big: 5n }]) },
       timeEntry: { findMany: jest.fn().mockResolvedValue([]) },
       fileNote: { findMany: jest.fn().mockResolvedValue([]) },
+      voiceNote: { findMany: jest.fn().mockResolvedValue([]) },
       auditLog: { findMany: jest.fn().mockResolvedValue([]) },
     });
     expect(await svc.userExport({})).toMatchObject({
@@ -285,6 +287,21 @@ describe('OfficeExportBuilder build (D-184)', () => {
           ]),
       },
       fileNote: list(),
+      voiceNote: {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce(
+            ['v1', 'v2'].map((id) => ({
+              id,
+              originalFilename: 'after/hearing.webm',
+              storageKey: `o1/f1/${id}`,
+              checksumSha256: 'e'.repeat(64),
+              sizeBytes: 3n,
+              file: { fileNumber: '2026/LIT/1' },
+            })),
+          ),
+      },
       timeEntry: list(),
       invoice: list(),
       invoiceLineItem: list(),
@@ -302,7 +319,11 @@ describe('OfficeExportBuilder build (D-184)', () => {
       keyFor: (...parts: string[]) => ['o1', ...parts].join('/'),
       getStream: jest
         .fn()
-        .mockImplementation(() => Promise.resolve(Readable.from([Buffer.from('PDF')]))),
+        .mockImplementation((key: string) =>
+          key === 'o1/f1/v2'
+            ? Promise.reject(new ResourceNotFoundException())
+            : Promise.resolve(Readable.from([Buffer.from('PDF')])),
+        ),
       put: jest.fn().mockImplementation(async (_key: string, body: NodeJS.ReadableStream) => {
         const chunks: Buffer[] = [];
         for await (const c of body) chunks.push(c as Buffer);
@@ -327,7 +348,10 @@ describe('OfficeExportBuilder build (D-184)', () => {
     expect(names).toContain('csv/invoices.csv');
     expect(names).toContain('documents/2026_LIT_1/EVIDENCE/Photos_ day 1/d1aaaaaa-a_b_.pdf');
     expect(names).toContain('documents/gone/d2bbbbbb-_');
-    expect(storage.getStream).toHaveBeenCalledTimes(2);
+    expect(names).toContain('voice-notes/2026_LIT_1/v1-after_hearing.webm');
+    // One deleted while the export was built is an empty entry, not a failed export (D-291).
+    expect(names).toContain('voice-notes/2026_LIT_1/v2-after_hearing.webm');
+    expect(storage.getStream).toHaveBeenCalledTimes(4);
   });
 
   it('should refuse to run without an office in the context', async () => {

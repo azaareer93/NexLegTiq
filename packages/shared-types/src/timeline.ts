@@ -27,6 +27,8 @@ export const TIMELINE_EVENT_TYPES = [
   'PROCESS_STEP_COMPLETED',
   'PROCESS_STEP_UNDONE',
   'CLIENT_MESSAGE',
+  'VOICE_NOTE_ADDED',
+  'VOICE_NOTE_DELETED',
 ] as const;
 export type TimelineEventType = (typeof TIMELINE_EVENT_TYPES)[number];
 

@@ -8,6 +8,7 @@ import { AppConfig } from '../../../config/app-config';
 import { testEnv } from '../../../config/env.fixture';
 import { parseEnv } from '../../../config/env.schema';
 import type { PrismaService } from '../../../database/prisma.service';
+import type { VoiceNoteScan } from '../../voice-notes/voice-note-scan';
 import type { ClientUploadScan } from '../client-upload-scan';
 import type { DocumentExtraction } from '../document-extraction';
 import type { DocumentScan } from '../document-scan';
@@ -33,6 +34,10 @@ function setup(env: Record<string, string> = {}) {
     run: jest.fn().mockResolvedValue('CLEAN'),
     markFailed: jest.fn().mockResolvedValue(undefined),
   };
+  const voiceNoteScan = {
+    run: jest.fn().mockResolvedValue('CLEAN'),
+    markFailed: jest.fn().mockResolvedValue(undefined),
+  };
   const tenant = { run: jest.fn((_ctx: unknown, work: () => Promise<unknown>) => work()) };
   const logger = { error: jest.fn(), warn: jest.fn() };
   const processor = new OcrProcessor(
@@ -41,10 +46,11 @@ function setup(env: Record<string, string> = {}) {
     logger as unknown as PinoLogger,
     scan as unknown as DocumentScan,
     uploadScan as unknown as ClientUploadScan,
+    voiceNoteScan as unknown as VoiceNoteScan,
     extraction as unknown as DocumentExtraction,
     new AppConfig(parseEnv(testEnv(env))),
   );
-  return { processor, scan, uploadScan, extraction, tenant, logger };
+  return { processor, scan, uploadScan, voiceNoteScan, extraction, tenant, logger };
 }
 
 const job = (name: string, attemptsMade = 0) =>
@@ -58,6 +64,27 @@ type Internals = {
 
 describe('OcrProcessor', () => {
   const signal = new AbortController().signal;
+
+  it('should scan a voice note, and mark it FAILED after the last attempt (D-291)', async () => {
+    const { processor, voiceNoteScan } = setup();
+    const { documentId: voiceNoteId, officeId } = DATA;
+    const scanJob = (data: object, attemptsMade = 0) =>
+      ({ ...job('scan-voice-note', attemptsMade), data }) as unknown as Job;
+    const payload = { officeId, requestId: null, voiceNoteId };
+    const { handle } = processor as unknown as Internals;
+    await expect(handle.call(processor, scanJob(payload), signal)).resolves.toEqual({
+      outcome: 'CLEAN',
+    });
+    expect(voiceNoteScan.run).toHaveBeenCalledWith({ voiceNoteId }, signal);
+    await expect(handle.call(processor, scanJob(DATA), signal)).rejects.toThrow(
+      'Invalid job payload',
+    );
+    await processor.onFailed(scanJob(payload, 1), new Error('clamd'));
+    await processor.onFailed(scanJob(DATA, 3), new Error('clamd'));
+    expect(voiceNoteScan.markFailed).not.toHaveBeenCalled();
+    await processor.onFailed(scanJob(payload, 3), new Error('clamd'));
+    expect(voiceNoteScan.markFailed).toHaveBeenCalledWith({ voiceNoteId });
+  });
 
   it('should scan, extract text and refuse unknown jobs', async () => {
     const { processor, scan, extraction } = setup();
