@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 /** The most steps a court process can have (shared-contracts `MAX_PROCESS_STEPS`). */
 const MAX_STEPS = 50;
 const MAX_DAYS = 3650;
+/** The longest step note (shared-contracts `ProcessStepSchema.description`). */
+const MAX_NOTE = 2000;
 /** A new step's typical duration until the user sets one. */
 export const DEFAULT_STEP_DAYS = 7;
 
@@ -14,8 +16,8 @@ export interface ProcessStepsFieldProps {
 }
 
 /**
- * The ordered steps of a court process (D-273) inside an AntD form: add, remove and move up/down. A step's `id` and
- * `description` stay in the form store untouched, so an edit keeps each step's identity.
+ * The ordered steps of a court process (D-273) inside an AntD form: add, remove and move up/down. A step's `id` stays
+ * in the form store untouched, so an edit keeps each step's identity.
  */
 export function ProcessStepsField({ name = 'steps' }: ProcessStepsFieldProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -109,6 +111,18 @@ export function ProcessStepsField({ name = 'steps' }: ProcessStepsFieldProps): R
                       precision={0}
                       style={{ inlineSize: '100%' }}
                       data-testid={`process-step-days-${index}`}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    name={[field.name, 'description']}
+                    label={t('common.processSteps.description')}
+                    style={{ flex: '1 1 100%', marginBlockEnd: 0 }}
+                  >
+                    <Input.TextArea
+                      dir="auto"
+                      autoSize={{ minRows: 1, maxRows: 8 }}
+                      maxLength={MAX_NOTE}
+                      data-testid={`process-step-description-${index}`}
                     />
                   </Form.Item>
                 </Flex>

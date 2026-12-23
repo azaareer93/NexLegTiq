@@ -107,6 +107,13 @@ describe('CourtProcessCard', () => {
     expect(card.textContent).toContain('Expected');
   });
 
+  it("should show a step's note under it", async () => {
+    const noted = tracker([step({ isCurrent: true, description: 'Source: the law' })]);
+    server.use(http.get(processUrl, () => ok({ tracker: noted, suggestions: [] })));
+    renderCard();
+    expect((await screen.findByTestId('process-tracker')).textContent).toContain('Source: the law');
+  });
+
   it('should complete the current step after confirming', { timeout: 30_000 }, async () => {
     const posts: unknown[] = [];
     server.use(

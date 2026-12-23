@@ -7,6 +7,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Jurisdiction, Role } from '@nexlegtiq/shared-types';
 import request from 'supertest';
 
+import { COURT_PROCESSES, seedCourtProcesses } from '../../../prisma/court-processes.seed';
 import { AppModule } from '../../app/app.module';
 import { configureApp } from '../../app/configure-app';
 import { integrationEnv } from '../../config/env.fixture';
@@ -467,5 +468,33 @@ describe('court processes (HTTP + PostgreSQL)', () => {
       .set(as(manager))
       .send({ processId: platformIds[0], startedOn: '2999-01-01' })
       .expect(400);
+  });
+
+  it('should seed missing processes once, hide drafts from offices and leave edits and office rows alone', async () => {
+    await seedCourtProcesses(raw);
+    const jordan = await seedUser(await seedOffice('JORDAN'), 'OFFICE_MANAGER');
+    const own = await raw.localCourtProcess.create({
+      data: {
+        officeId: jordan.officeId,
+        jurisdiction: 'JORDAN',
+        courtType: 'CASSATION',
+        nameAr: 'نسختنا',
+        nameEn: 'Our copy',
+        steps: [
+          { id: randomUUID(), nameAr: 'أ', nameEn: 'A', description: null, typicalDurationDays: 1 },
+        ],
+      },
+    });
+    const before = await raw.localCourtProcess.findMany({ orderBy: { id: 'asc' } });
+    expect(await seedCourtProcesses(raw)).toBe(0);
+    expect(await raw.localCourtProcess.findMany({ orderBy: { id: 'asc' } })).toEqual(before);
+
+    const drafts = COURT_PROCESSES.filter((process) => process.isDraft).map(({ id }) => id);
+    const listed = (await http().get('/api/v1/court-processes').set(as(jordan)).expect(200))
+      .body as Body<Process[]>;
+    expect(listed.data.map(({ id }) => id)).toContain(own.id);
+    // A lawyer may already have activated some on a shared dev database; only inactive ones must be hidden.
+    const inactive = before.filter((row) => drafts.includes(row.id) && !row.isActive);
+    expect(listed.data.filter(({ id }) => inactive.some((row) => row.id === id))).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@ interface Step {
   id?: string;
   nameAr: string;
   nameEn: string;
+  description?: string | null;
   typicalDurationDays: number;
 }
 
@@ -78,6 +79,14 @@ describe('ProcessStepsField', { timeout: 60_000 }, () => {
     fireEvent.click(screen.getByTestId('process-step-remove-0'));
     expect(steps()).toHaveLength(1);
     expect(steps()[0]?.id).toBeUndefined();
+  });
+
+  it("should show a step's note and take an edit of it", () => {
+    const steps = setup([{ ...a, description: 'Source: the law' }, b]);
+    const note = screen.getByTestId('process-step-description-0');
+    expect(note).toHaveProperty('value', 'Source: the law');
+    fireEvent.change(note, { target: { value: 'Reviewed' } });
+    expect(steps().map((s: Step) => s.description)).toEqual(['Reviewed', undefined]);
   });
 
   it('should refuse an empty list', async () => {
