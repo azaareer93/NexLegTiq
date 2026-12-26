@@ -21,7 +21,7 @@ export function liveSubscription() {
             maxUsers: null,
             aiQuotaMonthly: null,
             ocrPagesMonthly: 1000,
-            // Every Phase 2 AI feature, unlimited, so feature tests are not refused by the plan (D-296).
+            // Every Phase 2 AI feature, unlimited, so feature tests are not refused by the plan (D-297).
             contractAnalysesMonthly: null,
             caseQuestionsMonthly: null,
             transcriptionMinutesMonthly: null,

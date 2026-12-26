@@ -42,7 +42,7 @@ describe('admin plans contracts', () => {
     expect(CreatePlanSchema.safeParse({ ...plan, ...over }).success).toBe(false);
   });
 
-  it('should take unlimited (null) Phase 2 AI quotas (D-296)', () => {
+  it('should take unlimited (null) Phase 2 AI quotas (D-297)', () => {
     expect(
       CreatePlanSchema.parse({ ...plan, contractAnalysesMonthly: null, caseQuestionsMonthly: 200 }),
     ).toMatchObject({ contractAnalysesMonthly: null, caseQuestionsMonthly: 200 });

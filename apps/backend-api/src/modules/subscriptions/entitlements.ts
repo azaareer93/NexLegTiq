@@ -26,7 +26,7 @@ export interface SubscriptionRow {
 }
 
 /**
- * Phase 2 AI features with a monthly quota of their own (D-296): their operations count against it and not against
+ * Phase 2 AI features with a monthly quota of their own (D-297): their operations count against it and not against
  * `aiQuotaMonthly`. Evidence suggestions keep counting against `aiQuotaMonthly`; transcription minutes are counted by
  * transcription itself (MVP-196).
  */
@@ -37,14 +37,14 @@ export const OWN_AI_QUOTAS = {
 export type OwnQuotaFeature = keyof typeof OWN_AI_QUOTAS;
 export const OWN_QUOTA_FEATURES = Object.keys(OWN_AI_QUOTAS) as readonly OwnQuotaFeature[];
 
-/** The usage feature, if it has a quota of its own (D-296). */
+/** The usage feature, if it has a quota of its own (D-297). */
 export function ownQuotaFeature(feature: string | undefined): OwnQuotaFeature | undefined {
   return feature !== undefined && Object.hasOwn(OWN_AI_QUOTAS, feature)
     ? (feature as OwnQuotaFeature)
     : undefined;
 }
 
-/** The plan flag a usage feature needs besides `ai`, if any (D-296). */
+/** The plan flag a usage feature needs besides `ai`, if any (D-297). */
 export function aiFeatureFlag(feature: string | undefined): PlanFeature | undefined {
   return feature !== undefined && Object.hasOwn(AI_FEATURE_FLAGS, feature)
     ? AI_FEATURE_FLAGS[feature as GatedAiFeature]
@@ -67,7 +67,7 @@ export interface Entitlements {
   readonly aiQuotaMonthly: number | null;
   /** Google Vision OCR pages a month (D-142); 0 = none. */
   readonly ocrPagesMonthly: number;
-  /** Phase 2 AI quotas a month (D-296): 0 = none, null = unlimited; the matching flag must be on too. */
+  /** Phase 2 AI quotas a month (D-297): 0 = none, null = unlimited; the matching flag must be on too. */
   readonly contractAnalysesMonthly: number | null;
   readonly caseQuestionsMonthly: number | null;
   readonly transcriptionMinutesMonthly: number | null;

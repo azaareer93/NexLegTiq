@@ -32,7 +32,7 @@ export interface NewAiJob {
   readonly dedupeKey?: string;
   /** Web-search research (D-256): needs the research provider, not the summary chain. */
   readonly research?: boolean;
-  /** The usage feature (e.g. `CASE_QA`): its plan flag and its quota are checked before queueing (D-296). */
+  /** The usage feature (e.g. `CASE_QA`): its plan flag and its quota are checked before queueing (D-297). */
   readonly feature?: string;
   /** Writes that commit with the new AiJob row (an audit row); not called when a live job is joined. */
   readonly onCreate?: (tx: ScopedTransaction, jobId: string) => Promise<void>;

@@ -108,7 +108,7 @@ describe('resolveEntitlements (D-122)', () => {
     expect(resolveEntitlements([row({ plan: plan(null) })], NOW).features.ai).toBe(true);
   });
 
-  it('should leave the Phase 2 AI features off unless the plan sets them, and carry their quotas (D-296)', () => {
+  it('should leave the Phase 2 AI features off unless the plan sets them, and carry their quotas (D-297)', () => {
     expect(resolveEntitlements([row()], NOW)).toMatchObject({
       contractAnalysesMonthly: 0,
       caseQuestionsMonthly: 0,

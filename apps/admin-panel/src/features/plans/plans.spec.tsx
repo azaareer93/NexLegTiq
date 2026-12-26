@@ -114,7 +114,7 @@ describe('plans page', () => {
       currency: 'ILS',
       maxUsers: null,
       aiQuotaMonthly: null,
-      // Phase 2 AI quotas start at none (D-296).
+      // Phase 2 AI quotas start at none (D-297).
       contractAnalysesMonthly: 20,
       caseQuestionsMonthly: 0,
       transcriptionMinutesMonthly: 0,

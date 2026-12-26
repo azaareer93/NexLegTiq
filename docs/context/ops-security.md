@@ -32,7 +32,7 @@
 - Product analytics (D-215): first-party per-office event counts in our own DB (no vendor, no cookie); honours DNT/GPC
   and the office setting `enableProductAnalytics`. DNT/GPC applies to request-time events; background events (AI
   summaries) follow the office setting only. No retention purge yet (rows are counts, cascade-deleted with the office).
-- Data subject rights: export user data; office export (JSON/CSV + documents zip, async) ; office deletion = 30-day read-only
+- Data subject rights: export user data; office export (JSON/CSV + documents zip, async; encrypted columns decrypted, every office model exported or excluded with a reason, D-296) ; office deletion = 30-day read-only
   grace, then the per-tenant purge (`nlq_purge_office`, D-251): every office row and stored object goes, issued invoices
   (as issued) and the pseudonymized audit log both stay until purge + `RETAINED_RECORDS_YEARS` (7, pending legal
   confirmation; one clock, `offices.records_retained_until`). No legal hold yet.

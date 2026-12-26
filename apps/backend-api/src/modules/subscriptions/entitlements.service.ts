@@ -18,7 +18,7 @@ import { AppConfig } from '../../config/app-config';
 
 const CACHE_MS = 30_000;
 const CACHE_SECONDS = CACHE_MS / 1000;
-// v2: the Phase 2 AI flags and quotas (D-296).
+// v2: the Phase 2 AI flags and quotas (D-297).
 const CACHE_VERSION = 'v2';
 const DATE_FIELDS = ['deletionScheduledFor', 'periodEnd', 'trialEndsAt'] as const;
 const MIB = 1024n * 1024n;
@@ -145,7 +145,7 @@ export class EntitlementsService {
   }
 
   /**
-   * 403 AUTH-102 unless the plan includes `feature`, when it is a Phase 2 AI feature with a flag of its own (D-296);
+   * 403 AUTH-102 unless the plan includes `feature`, when it is a Phase 2 AI feature with a flag of its own (D-297);
    * any other feature needs only the `ai` flag, which `AiAccess` checks.
    */
   async assertAiFeature(feature: string | undefined): Promise<void> {
@@ -155,7 +155,7 @@ export class EntitlementsService {
 
   /**
    * 403 AUTH-103 when the office has used its monthly AI operations (D-130, D-144) — those of `feature` when it has a
-   * quota of its own (D-296), else the shared allowance; the detail says none remain and when the quota resets, so the
+   * quota of its own (D-297), else the shared allowance; the detail says none remain and when the quota resets, so the
    * app can tell the user.
    */
   async assertAiQuota(feature?: string): Promise<void> {
@@ -176,7 +176,7 @@ export class EntitlementsService {
 
   /**
    * This month's AI use against the plan (D-144): `quota`/`remaining` null = unlimited. With a feature that has a quota
-   * of its own, that feature's use and quota (D-296); without, the shared allowance.
+   * of its own, that feature's use and quota (D-297); without, the shared allowance.
    */
   async aiUsage(now = new Date(), feature?: OwnQuotaFeature): Promise<AiUsageSummary> {
     const [entitlements, month] = await Promise.all([this.current(), this.aiMonth(now)]);
@@ -236,7 +236,7 @@ export class EntitlementsService {
 
   /**
    * Successful AI operations this month (office time zone), for the quota and the usage view: those of `feature` when it
-   * has a quota of its own (D-296), else those counted against the shared allowance.
+   * has a quota of its own (D-297), else those counted against the shared allowance.
    */
   async aiCallsThisMonth(now = new Date(), feature?: OwnQuotaFeature): Promise<number> {
     const { start } = await this.aiMonth(now);

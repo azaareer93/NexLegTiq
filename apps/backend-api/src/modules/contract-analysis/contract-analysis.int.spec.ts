@@ -348,7 +348,7 @@ describe('Contract analysis (integration)', () => {
         data: { enableAi: true },
       });
     }
-    // A plan without the contract analysis flag (D-296): 403 AUTH-102 before anything is queued.
+    // A plan without the contract analysis flag (D-297): 403 AUTH-102 before anything is queued.
     const withoutFlag = await seedOffice('Contract office no flag', {
       create: {
         status: 'ACTIVE',
@@ -375,7 +375,7 @@ describe('Contract analysis (integration)', () => {
     const unflagged = await withoutFlag('LAWYER');
     const notIncluded = await post(unflagged, (await contractOf(unflagged)).id);
     expect([notIncluded.status, notIncluded.body.error.code]).toEqual([403, 'AUTH-102']);
-    // Contract analyses count against their own monthly quota, not the shared one (D-296).
+    // Contract analyses count against their own monthly quota, not the shared one (D-297).
     const person = await seedOffice('Contract office quota', {
       create: {
         status: 'ACTIVE',

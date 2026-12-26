@@ -56,14 +56,14 @@ const FIELDS = [
   'features',
 ];
 
-/** The Phase 2 AI quotas (D-296) and their label keys: 0 = none, empty = unlimited. */
+/** The Phase 2 AI quotas (D-297) and their label keys: 0 = none, empty = unlimited. */
 const AI_QUOTA_FIELDS = [
   ['contractAnalysesMonthly', 'contractAnalyses'],
   ['caseQuestionsMonthly', 'caseQuestions'],
   ['transcriptionMinutesMonthly', 'transcriptionMinutes'],
 ] as const;
 
-/** The Phase 2 AI quotas of the form (D-296): empty = unlimited, like the shared AI quota. */
+/** The Phase 2 AI quotas of the form (D-297): empty = unlimited, like the shared AI quota. */
 function aiQuotasOf(v: Values) {
   return {
     contractAnalysesMonthly: v.contractAnalysesMonthly ?? null,

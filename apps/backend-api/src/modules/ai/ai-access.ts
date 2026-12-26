@@ -18,7 +18,7 @@ export class AiAccess {
     private readonly entitlements: EntitlementsService,
   ) {}
 
-  /** Everything, before work is queued. `feature`: the usage feature, for its plan flag and quota (D-296). */
+  /** Everything, before work is queued. `feature`: the usage feature, for its plan flag and quota (D-297). */
   async assertAvailable(options: { research?: boolean; feature?: string } = {}): Promise<void> {
     await this.assertEnabled(options);
     await this.assertQuota(options.feature);
@@ -26,7 +26,7 @@ export class AiAccess {
 
   /**
    * Configured, switched on by the office and in the plan — checked before the cache. A Phase 2 `feature` also needs its
-   * own plan flag (AUTH-102, D-296).
+   * own plan flag (AUTH-102, D-297).
    */
   async assertEnabled({
     research = false,
@@ -64,7 +64,7 @@ export class AiAccess {
 
   /**
    * The month's quota — checked only before a provider call: a cached answer is free. A feature with a quota of its own
-   * is counted against that quota (D-296).
+   * is counted against that quota (D-297).
    */
   assertQuota(feature?: string): Promise<void> {
     return this.entitlements.assertAiQuota(feature);

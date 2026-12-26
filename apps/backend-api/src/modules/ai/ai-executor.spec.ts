@@ -123,7 +123,7 @@ describe('AiExecutor (D-130)', () => {
     );
   });
 
-  it("should check the feature's plan flag and count the call against the feature's quota (D-296)", async () => {
+  it("should check the feature's plan flag and count the call against the feature's quota (D-297)", async () => {
     const { executor, fake, access } = setup();
     fake.script({ json: { summary: 'ok', parties: [] } });
     await executor.execute(options({ feature: 'CONTRACT_ANALYSIS' }));

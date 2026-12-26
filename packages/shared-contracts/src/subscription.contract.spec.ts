@@ -43,7 +43,7 @@ describe('subscription contract (D-122)', () => {
     expect(PLAN_FEATURES).toEqual(Object.keys(subscription.features));
   });
 
-  it('should gate every Phase 2 AI feature by a plan flag that is off unless a plan sets it (D-296)', () => {
+  it('should gate every Phase 2 AI feature by a plan flag that is off unless a plan sets it (D-297)', () => {
     expect(AI_FEATURE_FLAGS).toEqual({
       CONTRACT_ANALYSIS: 'contractAnalysis',
       EVIDENCE: 'evidence',

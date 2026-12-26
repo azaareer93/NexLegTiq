@@ -15,7 +15,7 @@ export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 /**
  * A flag a plan's `features` does not set (D-122). AI and the client portal are MVP features of every plan (D-002); the
- * paid Google Vision OCR fallback and the Phase 2 AI features (D-296) must be switched on per plan. Shared so the admin
+ * paid Google Vision OCR fallback and the Phase 2 AI features (D-297) must be switched on per plan. Shared so the admin
  * form shows what a plan really grants.
  */
 export const PLAN_FEATURE_DEFAULTS: Readonly<Record<PlanFeature, boolean>> = {
@@ -29,7 +29,7 @@ export const PLAN_FEATURE_DEFAULTS: Readonly<Record<PlanFeature, boolean>> = {
 };
 
 /**
- * The Phase 2 AI features (usage feature name → the plan flag that includes it, D-296). Each also needs the plan's `ai`
+ * The Phase 2 AI features (usage feature name → the plan flag that includes it, D-297). Each also needs the plan's `ai`
  * flag; a feature not listed here (summaries, research) needs only `ai`.
  */
 export const AI_FEATURE_FLAGS = {
@@ -59,7 +59,7 @@ export const OfficeSubscriptionSchema = z.object({
   /** Limits and usage only for `manage:subscription` holders; `null` for everyone else. */
   /**
    * `aiMonthly` counts the AI operations without a quota of their own; contract analyses and case questions have their
-   * own monthly quotas, transcription its minutes (D-296).
+   * own monthly quotas, transcription its minutes (D-297).
    */
   limits: z
     .object({

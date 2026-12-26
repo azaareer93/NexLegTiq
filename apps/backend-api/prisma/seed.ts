@@ -7,7 +7,7 @@ import type { Prisma } from '../src/generated/prisma/client';
 
 type PlanSeed = Omit<Prisma.PlanCreateInput, 'subscriptions'>;
 
-/** The Phase 2 AI features (D-296): every paid plan includes them; Free gets none (owner, MVP-187, 2026-12-25). */
+/** The Phase 2 AI features (D-297): every paid plan includes them; Free gets none (owner, MVP-187, 2026-12-25). */
 const PHASE_2_AI = {
   contractAnalysis: true,
   evidence: true,
@@ -16,7 +16,7 @@ const PHASE_2_AI = {
 } as const;
 
 /**
- * Phase 2 AI quotas a month (D-296): the owner set the middle tier (PS Professional, Global Small Firm) at about 20
+ * Phase 2 AI quotas a month (D-297): the owner set the middle tier (PS Professional, Global Small Firm) at about 20
  * contract analyses, 200 case questions and 120 transcription minutes; the other tiers scale from it (half, twice, four
  * times) until usage data says otherwise.
  */
@@ -41,7 +41,7 @@ export const PLANS: readonly PlanSeed[] = [
     aiQuotaMonthly: 5,
     storageQuotaMb: 2_048,
     trialDays: 180,
-    // No Phase 2 AI feature on Free (D-296): the flags default to off and the quotas to 0.
+    // No Phase 2 AI feature on Free (D-297): the flags default to off and the quotas to 0.
     sortOrder: 10,
   },
   {

@@ -1,15 +1,15 @@
--- Plan entitlements for the Phase 2 AI features (MVP-187, D-296).
+-- Plan entitlements for the Phase 2 AI features (MVP-187, D-297).
 -- AlterTable
 ALTER TABLE "plans" ADD COLUMN     "case_questions_monthly" INTEGER DEFAULT 0,
 ADD COLUMN     "contract_analyses_monthly" INTEGER DEFAULT 0,
 ADD COLUMN     "transcription_minutes_monthly" INTEGER DEFAULT 0;
 
--- D-296: a quota is never negative (null = unlimited).
+-- D-297: a quota is never negative (null = unlimited).
 ALTER TABLE "plans" ADD CONSTRAINT "plans_contract_analyses_monthly_check" CHECK ("contract_analyses_monthly" IS NULL OR "contract_analyses_monthly" >= 0);
 ALTER TABLE "plans" ADD CONSTRAINT "plans_case_questions_monthly_check" CHECK ("case_questions_monthly" IS NULL OR "case_questions_monthly" >= 0);
 ALTER TABLE "plans" ADD CONSTRAINT "plans_transcription_minutes_monthly_check" CHECK ("transcription_minutes_monthly" IS NULL OR "transcription_minutes_monthly" >= 0);
 
--- D-296: the seeded paid plans get the Phase 2 AI features and their starting quotas, so offices on them keep contract
+-- D-297: the seeded paid plans get the Phase 2 AI features and their starting quotas, so offices on them keep contract
 -- analysis, evidence and case questions after this release. The columns are new, so no admin edit is overwritten; a flag
 -- an admin already set on a plan wins (`||` keeps the right-hand value). Free (PS_FREE) and admin-made plans get none.
 UPDATE "plans" AS p

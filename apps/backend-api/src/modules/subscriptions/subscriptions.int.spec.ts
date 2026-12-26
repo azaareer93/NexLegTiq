@@ -146,7 +146,7 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
         users: FREE?.maxUsers,
         storageMb: FREE?.storageQuotaMb,
         aiMonthly: FREE?.aiQuotaMonthly,
-        // Free has none of the Phase 2 AI features (D-296).
+        // Free has none of the Phase 2 AI features (D-297).
         contractAnalysesMonthly: 0,
         caseQuestionsMonthly: 0,
         transcriptionMinutesMonthly: 0,
@@ -304,7 +304,7 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
         row(manager.officeId),
         row(manager.officeId, { cached: true }),
         row(manager.officeId, { succeeded: false }),
-        // Counted against their own quotas, not the shared allowance (D-296).
+        // Counted against their own quotas, not the shared allowance (D-297).
         row(manager.officeId, { feature: 'CONTRACT_ANALYSIS' }),
         row(manager.officeId, { feature: 'CASE_QA' }),
         row(manager.officeId, { feature: 'CASE_QA' }),

@@ -67,7 +67,7 @@ export class SubscriptionsRepository {
 
   /** Successful AI operations of the office since `monthStart`; cache hits are free (D-130, D-144). */
   /**
-   * With `feature`, only that feature's operations (its own quota, D-296); without, every operation but those of the
+   * With `feature`, only that feature's operations (its own quota, D-297); without, every operation but those of the
    * features with a quota of their own.
    */
   aiCallsSince(monthStart: Date, feature?: OwnQuotaFeature): Promise<number> {

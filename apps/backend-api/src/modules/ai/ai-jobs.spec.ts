@@ -107,7 +107,7 @@ describe('AiAccess', () => {
     expect(entitlements.assertAiQuota).toHaveBeenCalled();
   });
 
-  it("should check a Phase 2 feature's own plan flag and quota after the AI flag (D-296)", async () => {
+  it("should check a Phase 2 feature's own plan flag and quota after the AI flag (D-297)", async () => {
     const { check, entitlements } = access();
     await check.assertAvailable({ feature: 'CONTRACT_ANALYSIS' });
     expect(entitlements.assertFeature).toHaveBeenCalledWith('ai');

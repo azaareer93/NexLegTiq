@@ -60,7 +60,7 @@ Architecture (`modules/ai`):
   UTC when yesterday's cost > `AI_COST_ALERT_THRESHOLD_USD` (email to `AI_COST_ALERT_EMAIL`; off when unset, D-144); office
   quota from plan (`aiQuotaMonthly`) = successful, non-cached operations in the office's calendar month (its time zone),
   `AUTH-103` with `{remaining: 0, quota, resetsAt}` when used up; `GET /ai/usage` → `{used, quota, remaining, resetsAt}`.
-  Phase 2 features (D-296): contract analysis, evidence, case questions and transcription each need their plan flag
+  Phase 2 features (D-297): contract analysis, evidence, case questions and transcription each need their plan flag
   (`contractAnalysis`, `evidence`, `caseQa`, `transcription`; off unless set, AUTH-102); contract analyses
   (`contractAnalysesMonthly`) and case questions (`caseQuestionsMonthly`) count against their own monthly quota and not
   `aiQuotaMonthly` (refusal detail adds `feature`); evidence counts against `aiQuotaMonthly`; transcription minutes

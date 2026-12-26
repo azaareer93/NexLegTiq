@@ -25,7 +25,7 @@ const PlanFields = {
   maxUsers: count.min(1).nullable(),
   aiQuotaMonthly: count.nullable(),
   ocrPagesMonthly: count,
-  /** Monthly quotas of the Phase 2 AI features (D-296): 0 = none, null = unlimited; their plan flag must be on too. */
+  /** Monthly quotas of the Phase 2 AI features (D-297): 0 = none, null = unlimited; their plan flag must be on too. */
   contractAnalysesMonthly: count.nullable(),
   caseQuestionsMonthly: count.nullable(),
   transcriptionMinutesMonthly: count.nullable(),

@@ -79,7 +79,7 @@ function setup({
     deletionScheduledFor: jest.fn().mockResolvedValue(null),
     activeUsers: jest.fn().mockResolvedValue(users),
     pendingInvitations: jest.fn().mockResolvedValue(invitations),
-    // Without a feature: the shared count; with one: that feature's own count (D-296).
+    // Without a feature: the shared count; with one: that feature's own count (D-297).
     aiCallsSince: jest.fn(async (_since: Date, feature?: string) =>
       feature === undefined ? aiCalls : (featureCalls[feature] ?? 0),
     ),
@@ -309,7 +309,7 @@ describe('EntitlementsService (D-122)', () => {
       });
     });
   });
-  describe('Phase 2 AI features (D-296)', () => {
+  describe('Phase 2 AI features (D-297)', () => {
     it('should refuse a Phase 2 feature the plan does not include, and only those features', async () => {
       const free = setup().service;
       await expect(free.assertAiFeature('CONTRACT_ANALYSIS')).rejects.toMatchObject({
