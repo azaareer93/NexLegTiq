@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { cost } from './harness';
 import type { Check, EvalOptions, Prices } from './harness';
+import { countLeaks, leakCheck, leakError, NeverSentSchema } from './leak-check';
 import { check, repairInstruction } from '../../src/modules/ai/ai-answer';
 import { PiiRedactor } from '../../src/modules/ai/pii-redactor';
 import { CASE_QA_V1, CaseQaOutputSchema } from '../../src/modules/ai/prompts/case-qa.v1';
@@ -19,6 +20,8 @@ export const CaseQaFixtureSchema = z.object({
   id: z.string().regex(/^(ar|en)-\d{2}-[a-z-]+$/),
   language: z.enum(['ar', 'en']),
   names: z.array(z.string().min(1)),
+  /** Identifiers the redactor must hide (D-295). */
+  neverSent: NeverSentSchema,
   /** Each is one retrieved passage: retrieval itself is covered by `case-qa.int.spec.ts`. */
   documents: z.array(z.object({ name: z.string().min(1), text: z.string().min(1) })).min(1),
   questions: z
@@ -62,6 +65,8 @@ export interface CaseQaResult {
   readonly dropped: number;
   readonly kept: number;
   readonly status: 'VERIFIED' | 'PARTIALLY_VERIFIED' | 'NOT_FOUND' | null;
+  /** Names and identifiers the redactor left in the request (D-295); a question that leaks is not sent. */
+  readonly leaks: number;
   readonly latencyMs: number;
   readonly costUsd: Decimal;
   readonly error?: string;
@@ -103,6 +108,7 @@ async function evaluate(
   });
   const redacted = new PiiRedactor().redact([prompt.system, prompt.user], { names: file.names });
   const [system = '', user = ''] = redacted.texts;
+  const leaks = countLeaks([system, user], [...file.names, ...file.neverSent]);
   const request = {
     feature: 'CASE_QA',
     system,
@@ -124,10 +130,12 @@ async function evaluate(
     dropped: 0,
     kept: 0,
     status: null,
+    leaks,
     latencyMs: Math.round(performance.now() - started),
     costUsd: spent,
     ...fields,
   });
+  if (leaks > 0) return result({ error: leakError(leaks) });
   try {
     const first = await provider.complete(request);
     spent = spent.plus(cost(prices, provider.model, first));
@@ -217,6 +225,7 @@ export function caseQaChecks({ results }: CaseQaRun): Check[] {
       t.schemaPassRate,
     ),
     { name: 'Provider errors', value: String(errors), target: '0', pass: errors === 0 },
+    leakCheck(results),
   ];
 }
 

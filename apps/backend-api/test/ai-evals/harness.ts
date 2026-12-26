@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { z } from 'zod';
 
+import { countLeaks, leakCheck, leakError, NeverSentSchema } from './leak-check';
 import { percentile, rougeL, unsupportedCitations } from './metrics';
 import { check, repairInstruction } from '../../src/modules/ai/ai-answer';
 import { PiiRedactor } from '../../src/modules/ai/pii-redactor';
@@ -25,6 +26,8 @@ export const EvalFixtureSchema = z.object({
   kind: z.enum(['PLEADING', 'JUDGMENT', 'CONTRACT', 'MINUTES']),
   /** The fictional people of the document, given to the redactor as production does with the file's parties. */
   names: z.array(z.string().min(1)).default([]),
+  /** Identifiers the redactor must hide (D-295). */
+  neverSent: NeverSentSchema,
   /** Paragraphs of the document. */
   text: z.array(z.string().min(1)).min(1),
   referenceSummary: z.string().min(50).max(1500),
@@ -49,6 +52,8 @@ export interface DocumentResult {
   readonly providerError: boolean;
   readonly rougeL: number;
   readonly unsupportedCitations: readonly string[];
+  /** Names and identifiers the redactor left in the request (D-295); a fixture that leaks is not sent. */
+  readonly leaks: number;
   readonly latencyMs: number;
   readonly costUsd: Decimal;
   readonly error?: string;
@@ -93,17 +98,8 @@ export interface EvalOptions {
   readonly temperature: number;
 }
 
-/**
- * Summarises one document the way `AiExecutor` does for a document that fits one call (D-148): the v1 prompt, PII
- * redaction, the same check and one repair call, names restored and checked again — then scores it against the reference.
- */
-async function evaluate(
-  fixture: EvalFixture,
-  provider: AiProvider,
-  prices: Prices,
-  options: EvalOptions,
-): Promise<DocumentResult> {
-  const source = sourceText(fixture);
+/** The redacted request of one document, and what the redactor left in it (D-295). */
+function summaryRequest(fixture: EvalFixture, source: string, options: EvalOptions) {
   const prompt = DOCUMENT_SUMMARY_V1.whole(fixture.language, source);
   const redacted = new PiiRedactor().redact([prompt.system, prompt.user], {
     names: fixture.names,
@@ -122,6 +118,22 @@ async function evaluate(
     // EXECUTE_DEADLINE_MS of ai-executor.ts (not imported: it carries Nest decorators tsx cannot compile).
     signal: AbortSignal.timeout(100_000),
   };
+  const leaks = countLeaks([system, user], [...fixture.names, ...fixture.neverSent]);
+  return { request, restore: redacted.restore, leaks };
+}
+
+/**
+ * Summarises one document the way `AiExecutor` does for a document that fits one call (D-148): the v1 prompt, PII
+ * redaction, the same check and one repair call, names restored and checked again — then scores it against the reference.
+ */
+async function evaluate(
+  fixture: EvalFixture,
+  provider: AiProvider,
+  prices: Prices,
+  options: EvalOptions,
+): Promise<DocumentResult> {
+  const source = sourceText(fixture);
+  const { request, restore, leaks } = summaryRequest(fixture, source, options);
   const started = performance.now();
   let spent = new Decimal(0);
   const failed = (error: string, providerError = false): DocumentResult => ({
@@ -131,10 +143,12 @@ async function evaluate(
     providerError,
     rougeL: 0,
     unsupportedCitations: [],
+    leaks,
     latencyMs: Math.round(performance.now() - started),
     costUsd: spent,
     error,
   });
+  if (leaks > 0) return failed(leakError(leaks));
   try {
     const first = await provider.complete(request);
     spent = spent.plus(cost(prices, provider.model, first));
@@ -148,9 +162,7 @@ async function evaluate(
       answer = check(repair.text, DocumentSummaryOutputSchema);
     }
     if (!answer.ok) return failed(`schema: ${answer.problem}`);
-    const restored = DocumentSummaryOutputSchema.safeParse(
-      restoreDeep(answer.value, redacted.restore),
-    );
+    const restored = DocumentSummaryOutputSchema.safeParse(restoreDeep(answer.value, restore));
     if (!restored.success) return failed('schema: after the names were restored');
     const output = restored.data;
     const everything = [
@@ -166,6 +178,7 @@ async function evaluate(
       providerError: false,
       rougeL: rougeL(output.summary, fixture.referenceSummary),
       unsupportedCitations: unsupportedCitations(everything, source),
+      leaks,
       latencyMs: Math.round(performance.now() - started),
       costUsd: spent,
     };
@@ -257,6 +270,7 @@ export function checks(run: EvalRun): Check[] {
       target: `< ${THRESHOLDS.hallucinatedCitationRate * 100}%`,
       pass: hallucinationRate < THRESHOLDS.hallucinatedCitationRate,
     },
+    leakCheck(results),
     {
       name: 'Latency p95',
       value: `${(p95 / 1000).toFixed(1)} s`,

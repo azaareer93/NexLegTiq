@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { cost } from './harness';
 import type { Check, EvalOptions, Prices } from './harness';
+import { countLeaks, leakCheck, leakError, NeverSentSchema } from './leak-check';
 import { percentile } from './metrics';
 import { check, repairInstruction } from '../../src/modules/ai/ai-answer';
 import { PiiRedactor } from '../../src/modules/ai/pii-redactor';
@@ -29,6 +30,8 @@ export const ContractFixtureSchema = z.object({
   language: z.enum(['ar', 'en']),
   jurisdiction: z.enum(JURISDICTIONS),
   names: z.array(z.string().min(1)).default([]),
+  /** Identifiers the redactor must hide (D-295). */
+  neverSent: NeverSentSchema,
   text: z.array(z.string().min(1)).min(1),
   /** Risky clauses, matched against each kept clause's title, excerpt and explanation. */
   expectedRisky: Expected,
@@ -47,6 +50,8 @@ export interface ContractResult {
   readonly found: number;
   readonly expected: number;
   readonly droppedClauses: number;
+  /** Names and identifiers the redactor left in the request (D-295); a contract that leaks is not sent. */
+  readonly leaks: number;
   readonly latencyMs: number;
   readonly costUsd: Decimal;
   readonly error?: string;
@@ -92,6 +97,7 @@ async function evaluate(
     names: fixture.names,
   });
   const [system = '', user = ''] = redacted.texts;
+  const leaks = countLeaks([system, user], [...fixture.names, ...fixture.neverSent]);
   const request = {
     feature: 'CONTRACT_ANALYSIS',
     system,
@@ -114,10 +120,12 @@ async function evaluate(
     found: 0,
     expected,
     droppedClauses: 0,
+    leaks,
     latencyMs: Math.round(performance.now() - started),
     costUsd: spent,
     ...fields,
   });
+  if (leaks > 0) return result({ error: leakError(leaks) });
   try {
     const first = await provider.complete(request);
     spent = spent.plus(cost(prices, provider.model, first));
@@ -191,6 +199,7 @@ export function contractChecks({ results }: ContractRun): Check[] {
       target: '0',
       pass: providerErrors === 0,
     },
+    leakCheck(results),
   ];
 }
 

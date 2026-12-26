@@ -13,8 +13,8 @@ import { FakeAiProvider } from '../../src/modules/ai/providers/fake.provider';
 const fixtures = loadEvidenceFixtures(join(__dirname, 'fixtures', 'evidence'));
 
 describe('evidence evals (D-281)', () => {
-  it('should hold 3 synthetic files whose claims name their own documents', () => {
-    expect(fixtures).toHaveLength(3);
+  it('should hold 5 synthetic files whose claims name their own documents', () => {
+    expect(fixtures).toHaveLength(5);
     for (const { documents, claims, names } of fixtures) {
       const known = documents.map((d) => d.name);
       for (const claim of claims) expect(known).toEqual(expect.arrayContaining(claim.supportedBy));
