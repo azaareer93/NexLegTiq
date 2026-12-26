@@ -8,9 +8,14 @@ import { ZipFile } from 'yazl';
 import { z } from 'zod';
 
 import { csvTable } from './export-csv';
+import { EXPORT_DATASETS } from './export-datasets';
+import type { Dataset, Rows } from './export-datasets';
+import { ExportReveal } from './export-reveal';
+import type { UnreadableValue } from './export-reveal';
 import { addVoiceNotes, segment } from './export-zip';
 import type { ManifestEntry } from './export-zip';
 import type { RequestContext } from '../../common/context/request-context';
+import { FieldCipher } from '../../common/crypto/field-cipher';
 import { MailService } from '../../common/mail/mail.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { AppConfig } from '../../config/app-config';
@@ -23,8 +28,6 @@ export type OfficeExportJob = z.infer<typeof OfficeExportJobSchema>;
 /** How long a finished export stays downloadable (D-184). */
 export const EXPORT_DAYS = 7;
 const DAY_MS = 86_400_000;
-/** The audit rows an export carries: the newest ones (an office's whole history can be millions of rows). */
-const AUDIT_ROWS = 50_000;
 
 /** JSON with BigInt as text (Decimal and Date already serialise as text). */
 const json = (value: unknown) =>
@@ -33,8 +36,8 @@ const json = (value: unknown) =>
   );
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 /**
- * Builds an office's export (MVP-106, D-184) in the report worker, in the office's tenant context: one JSON file per
- * entity, CSVs of files, clients, invoices and time entries, every live document under `documents/<file>/<folders>/`,
+ * Builds an office's export (MVP-106, D-184, D-296) in the report worker, in the office's tenant context: one JSON file
+ * per dataset (`EXPORT_DATASETS`, encrypted columns decrypted), CSVs of files, clients, invoices and time entries, every live document under `documents/<file>/<folders>/`,
  * every scanned voice note under `voice-notes/<file>/` (D-291), and `manifest.json` with the SHA-256 of each entry.
  * The ZIP streams to storage (encrypted at rest when configured), then the requester gets an email that links to the app.
  * shortcut: each entity's JSON is built in memory (fine for an office's tables; page it if an office outgrows that).
@@ -48,6 +51,7 @@ export class OfficeExportBuilder {
     private readonly config: AppConfig,
     private readonly cls: ClsService<RequestContext>,
     private readonly logger: PinoLogger,
+    private readonly cipher: FieldCipher,
   ) {
     this.logger.setContext(OfficeExportBuilder.name);
   }
@@ -94,19 +98,27 @@ export class OfficeExportBuilder {
         ...(rows === undefined ? {} : { rows }),
       });
     };
-    const data = await this.datasets();
-    for (const [name, rows] of Object.entries(data))
-      add(`data/${name}.json`, json(rows), rows.length);
+    const { tables: data, unreadable } = await this.datasets();
+    if (unreadable.length > 0) {
+      // Counts only: never a value, and the manifest names the rows for the office.
+      this.logger.warn(
+        { exportId, unreadable: unreadable.length },
+        'Export left values it could not decrypt',
+      );
+    }
+    for (const [name, table] of Object.entries(data))
+      add(`data/${name}.json`, json(table), table.length);
     for (const [name, csv] of Object.entries(this.csvs(data))) add(`csv/${name}.csv`, csv);
     await this.documents(zip, manifest);
     await addVoiceNotes(zip, manifest, this.prisma.db, this.storage);
     add(
       'manifest.json',
       json({
-        format: 'nexlegtiq-export/1',
+        format: 'nexlegtiq-export/2',
         officeId: this.officeId(),
         createdAt: new Date(),
         entries: manifest,
+        unreadable,
       }),
     );
     zip.end();
@@ -124,67 +136,27 @@ export class OfficeExportBuilder {
     return { key, bytes, checksum: hash.digest('hex') };
   }
 
-  /** Every entity of the office, through the tenant-scoped client (never another office's rows). */
-  async datasets(): Promise<Record<string, readonly Record<string, unknown>[]>> {
+  /**
+   * Every dataset of the office (`EXPORT_DATASETS`), its encrypted columns decrypted (D-296), and the values that could
+   * not be.
+   */
+  async datasets(): Promise<{ tables: Record<string, Rows>; unreadable: UnreadableValue[] }> {
     const db = this.prisma.db;
     const officeId = this.officeId();
-    const [office, settings, users] = await Promise.all([
-      db.office.findMany({ where: { id: officeId } }),
-      db.officeSettings.findMany({ where: { officeId } }),
-      // Accounts without their secrets (password hash, MFA, tokens).
-      db.user.findMany({
-        select: {
-          id: true,
-          fullName: true,
-          email: true,
-          phone: true,
-          role: true,
-          uiLanguage: true,
-          isActive: true,
-          lastLoginAt: true,
-          createdAt: true,
-        },
-      }),
-    ]);
-    const entities = {
-      clients: db.client.findMany(),
-      files: db.legalFile.findMany(),
-      fileClients: db.fileClient.findMany(),
-      fileTeam: db.fileTeamMember.findMany(),
-      parties: db.fileParty.findMany(),
-      sessions: db.session.findMany(),
-      tasks: db.task.findMany(),
-      folders: db.documentFolder.findMany(),
-      documents: db.document.findMany({ omit: { storageKey: true } }),
-      notes: db.fileNote.findMany(),
-      voiceNotes: db.voiceNote.findMany({ omit: { storageKey: true } }),
-      timeEntries: db.timeEntry.findMany(),
-      invoices: db.invoice.findMany(),
-      invoiceLines: db.invoiceLineItem.findMany(),
-      retainerEntries: db.retainerEntry.findMany(),
-      witnesses: db.witness.findMany(),
-      witnessStatements: db.witnessStatement.findMany(),
-      processTrackers: db.fileProcessTracker.findMany(),
-      claims: db.fileClaim.findMany(),
-      evidenceSuggestions: db.evidenceSuggestion.findMany(),
-      timeline: db.caseTimelineEvent.findMany(),
-      auditLog: db.auditLog.findMany({
-        orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
-        take: AUDIT_ROWS,
-        omit: { ipAddress: true, userAgent: true },
-      }),
-    };
-    const loaded = await Promise.all(Object.values(entities));
-    const named = Object.fromEntries(
-      Object.keys(entities).map((name, i) => [name, loaded[i] ?? []]),
+    const datasets: [string, Dataset][] = Object.entries(EXPORT_DATASETS);
+    const loaded = await Promise.all(datasets.map(([, dataset]) => dataset.load(db, officeId)));
+    const tables: Record<string, Rows> = Object.fromEntries(
+      datasets.map(([name], i) => [name, loaded[i] ?? []]),
     );
-    return { office, settings, users, ...named } as Record<
-      string,
-      readonly Record<string, unknown>[]
-    >;
+    const reveal = new ExportReveal(this.cipher, officeId);
+    tables['clients'] = reveal.clients(tables['clients'] ?? []);
+    tables['parties'] = reveal.parties(tables['parties'] ?? []);
+    tables['notes'] = reveal.notes(tables['notes'] ?? []);
+    tables['portalMessages'] = reveal.portalMessages(tables['portalMessages'] ?? []);
+    return { tables, unreadable: reveal.unreadable };
   }
 
-  private csvs(data: Record<string, readonly Record<string, unknown>[]>): Record<string, Buffer> {
+  private csvs(data: Record<string, Rows>): Record<string, Buffer> {
     const pick = (name: string, columns: readonly string[]) =>
       Buffer.from(csvTable(columns, data[name] ?? []), 'utf8');
     return {

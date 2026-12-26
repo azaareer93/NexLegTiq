@@ -22,6 +22,14 @@ export const OfficeExportDownloadSchema = z.object({
 });
 export type OfficeExportDownload = z.infer<typeof OfficeExportDownloadSchema>;
 
+/** A value an export could not decrypt (D-296): named by table, row and column, never by its content. */
+export const UnreadableValueSchema = z.object({
+  entity: z.string(),
+  id: z.string(),
+  field: z.string(),
+});
+export type UnreadableValue = z.infer<typeof UnreadableValueSchema>;
+
 /** `GET /users/me/export` (D-184): the caller's own data, saved by the app as a JSON file. */
 export const UserExportSchema = z
   .object({
@@ -32,6 +40,8 @@ export const UserExportSchema = z
     timeEntries: z.array(z.unknown()),
     notes: z.array(z.unknown()),
     audit: z.array(z.unknown()),
+    /** Values left null because they could not be decrypted (D-296); empty when every value was read. */
+    unreadable: z.array(UnreadableValueSchema).optional(),
   })
   .loose();
 export type UserExport = z.infer<typeof UserExportSchema>;
