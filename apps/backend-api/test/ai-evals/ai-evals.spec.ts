@@ -300,6 +300,7 @@ const result = (overrides: Partial<DocumentResult> = {}): DocumentResult => ({
   providerError: false,
   rougeL: 1,
   unsupportedCitations: [],
+  leaks: 0,
   latencyMs: 1000,
   costUsd: new Decimal(0),
   ...overrides,

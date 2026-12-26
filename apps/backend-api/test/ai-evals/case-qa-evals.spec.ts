@@ -13,8 +13,8 @@ import { FakeAiProvider } from '../../src/modules/ai/providers/fake.provider';
 const pairs = loadCaseQaPairs(join(__dirname, 'fixtures', 'case-qa'));
 
 describe('case question evals (D-290)', () => {
-  it('should hold 10 synthetic questions, in both languages, that name documents of their file', () => {
-    expect(pairs).toHaveLength(10);
+  it('should hold 17 synthetic questions, in both languages, that name documents of their file', () => {
+    expect(pairs).toHaveLength(17);
     expect(new Set(pairs.map((p) => p.file.language))).toEqual(new Set(['ar', 'en']));
     expect(pairs.some((p) => p.answeredBy.length === 0)).toBe(true);
     for (const { file, answeredBy } of pairs) {

@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { cost } from './harness';
 import type { Check, EvalOptions, Prices } from './harness';
+import { countLeaks, leakCheck, leakError, NeverSentSchema } from './leak-check';
 import { check, repairInstruction } from '../../src/modules/ai/ai-answer';
 import { PiiRedactor } from '../../src/modules/ai/pii-redactor';
 import {
@@ -23,6 +24,8 @@ export const EvidenceFixtureSchema = z.object({
   id: z.string().regex(/^(ar|en)-\d{2}-[a-z-]+$/),
   language: z.enum(['ar', 'en']),
   names: z.array(z.string().min(1)).default([]),
+  /** Identifiers the redactor must hide (D-295). */
+  neverSent: NeverSentSchema,
   documents: z.array(z.object({ name: z.string().min(1), text: z.string().min(1) })).min(1),
   claims: z
     .array(
@@ -61,6 +64,8 @@ export interface EvidenceResult {
   /** Claims without evidence in the file, and how many of them got a missing-evidence item. */
   readonly unsupported: number;
   readonly unsupportedNamed: number;
+  /** Names and identifiers the redactor left in the request (D-295); a file that leaks is not sent. */
+  readonly leaks: number;
   readonly latencyMs: number;
   readonly costUsd: Decimal;
   readonly error?: string;
@@ -108,6 +113,7 @@ async function evaluate(
     names: fixture.names,
   });
   const [system = '', user = ''] = redacted.texts;
+  const leaks = countLeaks([system, user], [...fixture.names, ...fixture.neverSent]);
   const request = {
     feature: 'EVIDENCE',
     system,
@@ -131,10 +137,12 @@ async function evaluate(
     dropped: 0,
     unsupported: unsupported.length,
     unsupportedNamed: 0,
+    leaks,
     latencyMs: Math.round(performance.now() - started),
     costUsd: spent,
     ...fields,
   });
+  if (leaks > 0) return result({ error: leakError(leaks) });
   try {
     const first = await provider.complete(request);
     spent = spent.plus(cost(prices, provider.model, first));
@@ -218,6 +226,7 @@ export function evidenceChecks({ results }: EvidenceRun): Check[] {
       t.schemaPassRate,
     ),
     { name: 'Provider errors', value: String(errors), target: '0', pass: errors === 0 },
+    leakCheck(results),
   ];
 }
 
