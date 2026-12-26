@@ -6,8 +6,8 @@ import { wallClock, zonedDateTime } from '@nexlegtiq/shared-utils';
 import { ClsService } from 'nestjs-cls';
 import { PinoLogger } from 'nestjs-pino';
 
-import { resolveEntitlements } from './entitlements';
-import type { Entitlements } from './entitlements';
+import { aiFeatureFlag, OWN_AI_QUOTAS, ownQuotaFeature, resolveEntitlements } from './entitlements';
+import type { Entitlements, OwnQuotaFeature } from './entitlements';
 import { StorageUsageService } from './storage-usage.service';
 import { SubscriptionsRepository } from './subscriptions.repository';
 import { SharedRedis } from '../../common/cache/shared-redis';
@@ -18,7 +18,8 @@ import { AppConfig } from '../../config/app-config';
 
 const CACHE_MS = 30_000;
 const CACHE_SECONDS = CACHE_MS / 1000;
-const CACHE_VERSION = 'v1';
+// v2: the Phase 2 AI flags and quotas (D-297).
+const CACHE_VERSION = 'v2';
 const DATE_FIELDS = ['deletionScheduledFor', 'periodEnd', 'trialEndsAt'] as const;
 const MIB = 1024n * 1024n;
 
@@ -144,36 +145,55 @@ export class EntitlementsService {
   }
 
   /**
-   * 403 AUTH-103 when the office has used its monthly AI operations (D-130, D-144); the detail says none remain and when
-   * the quota resets, so the app can tell the user.
+   * 403 AUTH-102 unless the plan includes `feature`, when it is a Phase 2 AI feature with a flag of its own (D-297);
+   * any other feature needs only the `ai` flag, which `AiAccess` checks.
    */
-  async assertAiQuota(): Promise<void> {
-    if ((await this.current()).aiQuotaMonthly === null) return; // unlimited: nothing to count
-    const usage = await this.aiUsage();
+  async assertAiFeature(feature: string | undefined): Promise<void> {
+    const flag = aiFeatureFlag(feature);
+    if (flag) await this.assertFeature(flag);
+  }
+
+  /**
+   * 403 AUTH-103 when the office has used its monthly AI operations (D-130, D-144) — those of `feature` when it has a
+   * quota of its own (D-297), else the shared allowance; the detail says none remain and when the quota resets, so the
+   * app can tell the user.
+   */
+  async assertAiQuota(feature?: string): Promise<void> {
+    const own = ownQuotaFeature(feature);
+    if (this.quotaOf(await this.current(), own) === null) return; // unlimited: nothing to count
+    const usage = await this.aiUsage(new Date(), own);
     if (usage.remaining === 0) {
-      throw new AppException('AUTH-103', 'Monthly AI quota of the plan reached', [
+      const params = { remaining: '0', quota: String(usage.quota), resetsAt: usage.resetsAt };
+      throw new AppException('AUTH-103', `Monthly ${own ?? 'AI'} quota of the plan reached`, [
         {
           field: 'aiQuota',
           message: 'validation.aiQuotaReached',
-          params: { remaining: '0', quota: String(usage.quota), resetsAt: usage.resetsAt },
+          params: own ? { ...params, feature: own } : params,
         },
       ]);
     }
   }
 
-  /** This month's AI use against the plan (D-144): `quota`/`remaining` null = unlimited. */
-  async aiUsage(now = new Date()): Promise<AiUsageSummary> {
-    const [{ aiQuotaMonthly: quota }, month] = await Promise.all([
-      this.current(),
-      this.aiMonth(now),
-    ]);
-    const used = await this.subscriptions.aiCallsSince(month.start);
+  /**
+   * This month's AI use against the plan (D-144): `quota`/`remaining` null = unlimited. With a feature that has a quota
+   * of its own, that feature's use and quota (D-297); without, the shared allowance.
+   */
+  async aiUsage(now = new Date(), feature?: OwnQuotaFeature): Promise<AiUsageSummary> {
+    const [entitlements, month] = await Promise.all([this.current(), this.aiMonth(now)]);
+    const quota = this.quotaOf(entitlements, feature);
+    const used = feature
+      ? await this.subscriptions.aiCallsSince(month.start, feature)
+      : await this.subscriptions.aiCallsSince(month.start);
     return {
       used,
       quota,
       remaining: quota === null ? null : Math.max(0, quota - used),
       resetsAt: month.resetsAt.toISOString(),
     };
+  }
+
+  private quotaOf(entitlements: Entitlements, feature: OwnQuotaFeature | undefined): number | null {
+    return feature ? entitlements[OWN_AI_QUOTAS[feature]] : entitlements.aiQuotaMonthly;
   }
 
   /** The office's calendar month around `now`, in its own time zone (D-092, D-144). */
@@ -214,9 +234,15 @@ export class EntitlementsService {
     return this.subscriptions.activeUsers();
   }
 
-  /** Successful AI operations this month (office time zone), for the quota and the usage view. */
-  async aiCallsThisMonth(now = new Date()): Promise<number> {
-    return this.subscriptions.aiCallsSince((await this.aiMonth(now)).start);
+  /**
+   * Successful AI operations this month (office time zone), for the quota and the usage view: those of `feature` when it
+   * has a quota of its own (D-297), else those counted against the shared allowance.
+   */
+  async aiCallsThisMonth(now = new Date(), feature?: OwnQuotaFeature): Promise<number> {
+    const { start } = await this.aiMonth(now);
+    return feature
+      ? this.subscriptions.aiCallsSince(start, feature)
+      : this.subscriptions.aiCallsSince(start);
   }
 
   /** Storage used in whole MiB, rounded up (a 1-byte file counts as 1 MB). */

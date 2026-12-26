@@ -85,6 +85,8 @@ describe('EvidenceSuggestionsService (D-281)', () => {
       expect(files.assertFileAccess).toHaveBeenCalledWith(FILE, 'read');
       expect(jobs.enqueue).toHaveBeenCalledWith({
         type: 'evidence-suggestions',
+        // Checked against the plan's evidence flag before queueing (D-297).
+        feature: 'EVIDENCE',
         fields: { fileId: FILE, language: 'AR', documentIds: ['d1'], seesConfidential: false },
         dedupeKey: 'evidence:f1:AR',
       });

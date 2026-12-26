@@ -28,6 +28,10 @@
       "ai": "AI summaries",
       "clientPortal": "Client portal",
       "googleVisionOcr": "Enhanced OCR for difficult scans",
+      "contractAnalysis": "Contract analysis",
+      "evidence": "Evidence suggestions",
+      "caseQa": "Questions about a file",
+      "transcription": "Voice note transcription",
       "state": "{{feature}}: {{state}}",
       "included": "Included",
       "notIncluded": "Not included"

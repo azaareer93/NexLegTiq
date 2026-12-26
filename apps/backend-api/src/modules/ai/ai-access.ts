@@ -18,17 +18,21 @@ export class AiAccess {
     private readonly entitlements: EntitlementsService,
   ) {}
 
-  /** Everything, before work is queued. */
-  async assertAvailable(options: { research?: boolean } = {}): Promise<void> {
+  /** Everything, before work is queued. `feature`: the usage feature, for its plan flag and quota (D-297). */
+  async assertAvailable(options: { research?: boolean; feature?: string } = {}): Promise<void> {
     await this.assertEnabled(options);
-    await this.assertQuota();
+    await this.assertQuota(options.feature);
   }
 
-  /** Configured, switched on by the office and in the plan — checked before the cache. */
+  /**
+   * Configured, switched on by the office and in the plan — checked before the cache. A Phase 2 `feature` also needs its
+   * own plan flag (AUTH-102, D-297).
+   */
   async assertEnabled({
     research = false,
     embedding = false,
-  }: { research?: boolean; embedding?: boolean } = {}): Promise<void> {
+    feature,
+  }: { research?: boolean; embedding?: boolean; feature?: string } = {}): Promise<void> {
     // Research (D-256) and embeddings (D-271) run on their own providers: the summary chain may be off.
     const configured = research
       ? this.providers.researchConfigured
@@ -39,6 +43,7 @@ export class AiAccess {
       throw new AiFinalException('AI-001', 'No AI provider is configured');
     }
     await this.assertOfficeAllows();
+    await this.entitlements.assertAiFeature(feature);
   }
 
   /** The office's switch and plan alone: for reads that call no provider, whatever is configured (D-289). */
@@ -57,8 +62,11 @@ export class AiAccess {
     }
   }
 
-  /** The month's quota — checked only before a provider call: a cached answer is free. */
-  assertQuota(): Promise<void> {
-    return this.entitlements.assertAiQuota();
+  /**
+   * The month's quota — checked only before a provider call: a cached answer is free. A feature with a quota of its own
+   * is counted against that quota (D-297).
+   */
+  assertQuota(feature?: string): Promise<void> {
+    return this.entitlements.assertAiQuota(feature);
   }
 }

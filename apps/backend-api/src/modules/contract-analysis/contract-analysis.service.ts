@@ -6,7 +6,11 @@ import type {
   CreateContractAnalysisRequest,
 } from '@nexlegtiq/shared-contracts';
 
-import { ANALYZE_CONTRACT_JOB, contractAnalysisDedupeKey } from './contract-analysis-job';
+import {
+  ANALYZE_CONTRACT_JOB,
+  CONTRACT_ANALYSIS_FEATURE,
+  contractAnalysisDedupeKey,
+} from './contract-analysis-job';
 import { AuditService } from '../../common/audit/audit.service';
 import { AppException, BusinessRuleException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../database/prisma.service';
@@ -64,7 +68,7 @@ export class ContractAnalysisService {
     documentId: string,
     { language, force }: CreateContractAnalysisRequest,
   ): Promise<ContractAnalysisAnswer> {
-    await this.access.assertEnabled();
+    await this.access.assertEnabled({ feature: CONTRACT_ANALYSIS_FEATURE });
     const document = await this.readable(documentId);
     if (document.status === 'QUARANTINED') {
       throw new AppException('STO-004', 'The document failed its malware scan');
@@ -84,6 +88,7 @@ export class ContractAnalysisService {
     }
     const accepted = await this.jobs.enqueue({
       type: ANALYZE_CONTRACT_JOB,
+      feature: CONTRACT_ANALYSIS_FEATURE,
       sourceType: 'DOCUMENT',
       sourceId: documentId,
       fields: { documentId, versionNumber, language, ...(force ? { force } : {}) },
@@ -102,7 +107,7 @@ export class ContractAnalysisService {
 
   /** The newest analysis per language of the document's current version (older versions' analyses are stale). */
   async latest(documentId: string): Promise<ContractAnalysis[]> {
-    await this.access.assertEnabled();
+    await this.access.assertEnabled({ feature: CONTRACT_ANALYSIS_FEATURE });
     const document = await this.readable(documentId);
     return (await this.newest(documentId, document.currentVersion)).map(present);
   }

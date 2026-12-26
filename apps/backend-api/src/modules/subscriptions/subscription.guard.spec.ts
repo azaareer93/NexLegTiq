@@ -38,6 +38,9 @@ const plan = {
   maxUsers: null,
   aiQuotaMonthly: null,
   ocrPagesMonthly: 0,
+  contractAnalysesMonthly: 0,
+  caseQuestionsMonthly: 0,
+  transcriptionMinutesMonthly: 0,
   storageQuotaMb: 1,
 };
 const ACTIVE = resolveEntitlements(

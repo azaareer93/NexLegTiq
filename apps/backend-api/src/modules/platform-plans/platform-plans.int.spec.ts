@@ -137,6 +137,10 @@ describe('platform admin plans and subscriptions (HTTP + PostgreSQL)', () => {
     expect(plan).toMatchObject({
       priceMonthly: '25.50',
       ocrPagesMonthly: 0,
+      // Phase 2 AI quotas default to none (D-297).
+      contractAnalysesMonthly: 0,
+      caseQuestionsMonthly: 0,
+      transcriptionMinutesMonthly: 0,
       isActive: true,
       subscriptionCount: 0,
     });

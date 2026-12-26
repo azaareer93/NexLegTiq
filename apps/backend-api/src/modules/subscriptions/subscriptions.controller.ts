@@ -39,15 +39,31 @@ export class SubscriptionsController {
     if (!this.cls.get('permissions')?.includes('manage:subscription')) {
       return { ...status, limits: null, usage: null };
     }
-    const [users, storageMb, ai] = await Promise.all([
+    const [users, storageMb, ai, contractAnalyses, caseQuestions] = await Promise.all([
       this.entitlements.activeUsers(),
       this.entitlements.storageMb(),
       this.entitlements.aiUsage(),
+      this.entitlements.aiCallsThisMonth(undefined, 'CONTRACT_ANALYSIS'),
+      this.entitlements.aiCallsThisMonth(undefined, 'CASE_QA'),
     ]);
     return {
       ...status,
-      limits: { users: e.maxUsers, storageMb: e.storageQuotaMb, aiMonthly: e.aiQuotaMonthly },
-      usage: { users, storageMb, aiThisMonth: ai.used, aiResetsAt: ai.resetsAt },
+      limits: {
+        users: e.maxUsers,
+        storageMb: e.storageQuotaMb,
+        aiMonthly: e.aiQuotaMonthly,
+        contractAnalysesMonthly: e.contractAnalysesMonthly,
+        caseQuestionsMonthly: e.caseQuestionsMonthly,
+        transcriptionMinutesMonthly: e.transcriptionMinutesMonthly,
+      },
+      usage: {
+        users,
+        storageMb,
+        aiThisMonth: ai.used,
+        contractAnalysesThisMonth: contractAnalyses,
+        caseQuestionsThisMonth: caseQuestions,
+        aiResetsAt: ai.resetsAt,
+      },
     };
   }
 }

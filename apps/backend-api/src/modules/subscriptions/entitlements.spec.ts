@@ -11,6 +11,9 @@ const plan = (features: unknown = {}): SubscriptionRow['plan'] => ({
   maxUsers: 5,
   aiQuotaMonthly: 5,
   ocrPagesMonthly: 0,
+  contractAnalysesMonthly: 0,
+  caseQuestionsMonthly: 0,
+  transcriptionMinutesMonthly: 0,
   storageQuotaMb: 2048,
   features,
 });
@@ -93,8 +96,50 @@ describe('resolveEntitlements (D-122)', () => {
       ],
       NOW,
     );
-    expect(e.features).toEqual({ ai: false, clientPortal: true, googleVisionOcr: true });
+    expect(e.features).toEqual({
+      ai: false,
+      clientPortal: true,
+      googleVisionOcr: true,
+      contractAnalysis: false,
+      evidence: false,
+      caseQa: false,
+      transcription: false,
+    });
     expect(resolveEntitlements([row({ plan: plan(null) })], NOW).features.ai).toBe(true);
+  });
+
+  it('should leave the Phase 2 AI features off unless the plan sets them, and carry their quotas (D-297)', () => {
+    expect(resolveEntitlements([row()], NOW)).toMatchObject({
+      contractAnalysesMonthly: 0,
+      caseQuestionsMonthly: 0,
+      transcriptionMinutesMonthly: 0,
+      features: { contractAnalysis: false, evidence: false, caseQa: false, transcription: false },
+    });
+    const paid = plan({
+      contractAnalysis: true,
+      evidence: true,
+      caseQa: true,
+      transcription: true,
+    });
+    const e = resolveEntitlements(
+      [
+        row({
+          plan: {
+            ...paid,
+            contractAnalysesMonthly: 20,
+            caseQuestionsMonthly: null,
+            transcriptionMinutesMonthly: 120,
+          },
+        }),
+      ],
+      NOW,
+    );
+    expect(e).toMatchObject({
+      contractAnalysesMonthly: 20,
+      caseQuestionsMonthly: null,
+      transcriptionMinutesMonthly: 120,
+      features: { contractAnalysis: true, evidence: true, caseQa: true, transcription: true },
+    });
   });
 
   it('should leave an office without any subscription read-only with nothing', () => {
@@ -102,7 +147,16 @@ describe('resolveEntitlements (D-122)', () => {
       plan: null,
       readOnly: true,
       maxUsers: 0,
-      features: { ai: false, clientPortal: false, googleVisionOcr: false },
+      contractAnalysesMonthly: 0,
+      features: {
+        ai: false,
+        clientPortal: false,
+        googleVisionOcr: false,
+        contractAnalysis: false,
+        evidence: false,
+        caseQa: false,
+        transcription: false,
+      },
     });
   });
 });

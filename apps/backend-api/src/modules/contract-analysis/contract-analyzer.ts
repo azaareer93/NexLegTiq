@@ -152,7 +152,7 @@ export class ContractAnalyzer extends BaseAiService implements OnModuleInit {
       });
     }
     // Checked once for the whole analysis: only the first part counts.
-    await this.access.assertQuota();
+    await this.access.assertQuota(CONTRACT_ANALYSIS_FEATURE);
     const notes: ContractPartNotes[] = [];
     for (let start = 0; start < parts.length; start += PARALLEL_PARTS) {
       const round = parts.slice(start, start + PARALLEL_PARTS).map((part, offset) =>

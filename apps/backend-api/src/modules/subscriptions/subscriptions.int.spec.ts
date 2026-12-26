@@ -146,9 +146,27 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
         users: FREE?.maxUsers,
         storageMb: FREE?.storageQuotaMb,
         aiMonthly: FREE?.aiQuotaMonthly,
+        // Free has none of the Phase 2 AI features (D-297).
+        contractAnalysesMonthly: 0,
+        caseQuestionsMonthly: 0,
+        transcriptionMinutesMonthly: 0,
       },
-      features: { ai: true, clientPortal: true, googleVisionOcr: false },
-      usage: { users: 2, storageMb: 0, aiThisMonth: 0 },
+      features: {
+        ai: true,
+        clientPortal: true,
+        googleVisionOcr: false,
+        contractAnalysis: false,
+        evidence: false,
+        caseQa: false,
+        transcription: false,
+      },
+      usage: {
+        users: 2,
+        storageMb: 0,
+        aiThisMonth: 0,
+        contractAnalysesThisMonth: 0,
+        caseQuestionsThisMonth: 0,
+      },
     });
   });
 
@@ -286,6 +304,10 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
         row(manager.officeId),
         row(manager.officeId, { cached: true }),
         row(manager.officeId, { succeeded: false }),
+        // Counted against their own quotas, not the shared allowance (D-297).
+        row(manager.officeId, { feature: 'CONTRACT_ANALYSIS' }),
+        row(manager.officeId, { feature: 'CASE_QA' }),
+        row(manager.officeId, { feature: 'CASE_QA' }),
         row(other.officeId),
       ],
     });
@@ -304,6 +326,8 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
     const view = await http().get('/api/v1/offices/me/subscription').set(as(manager)).expect(200);
     expect(view.body.data.usage).toMatchObject({
       aiThisMonth: 2,
+      contractAnalysesThisMonth: 1,
+      caseQuestionsThisMonth: 2,
       aiResetsAt: mine.body.data.resetsAt,
     });
   });

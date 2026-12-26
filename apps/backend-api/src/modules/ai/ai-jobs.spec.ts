@@ -72,7 +72,11 @@ describe('AiCache', () => {
 
 describe('AiAccess', () => {
   function access({ configured = true, enableAi = true as boolean | undefined } = {}) {
-    const entitlements = { assertFeature: jest.fn(), assertAiQuota: jest.fn() };
+    const entitlements = {
+      assertFeature: jest.fn(),
+      assertAiFeature: jest.fn(),
+      assertAiQuota: jest.fn(),
+    };
     const prisma = {
       db: {
         officeSettings: {
@@ -101,6 +105,22 @@ describe('AiAccess', () => {
     await expect(check.assertAvailable()).resolves.toBeUndefined();
     expect(entitlements.assertFeature).toHaveBeenCalledWith('ai');
     expect(entitlements.assertAiQuota).toHaveBeenCalled();
+  });
+
+  it("should check a Phase 2 feature's own plan flag and quota after the AI flag (D-297)", async () => {
+    const { check, entitlements } = access();
+    await check.assertAvailable({ feature: 'CONTRACT_ANALYSIS' });
+    expect(entitlements.assertFeature).toHaveBeenCalledWith('ai');
+    expect(entitlements.assertAiFeature).toHaveBeenCalledWith('CONTRACT_ANALYSIS');
+    expect(entitlements.assertAiQuota).toHaveBeenCalledWith('CONTRACT_ANALYSIS');
+    const refused = access();
+    refused.entitlements.assertAiFeature.mockRejectedValue(
+      Object.assign(new Error('no'), { code: 'AUTH-102' }),
+    );
+    await expect(refused.check.assertAvailable({ feature: 'CASE_QA' })).rejects.toMatchObject({
+      code: 'AUTH-102',
+    });
+    expect(refused.entitlements.assertAiQuota).not.toHaveBeenCalled();
   });
 });
 

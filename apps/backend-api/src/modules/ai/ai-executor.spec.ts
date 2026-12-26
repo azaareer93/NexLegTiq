@@ -123,6 +123,17 @@ describe('AiExecutor (D-130)', () => {
     );
   });
 
+  it("should check the feature's plan flag and count the call against the feature's quota (D-297)", async () => {
+    const { executor, fake, access } = setup();
+    fake.script({ json: { summary: 'ok', parties: [] } });
+    await executor.execute(options({ feature: 'CONTRACT_ANALYSIS' }));
+    expect(access.assertEnabled).toHaveBeenCalledWith({
+      research: false,
+      feature: 'CONTRACT_ANALYSIS',
+    });
+    expect(access.assertQuota).toHaveBeenCalledWith('CONTRACT_ANALYSIS');
+  });
+
   it('should serve a valid cached answer without a call, recorded as a free use', async () => {
     const hit = {
       value: { summary: 'cached', parties: [] },

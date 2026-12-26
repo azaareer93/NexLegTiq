@@ -534,9 +534,31 @@ describe('officesApi', () => {
       deletionScheduledFor: null,
       periodEnd: '2027-04-01T00:00:00.000Z',
       trialEndsAt: '2027-04-01T00:00:00.000Z',
-      limits: { users: 5, storageMb: 2048, aiMonthly: 5 },
-      features: { ai: true, clientPortal: true, googleVisionOcr: false },
-      usage: { users: 2, storageMb: 1, aiThisMonth: 0, aiResetsAt: '2026-10-31T22:00:00.000Z' },
+      limits: {
+        users: 5,
+        storageMb: 2048,
+        aiMonthly: 5,
+        contractAnalysesMonthly: 0,
+        caseQuestionsMonthly: 0,
+        transcriptionMinutesMonthly: 0,
+      },
+      features: {
+        ai: true,
+        clientPortal: true,
+        googleVisionOcr: false,
+        contractAnalysis: false,
+        evidence: false,
+        caseQa: false,
+        transcription: false,
+      },
+      usage: {
+        users: 2,
+        storageMb: 1,
+        aiThisMonth: 0,
+        contractAnalysesThisMonth: 0,
+        caseQuestionsThisMonth: 0,
+        aiResetsAt: '2026-10-31T22:00:00.000Z',
+      },
     };
     server.use(http.get(url('offices/me/subscription'), () => ok(subscription)));
     const { offices } = setup('access-1');

@@ -66,7 +66,11 @@ function setup(research = 'fake') {
       user: { findMany: jest.fn().mockResolvedValue([{ fullName: 'Lina Haddad' }]) },
     },
   };
-  const entitlements = { assertFeature: jest.fn(), assertAiQuota: jest.fn() };
+  const entitlements = {
+    assertFeature: jest.fn(),
+    assertAiFeature: jest.fn(),
+    assertAiQuota: jest.fn(),
+  };
   const access = new AiAccess(
     providers,
     prisma as unknown as PrismaService,
