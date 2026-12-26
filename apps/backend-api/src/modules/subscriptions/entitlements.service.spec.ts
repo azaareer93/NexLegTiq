@@ -48,6 +48,9 @@ const plan = {
   name: 'Free',
   maxUsers: 3 as number | null,
   aiQuotaMonthly: 5 as number | null,
+  contractAnalysesMonthly: 0 as number | null,
+  caseQuestionsMonthly: 0 as number | null,
+  transcriptionMinutesMonthly: 0 as number | null,
   storageQuotaMb: 1,
   features: {} as Record<string, boolean>,
 };
@@ -59,12 +62,8 @@ function setup({
   aiCalls = 0,
   featureCalls = {} as Record<string, number>,
   timeZone = 'Asia/Hebron',
-  aiQuotaMonthly = 5 as number | null,
-  contractAnalysesMonthly = 0 as number | null,
-  caseQuestionsMonthly = 0 as number | null,
-  transcriptionMinutesMonthly = 0 as number | null,
-  features = {} as Record<string, boolean>,
-  maxUsers = 3 as number | null,
+  /** The plan's limits and flags that differ from `plan`. */
+  planOverrides = {} as Partial<typeof plan>,
   permissions = permissionsFor('OFFICE_MANAGER') as readonly Permission[] | undefined,
 } = {}) {
   const subscriptionOf = jest.fn().mockResolvedValue([
@@ -72,15 +71,7 @@ function setup({
       status: 'TRIALING',
       currentPeriodEnd: new Date(Date.now() + 86_400_000),
       trialEndsAt: null,
-      plan: {
-        ...plan,
-        maxUsers,
-        aiQuotaMonthly,
-        contractAnalysesMonthly,
-        caseQuestionsMonthly,
-        transcriptionMinutesMonthly,
-        features,
-      },
+      plan: { ...plan, ...planOverrides },
     },
   ]);
   const repository = {
@@ -195,7 +186,7 @@ describe('EntitlementsService (D-122)', () => {
       setup({ users: 2, invitations: 1 }).service.assertUserSlot(),
     ).rejects.toMatchObject({ code: 'BIZ-008' });
     await expect(
-      setup({ users: 99, maxUsers: null }).service.assertUserSlot(),
+      setup({ users: 99, planOverrides: { maxUsers: null } }).service.assertUserSlot(),
     ).resolves.toBeUndefined();
   });
 
@@ -297,14 +288,14 @@ describe('EntitlementsService (D-122)', () => {
         resetsAt: '2026-10-31T22:00:00.000Z',
       });
       await expect(
-        setup({ aiCalls: 9, aiQuotaMonthly: null }).service.aiUsage(),
+        setup({ aiCalls: 9, planOverrides: { aiQuotaMonthly: null } }).service.aiUsage(),
       ).resolves.toMatchObject({
         used: 9,
         quota: null,
         remaining: null,
       });
       await expect(
-        setup({ aiCalls: 9, aiQuotaMonthly: null }).service.assertAiQuota(),
+        setup({ aiCalls: 9, planOverrides: { aiQuotaMonthly: null } }).service.assertAiQuota(),
       ).resolves.toBeUndefined();
       await expect(setup({ aiCalls: 7 }).service.assertAiQuota()).rejects.toMatchObject({
         code: 'AUTH-103',
@@ -330,7 +321,9 @@ describe('EntitlementsService (D-122)', () => {
       // Summaries and research need only the `ai` flag.
       await expect(free.assertAiFeature('document-summary')).resolves.toBeUndefined();
       await expect(free.assertAiFeature(undefined)).resolves.toBeUndefined();
-      const paid = setup({ features: { contractAnalysis: true, caseQa: true } }).service;
+      const paid = setup({
+        planOverrides: { features: { contractAnalysis: true, caseQa: true } },
+      }).service;
       await expect(paid.assertAiFeature('CONTRACT_ANALYSIS')).resolves.toBeUndefined();
       await expect(paid.assertAiFeature('CASE_QA')).resolves.toBeUndefined();
       await expect(paid.assertAiFeature('EVIDENCE')).rejects.toMatchObject({ code: 'AUTH-102' });
@@ -339,8 +332,7 @@ describe('EntitlementsService (D-122)', () => {
     it('should count contract analyses and case questions against their own quotas, not the shared one', async () => {
       const { service, repository } = setup({
         aiCalls: 5,
-        contractAnalysesMonthly: 20,
-        caseQuestionsMonthly: 200,
+        planOverrides: { contractAnalysesMonthly: 20, caseQuestionsMonthly: 200 },
         featureCalls: { CONTRACT_ANALYSIS: 19, CASE_QA: 200 },
       });
       // The shared allowance is used up, but a contract analysis is still within its own quota.
@@ -373,7 +365,7 @@ describe('EntitlementsService (D-122)', () => {
       await expect(setup().service.assertAiQuota('CONTRACT_ANALYSIS')).rejects.toMatchObject({
         code: 'AUTH-103',
       });
-      const { service, repository } = setup({ caseQuestionsMonthly: null });
+      const { service, repository } = setup({ planOverrides: { caseQuestionsMonthly: null } });
       await expect(service.assertAiQuota('CASE_QA')).resolves.toBeUndefined();
       expect(jest.mocked(repository.aiCallsSince)).not.toHaveBeenCalled();
     });
@@ -381,7 +373,7 @@ describe('EntitlementsService (D-122)', () => {
     it("should report a feature's own use and quota", async () => {
       await expect(
         setup({
-          contractAnalysesMonthly: 20,
+          planOverrides: { contractAnalysesMonthly: 20 },
           featureCalls: { CONTRACT_ANALYSIS: 7 },
         }).service.aiUsage(new Date('2026-10-20T10:00:00Z'), 'CONTRACT_ANALYSIS'),
       ).resolves.toEqual({

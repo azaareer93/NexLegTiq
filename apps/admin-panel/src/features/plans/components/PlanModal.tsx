@@ -63,6 +63,15 @@ const AI_QUOTA_FIELDS = [
   ['transcriptionMinutesMonthly', 'transcriptionMinutes'],
 ] as const;
 
+/** The Phase 2 AI quotas of the form (D-296): empty = unlimited, like the shared AI quota. */
+function aiQuotasOf(v: Values) {
+  return {
+    contractAnalysesMonthly: v.contractAnalysesMonthly ?? null,
+    caseQuestionsMonthly: v.caseQuestionsMonthly ?? null,
+    transcriptionMinutesMonthly: v.transcriptionMinutesMonthly ?? null,
+  };
+}
+
 /** The form values as a request body; flags this form does not offer (e.g. customPricing) stay as the plan has them. */
 function buildBody(v: Values, plan?: AdminPlan) {
   return {
@@ -73,10 +82,7 @@ function buildBody(v: Values, plan?: AdminPlan) {
     maxUsers: v.maxUsers ?? null,
     aiQuotaMonthly: v.aiQuotaMonthly ?? null,
     ocrPagesMonthly: v.ocrPagesMonthly ?? 0,
-    // Phase 2 AI quotas (D-296): empty = unlimited, like the shared AI quota.
-    contractAnalysesMonthly: v.contractAnalysesMonthly ?? null,
-    caseQuestionsMonthly: v.caseQuestionsMonthly ?? null,
-    transcriptionMinutesMonthly: v.transcriptionMinutesMonthly ?? null,
+    ...aiQuotasOf(v),
     storageQuotaMb: v.storageQuotaMb,
     trialDays: v.trialDays ?? null,
     sortOrder: v.sortOrder ?? 0,
