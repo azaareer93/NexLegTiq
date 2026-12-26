@@ -1,0 +1,2 @@
+# Trivy findings accepted for the backend images (D-267). One id per line, each with a comment line above it:
+# why it does not apply or why it waits, and the date it must be looked at again. Empty = nothing accepted.

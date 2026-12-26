@@ -1,0 +1,480 @@
+{
+  "enroll": {
+    "back": "Back to sign-in",
+    "manual": "Can't scan? Enter this key in the app instead:",
+    "qrLabel": "QR code for your authenticator app",
+    "scan": "Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password, then enter the 6-digit code it shows.",
+    "submit": "Confirm and continue",
+    "subtitle": "Platform administration requires two-step verification.",
+    "title": "Set up your authenticator"
+  },
+  "fields": {
+    "code": "Verification code",
+    "recoveryCode": "Recovery code"
+  },
+  "home": {
+    "signOut": "Sign out"
+  },
+  "login": {
+    "codeHint": "The 6-digit code from your authenticator app.",
+    "recoveryHint": "One of the codes you saved when you set up the authenticator. Each code works once.",
+    "submit": "Sign in",
+    "subtitle": "For NexLegTiq platform administrators only.",
+    "title": "Admin sign-in",
+    "useCode": "Use the authenticator code",
+    "useRecovery": "Lost access to your phone? Use a recovery code"
+  },
+  "offices": {
+    "actions": {
+      "reactivate": "Reactivate",
+      "suspend": "Suspend"
+    },
+    "back": "Back to offices",
+    "columns": {
+      "ai": "AI this month",
+      "created": "Created",
+      "files": "Cases",
+      "jurisdiction": "Jurisdiction",
+      "lastActivity": "Last sign-in",
+      "name": "Office",
+      "plan": "Plan",
+      "status": "Status",
+      "storage": "Storage",
+      "users": "Users",
+      "lastWrite": "Last change"
+    },
+    "detail": {
+      "accountType": "Account type",
+      "currency": "Currency",
+      "email": "Email",
+      "phone": "Phone",
+      "profile": "Office profile",
+      "subscriptions": "Subscription history",
+      "timezone": "Time zone",
+      "usage": "Usage"
+    },
+    "empty": {
+      "filteredTitle": "No offices match these filters",
+      "title": "No offices yet"
+    },
+    "filters": {
+      "clear": "Clear filters",
+      "createdFrom": "Created from",
+      "createdTo": "Created to",
+      "jurisdiction": "Jurisdiction",
+      "plan": "Plan code",
+      "search": "Search by office name",
+      "status": "Status"
+    },
+    "mb": "{{value}} MB",
+    "modal": {
+      "reactivate": {
+        "intro": "Users of this office will be able to sign in again.",
+        "ok": "Reactivate",
+        "success": "The office was reactivated.",
+        "title": "Reactivate this office"
+      },
+      "reason": "Reason",
+      "suspend": {
+        "intro": "Nobody in this office will be able to sign in until you reactivate it. The reason is kept in the platform audit log.",
+        "ok": "Suspend",
+        "success": "The office was suspended.",
+        "title": "Suspend this office"
+      }
+    },
+    "none": "—",
+    "notFound": "This office does not exist.",
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "subscriptions": {
+      "end": "Period end",
+      "plan": "Plan",
+      "start": "Period start",
+      "status": "Status",
+      "trialEnds": "Trial ends"
+    },
+    "suspension": {
+      "reason": "Reason:",
+      "title": "Suspended since"
+    },
+    "title": "Offices",
+    "atRisk": "Needs follow-up",
+    "atRiskHint": "No changes in two weeks",
+    "stats": {
+      "title": "Last {{days}} days",
+      "signedIn30d": "Users who signed in",
+      "filesByStatus": "Cases by status",
+      "filesNew30d": "New cases",
+      "documents": "Documents",
+      "documentsNew30d": "New documents",
+      "writes30d": "Edits",
+      "aiEnabled": "AI",
+      "ocrEnabled": "Text recognition (OCR)",
+      "on": "On",
+      "off": "Off",
+      "statusCount": "{{status}}: {{count}}",
+      "separator": ", "
+    },
+    "subscriptionAction": {
+      "open": "Change subscription",
+      "title": "Change subscription",
+      "action": "Action",
+      "plan": "New plan",
+      "periodUntil": "Paid until",
+      "trialUntil": "Trial ends on",
+      "hint": "Recording a payment does not change the subscription. Use this to change it.",
+      "untilHint": "The last day included, in the office's time zone.",
+      "success": "The subscription was updated.",
+      "actions": {
+        "CHANGE_PLAN": "Change plan",
+        "EXTEND_PERIOD": "Extend the period",
+        "SET_TRIAL": "Set trial end"
+      }
+    },
+    "payments": {
+      "title": "Payments",
+      "record": "Record payment",
+      "empty": "No payments recorded yet.",
+      "hint": "Recording a payment does not change the subscription.",
+      "columns": {
+        "receipt": "Receipt no.",
+        "paidAt": "Paid on",
+        "amount": "Amount",
+        "method": "Method",
+        "reference": "Reference",
+        "status": "Status",
+        "recordedBy": "Recorded by",
+        "actions": "Actions"
+      },
+      "status": {
+        "VALID": "Recorded",
+        "VOIDED": "Voided"
+      },
+      "actions": {
+        "receipt": "Receipt",
+        "void": "Void"
+      },
+      "receiptRendering": "The receipt is being prepared. Try again in a few seconds.",
+      "modal": {
+        "title": "Record payment",
+        "amount": "Amount",
+        "currency": "Currency",
+        "method": "Payment method",
+        "reference": "Reference (optional)",
+        "paidAt": "Paid on",
+        "emailOffice": "Email the receipt to the office",
+        "success": "The payment was recorded.",
+        "amountHint": "Enter the amount in Western digits, for example 150.00"
+      },
+      "void": {
+        "title": "Void payment no.",
+        "hint": "The payment keeps its receipt number and is marked void. This cannot be undone.",
+        "reason": "Reason",
+        "success": "The payment was voided."
+      }
+    },
+    "deletion": {
+      "scheduled": "Deletion scheduled from",
+      "requested": "Requested by the office on",
+      "purged": "Deleted (purged) on",
+      "cancel": {
+        "title": "Cancel the office's deletion",
+        "intro": "The office works as usual again at once, and its office managers get an email.",
+        "reason": "Reason",
+        "ok": "Cancel deletion",
+        "success": "The deletion was cancelled."
+      },
+      "reschedule": {
+        "title": "Bring the deletion forward",
+        "intro": "Only on the office's written request: name it in the reason (sender, date, reference). The new time must be earlier than scheduled and not in the past; the office managers get an email.",
+        "date": "New deletion time",
+        "reason": "Reason and the office's written request",
+        "ok": "Bring forward",
+        "success": "The deletion date was changed."
+      }
+    }
+  },
+  "recovery": {
+    "continue": "Continue to the admin panel",
+    "copied": "Recovery codes copied.",
+    "copy": "Copy codes",
+    "copyFailed": "Could not copy the codes. Download them instead.",
+    "download": "Download",
+    "saved": "I have saved these codes somewhere safe",
+    "subtitle": "Each code signs you in once if you lose access to your authenticator. They will not be shown again.",
+    "title": "Save your recovery codes"
+  },
+  "plans": {
+    "title": "Plans",
+    "new": "New plan",
+    "empty": "No plans yet",
+    "unlimited": "Unlimited",
+    "noTrial": "No trial",
+    "active": "Active",
+    "inactive": "Inactive",
+    "inUse": "This plan has subscriptions. Deactivate it instead of deleting it.",
+    "confirmDelete": "Delete this plan?",
+    "deleted": "The plan was deleted.",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "market": "Market",
+      "price": "Monthly price",
+      "users": "Users",
+      "ai": "AI per month",
+      "storage": "Storage",
+      "status": "Status",
+      "subscriptions": "Subscriptions",
+      "actions": "Actions"
+    },
+    "fields": {
+      "price": "Monthly price",
+      "currency": "Currency",
+      "maxUsers": "Users limit",
+      "aiQuota": "AI operations per month",
+      "ocrPages": "OCR pages per month",
+      "contractAnalyses": "Contract analyses per month",
+      "caseQuestions": "Case questions per month",
+      "transcriptionMinutes": "Transcription minutes per month",
+      "storageMb": "Storage (MB)",
+      "trialDays": "Trial days",
+      "sortOrder": "Display order",
+      "features": "Features",
+      "isActive": "Active (offices can be moved to it)"
+    },
+    "modal": {
+      "createTitle": "New plan",
+      "editTitle": "Edit plan",
+      "created": "The plan was created.",
+      "updated": "The plan was updated."
+    }
+  },
+  "analytics": {
+    "title": "Product analytics",
+    "privacy": "Counted per office in our own database: no names, emails, case titles or document content. Offices that turned analytics off and browsers that send Do Not Track are not counted.",
+    "period": "Offices that signed up since {{date}}",
+    "funnel": "Onboarding funnel",
+    "steps": "Setup guide steps completed",
+    "share": "{{value}}% of signups",
+    "shareTarget": "{{value}}% of signups (target {{target}}%)",
+    "percent": "{{value}}%",
+    "target": "Target: {{value}}%",
+    "noCohort": "No office has reached this point yet.",
+    "retained_one": "{{retained}} of {{offices}} office",
+    "retained_other": "{{retained}} of {{offices}} offices",
+    "d7": "Back between day 7 and day 13 (D7)",
+    "d30": "Back between day 30 and day 36 (D30)",
+    "medianFirstCase": "Median time to the first case",
+    "minutes": "{{value}} min",
+    "columns": {
+      "step": "Step",
+      "offices": "Offices",
+      "share": "Of signups"
+    },
+    "events": {
+      "SIGNUP_COMPLETED": "Signed up",
+      "ONBOARDING_COMPLETED": "Finished the setup guide",
+      "FIRST_CASE_CREATED": "Opened a first case",
+      "HEARING_SCHEDULED": "Scheduled a hearing",
+      "DOCUMENT_UPLOADED": "Uploaded a document",
+      "AI_SUMMARY_GENERATED": "Generated an AI summary",
+      "INVITE_SENT": "Invited a colleague",
+      "PORTAL_INVITE_SENT": "Invited a client to the portal"
+    }
+  },
+  "usage": {
+    "title": "Usage",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "dau": "Active users today",
+    "wau": "Active users this week",
+    "funnel": {
+      "offices": "New offices",
+      "verified": "Verified email",
+      "withCase": "Opened a case"
+    },
+    "costByDay": "AI cost per day",
+    "costByOffice": "AI cost by office and model",
+    "storage": "Storage by office",
+    "noCost": "No AI use in this period.",
+    "costChart": "Bar chart of AI cost per day; the highest day is {{max}}.",
+    "peak": "Highest day: {{max}}",
+    "asTable": "Show as a table",
+    "megabytes": "{{value}} MB",
+    "columns": {
+      "date": "Day",
+      "cost": "Cost (USD)",
+      "operations": "Operations",
+      "office": "Office",
+      "model": "Model",
+      "size": "Size"
+    }
+  },
+  "queues": {
+    "title": "Queues",
+    "boardHint": "Job details are in Bull Board, served by the API where it is enabled (not in production).",
+    "failed_one": "{{formatted}} failed",
+    "failed_other": "{{formatted}} failed",
+    "columns": {
+      "name": "Queue",
+      "waiting": "Waiting",
+      "active": "Running",
+      "delayed": "Delayed",
+      "failed": "Failed"
+    }
+  },
+  "audit": {
+    "title": "Platform audit",
+    "export": "Export CSV",
+    "empty": "No entries match.",
+    "loadMore": "Show older entries",
+    "unknownAdmin": "Unknown (refused sign-in)",
+    "filters": {
+      "action": "Action, e.g. OFFICE_SUSPENDED",
+      "from": "From",
+      "to": "To"
+    },
+    "columns": {
+      "time": "Time",
+      "admin": "Admin",
+      "action": "Action",
+      "office": "Office",
+      "changes": "Changes"
+    }
+  },
+  "fileTypes": {
+    "title": "Case types",
+    "country": "Country",
+    "newType": "Add type",
+    "newSubType": "Add sub-type",
+    "empty": "No case types for this country yet",
+    "noSubTypes": "No sub-types",
+    "saved": "Saved.",
+    "fields": {
+      "code": "Code",
+      "codeHelp": "Capital letters, digits and underscores; fixed once created.",
+      "numberCode": "Case number code",
+      "numberCodeHelp": "Shown as {TYPE} in case numbers; fixed once created.",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "sortOrder": "Display order",
+      "isActive": "Active",
+      "isActiveHelp": "Offices can choose it for new cases. Cases that have it keep it."
+    },
+    "modal": {
+      "newType": "New case type",
+      "editType": "Edit case type",
+      "newSubType": "New sub-type",
+      "editSubType": "Edit sub-type"
+    },
+    "subTypes": "Sub-types"
+  },
+  "courts": {
+    "title": "Courts",
+    "tabs": {
+      "courts": "Platform courts",
+      "reports": "Missing-court reports",
+      "officeCourts": "Office courts",
+      "processes": "Court processes"
+    },
+    "country": "Country",
+    "search": "Search by name or city",
+    "searchOffice": "Search by court, city or office",
+    "new": "New court",
+    "empty": "No courts in this country yet",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activated": "The court is active again.",
+    "deactivated": "The court was deactivated. Files and hearings that use it keep it.",
+    "columns": {
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "type": "Type",
+      "city": "City",
+      "status": "Status",
+      "actions": "Actions",
+      "office": "Office",
+      "usage": "Used by",
+      "name": "Reported name",
+      "note": "Note",
+      "reportedBy": "Reported by",
+      "reportedAt": "Reported on"
+    },
+    "usage": "Files: {{files}} · hearings: {{sessions}} · judges: {{judges}}",
+    "fields": {
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email"
+    },
+    "modal": {
+      "createTitle": "New platform court",
+      "editTitle": "Edit court",
+      "addReportedTitle": "Add the reported court",
+      "created": "The court was added.",
+      "updated": "The court was updated."
+    },
+    "reports": {
+      "status": "Status",
+      "all": "All",
+      "empty": "No reports",
+      "add": "Add court",
+      "dismiss": "Dismiss",
+      "dismissTitle": "Dismiss this report?",
+      "reason": "Reason the office will read (optional)",
+      "added": "The court was added and the office notified.",
+      "dismissed": "The report was dismissed and the office notified."
+    },
+    "officeCourts": {
+      "empty": "No office courts",
+      "hint": "Courts offices added before the platform list. Replace each with a platform court, or turn it into one.",
+      "replace": "Replace",
+      "replaceTitle": "Replace with a platform court",
+      "replaceHint": "The office's files, hearings and judges move to the chosen court, and this court is deleted.",
+      "target": "Platform court",
+      "replaced": "Replaced: {{files}} files, {{sessions}} hearings, {{judges}} judges moved.",
+      "promote": "Make platform court",
+      "promoteTitle": "Turn into a platform court",
+      "promoteHint": "Every office of this country will be able to pick it. It needs an English name.",
+      "promoted": "The court is now a platform court."
+    }
+  },
+  "processes": {
+    "new": "New court process",
+    "createTitle": "New platform court process",
+    "editTitle": "Edit court process",
+    "name": "Name",
+    "steps": "Steps",
+    "empty": "No court processes in this country yet",
+    "created": "The court process was added.",
+    "updated": "The court process was updated. Case files that started it keep their copy.",
+    "activated": "The court process is active again.",
+    "deactivated": "The court process was deactivated. Case files that started it keep their copy."
+  },
+  "templates": {
+    "title": "Templates",
+    "hint": "Platform templates: every office reads them and duplicates them to adapt.",
+    "new": "New template",
+    "createTitle": "New platform template",
+    "editTitle": "Edit platform template",
+    "created": "Template added.",
+    "updated": "Template saved.",
+    "deleted": "Template deleted.",
+    "deleteTitle": "Delete this platform template?",
+    "deleteBody": "Offices keep the copies they made of it.",
+    "search": "Search by name",
+    "allCategories": "All categories",
+    "allLanguages": "All languages",
+    "empty": "No platform templates yet",
+    "columns": {
+      "name": "Name",
+      "category": "Category",
+      "language": "Language",
+      "country": "Country",
+      "actions": "Actions"
+    }
+  }
+}

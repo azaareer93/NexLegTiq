@@ -1,0 +1,43 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - '@swc/core'
+  - esbuild
+  - nx
+  - prisma
+  - '@prisma/engines'
+  - unrs-resolver
+
+# Security overrides (pnpm audit --prod, CI). Both are exact-pinned by the Prisma 7.10 CLI, which @prisma/client pulls in
+# as an optional peer; neither runs in the app (no MySQL; deepmerge-ts only merges prisma.config). Drop each override once
+# a Prisma release ships the patched version.
+overrides:
+  deepmerge-ts: ^8.0.2 # GHSA-ggr8-5vv4-36mx
+  mysql2: ^3.25.0 # GHSA-3f6p-5ww8-9rcr, CVE-2026-139877
+  # Used by @nestjs/swagger at runtime (YAML docs). Only the vulnerable 5.x range: other tools still need js-yaml 3/4.
+  'js-yaml@>=5.0.0 <5.4.1': ^5.4.2 # GHSA-r3ph-w7gj-g6xm
+  # Reached through the Prisma CLI (c12 > magicast) and build tools (PostCSS, Vite); a patch release, same API.
+  'source-map-js@<1.2.2': ^1.2.2 # GHSA-68fv-2mgg-jv7q
+  # Express 5 (via @nestjs/platform-express) allows ^2.3.0; a minor release of the same API until Nest's express range moves.
+  'body-parser@>=2.0.0 <2.4.0': ^2.4.0 # GHSA-27r3-jxmh-p828
+  # Exact-pinned (2.4.0) by @nestjs/platform-express; uploads use busboy (D-126), so a minor bump changes nothing we call.
+  'multer@>=2.0.0 <2.5.0': ^2.5.0 # GHSA-q7qp-rjg7-q26m
+  # Exact-pinned by @prisma/config (Prisma CLI, prisma.config only); a patch release of the same 3.x API.
+  'effect@<3.22.1': ^3.22.1 # GHSA-7589-6fvf-x4pw
+  # Reached only through @sentry/node > @sentry/bundler-plugins > webpack-dev-server (a build plugin the API never runs);
+  # patch releases of the same API. Drop once a Sentry release pulls the patched versions.
+  'shell-quote@>=1.8.4 <1.11.0': ^1.11.0 # GHSA-pqg4-j6r4-53mv
+  'launch-editor@<2.14.2': ^2.14.2 # GHSA-587h-7wmj-h5pm
+  'body-parser@<1.20.9': ^1.20.9 # GHSA-27r3-jxmh-p828 (Express 4 inside webpack-dev-server)
+  # Trivy image scan (2026-12): transitive patch/minor releases of the same API. cross-spawn via eslint/execa/webpack-cli,
+  # engine.io + ws via socket.io, http-proxy-middleware + websocket-driver via webpack-dev-server (Sentry build plugin).
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0 # CVE-2026-137199
+  'engine.io@>=6.0.0 <6.6.12': ^6.6.12 # CVE-2026-137200
+  'http-proxy-middleware@>=2.0.0 <2.0.12': ^2.0.12 # CVE-2026-140102
+  'websocket-driver@<0.8.1': ^0.8.1 # CVE-2026-140001..140005
+  'ws@>=8.0.0 <8.23.0': ^8.23.0 # CVE-2026-140009
+  # Reached only through exceljs (xlsx text extraction of uploads); 0.12 keeps the Parse/Open API exceljs uses.
+  'unzipper@<0.12.5': ^0.12.5 # CVE-2026-59972 (Zip Slip)

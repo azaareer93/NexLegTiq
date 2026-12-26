@@ -1,0 +1,115 @@
+{
+  "nav": {
+    "label": "Main menu",
+    "dashboard": "Dashboard",
+    "home": "Home",
+    "cases": "My cases",
+    "clients": "Clients",
+    "calendar": "Calendar",
+    "tasks": "Tasks",
+    "documents": "Documents",
+    "reports": "Reports",
+    "team": "Team",
+    "settings": "Settings",
+    "more": "Menu",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "audit": "Audit log",
+    "invoices": "Invoices",
+    "research": "Legal research",
+    "templates": "Document templates"
+  },
+  "quick": {
+    "label": "Create",
+    "file": "New case",
+    "client": "New client",
+    "task": "New task"
+  },
+  "search": {
+    "open": "Search",
+    "placeholder": "Search cases, clients, documents…",
+    "minChars": "Type at least 2 characters to search.",
+    "searchingDocuments": "Searching inside documents…",
+    "recent": "Recent searches",
+    "groups": {
+      "cases": "Cases",
+      "clients": "Clients",
+      "documents": "Documents",
+      "tasks": "Tasks"
+    },
+    "seeAll": "See all in {{group}}",
+    "back": "Back to all results",
+    "personalTask": "Personal task",
+    "noResults": "Nothing found for “{{q}}”.",
+    "results_one": "One result",
+    "results_other": "{{count}} results",
+    "resultsLabel": "Search results"
+  },
+  "notifications": {
+    "open": "Notifications",
+    "empty": "No notifications yet.",
+    "hearingReminder": "Upcoming hearing in file ⁨{{fileNumber}}⁩",
+    "fileReassigned": "File ⁨{{fileNumber}}⁩ is now assigned to you",
+    "fileTeamAdded": "You were added to the team of file ⁨{{fileNumber}}⁩",
+    "documentQuarantined": "⁨{{name}}⁩ was blocked: it contains malware",
+    "clientUpload": "⁨{{client}}⁩ sent ⁨{{name}}⁩ for review",
+    "documentFailed": "The text of ⁨{{name}}⁩ could not be read",
+    "invitationAccepted": "⁨{{name}}⁩ accepted your invitation",
+    "documentProcessed": "The text of ⁨{{name}}⁩ is ready",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "viewAll": "See all notifications",
+    "all": "All",
+    "unread": "Unread",
+    "loadMore": "Load more",
+    "emptyUnread": "No unread notifications.",
+    "unreadDot": "Unread",
+    "generic": "You have a new notification",
+    "openWithCount_one": "Notifications, {{count}} unread",
+    "openWithCount_other": "Notifications, {{count}} unread",
+    "markReadOf": "Mark “⁨{{title}}⁩” as read",
+    "fileReassignedAway": "File ⁨{{fileNumber}}⁩ was reassigned to another lawyer",
+    "taskDue": "Task due on ⁨{{dueDate}}⁩: ⁨{{title}}⁩",
+    "taskDigest": "Your tasks: overdue {{overdue}}, due today {{today}}",
+    "portalMessage": "⁨{{client}}⁩ sent a message on file ⁨{{fileNumber}}⁩"
+  },
+  "profile": {
+    "menu": "Account menu",
+    "profile": "My account",
+    "language": "Language",
+    "setupGuide": "Setup guide",
+    "help": "Help"
+  },
+  "comingSoon": {
+    "title": "Coming soon",
+    "body": "This part of NexLegTiq is being built."
+  },
+  "readOnly": {
+    "banner": "Your office's subscription has ended, so the office is read-only: you can view everything but not add or change anything. Contact us to renew it.",
+    "deletion": "This office is scheduled for deletion from {{date}}, so it is read-only. An office manager can cancel the deletion in Settings."
+  },
+  "verify": {
+    "banner": "Please confirm your email address. We sent you a link when you signed up.",
+    "bannerWithDeadline": "Please confirm your email address by {{date}} to keep your access. We sent you a link when you signed up.",
+    "resend": "Send the link again",
+    "sent": "A new link is on its way."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you are looking for does not exist or has moved."
+  },
+  "forbidden": {
+    "title": "No access",
+    "body": "Your role does not allow you to open this page. Ask your office manager if you need it."
+  },
+  "loadFailed": {
+    "title": "This page could not be loaded",
+    "body": "Check your connection, then reload the page.",
+    "reload": "Reload"
+  },
+  "goHome": "Go to the dashboard",
+  "serverError": {
+    "title": "Something went wrong on this page",
+    "body": "Try again, or go to the dashboard."
+  }
+}

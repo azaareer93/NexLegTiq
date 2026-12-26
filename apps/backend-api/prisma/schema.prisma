@@ -1,0 +1,2803 @@
+// NexLegTiq database schema. Canonical model: docs/context/domain-model.md; conventions: .claude/rules/prisma.md.
+// Tenant tables carry a non-null office_id and are listed in src/database/tenant-models.ts (MVP-37 enforces it).
+// Plan approved on MVP-33 (Jira comment 10044); choices recorded in D-079.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums (UPPER_SNAKE, D-016; labels come from i18n) ──────────────────────────────────────────────────────────
+
+enum Jurisdiction {
+  PALESTINE
+  JORDAN
+  EGYPT
+  SAUDI_ARABIA
+  UAE
+  KUWAIT
+  QATAR
+  OMAN
+  BAHRAIN
+  LEBANON
+  IRAQ
+  MOROCCO
+  USA
+  UK
+  OTHER
+}
+
+enum OfficeLanguage {
+  AR
+  EN
+  BILINGUAL
+}
+
+/// Chosen at signup (onboarding step 1); picks the global trial plan (D-083).
+enum AccountType {
+  SOLO
+  FIRM
+  CORPORATE
+}
+
+enum DigitStyle {
+  WESTERN
+  ARABIC_INDIC
+}
+
+enum UiLanguage {
+  AR
+  EN
+}
+
+enum Role {
+  OFFICE_MANAGER
+  SENIOR_LAWYER
+  LAWYER
+  PARALEGAL
+  ADMIN
+  TRAINEE
+  EXTERNAL_COLLABORATOR
+}
+
+enum BillingMethod {
+  HOURLY
+  FIXED_FEE
+  RETAINER
+  CONTINGENCY
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum LegalDocumentType {
+  TOS
+  PRIVACY
+  DPA
+}
+
+enum PlanMarket {
+  PALESTINE
+  GLOBAL
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum InvoicePaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CARD
+  OTHER
+  /// Paid from the file's retainer (MVP-147, D-176): a ledger debit in the same transaction.
+  RETAINER
+}
+
+/// A retainer ledger entry (D-176): money in, or an invoice paid from it.
+enum RetainerEntryKind {
+  DEPOSIT
+  INVOICE_PAYMENT
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CARD
+  NONE
+}
+
+/// How an office paid the platform (MVP-170, D-174).
+enum PlatformPaymentMethod {
+  CASH
+  BANK_TRANSFER
+  OTHER
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  VIEW
+  DOWNLOAD
+  SHARE
+  LOGIN
+  LOGOUT
+  EXPORT
+  PERMISSION_DENIED
+  SECURITY
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum ClientType {
+  INDIVIDUAL
+  CORPORATION
+  GOVERNMENT
+  NGO
+  PARTNERSHIP
+}
+
+enum FileStatus {
+  OPEN
+  SUSPENDED
+  CLOSED
+  ARCHIVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+/// D-037. Labels: `enums.courtType.<VALUE>`.
+enum CourtType {
+  CIVIL
+  CRIMINAL
+  COMMERCIAL
+  LABOR
+  FAMILY
+  ADMINISTRATIVE
+  SHARIA
+  MAGISTRATE
+  FIRST_INSTANCE
+  APPEAL
+  CASSATION
+  SUPREME
+  ARBITRATION
+}
+
+/// D-266. A missing court an office reported, until the platform admin adds or dismisses it.
+enum CourtReportStatus {
+  PENDING
+  ADDED
+  DISMISSED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+enum SessionType {
+  HEARING
+  MEDIATION
+  ARBITRATION
+  PRE_TRIAL
+  STATUS_CONFERENCE
+  APPEAL_HEARING
+  JUDGMENT_PRONOUNCEMENT
+}
+
+enum SessionOutcome {
+  ADJOURNED
+  DECIDED
+  SETTLED
+  DISMISSED
+  POSTPONED
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum FileTeamRole {
+  RESPONSIBLE_LAWYER
+  PARALEGAL
+  MEMBER
+}
+
+enum PartyType {
+  PLAINTIFF
+  DEFENDANT
+  APPELLANT
+  RESPONDENT
+  THIRD_PARTY
+  GUARANTOR
+  SIGNATORY
+  INTERESTED_PARTY
+  PROSECUTION
+}
+
+/// Display text is rendered client-side from the type and `payload` (i18n params), never stored.
+enum TimelineEventType {
+  FILE_OPENED
+  FILE_CLOSED
+  FILE_REOPENED
+  FILE_REASSIGNED
+  SESSION_CREATED
+  SESSION_UPDATED
+  DOCUMENT_UPLOADED
+  DOCUMENT_SHARED
+  TASK_COMPLETED
+  PARTY_ADDED
+  CLIENT_ADDED
+  CLIENT_REMOVED
+  TEAM_MEMBER_ADDED
+  TEAM_MEMBER_REMOVED
+  WITNESS_STATEMENT_ADDED
+  SUMMARY_GENERATED
+  EVIDENCE_ACCEPTED
+  INVOICE_SENT
+  INVOICE_PAID
+  RETAINER_DEPOSITED
+  INVOICE_SHARED
+  PROCESS_STEP_COMPLETED
+  PROCESS_STEP_UNDONE
+  CLIENT_MESSAGE
+  VOICE_NOTE_ADDED
+  VOICE_NOTE_DELETED
+}
+
+enum DocumentType {
+  PLEADING
+  EVIDENCE
+  CONTRACT_DRAFT
+  FINAL_CONTRACT
+  WILL
+  NDA
+  COURT_ORDER
+  JUDGMENT
+  CLIENT_INSTRUCTION
+  INVOICE
+  LEGAL_NOTICE
+  DEMAND_LETTER
+  POWER_OF_ATTORNEY
+  CORRESPONDENCE
+  OTHER
+}
+
+enum DocumentStatus {
+  UPLOADED
+  SCANNING
+  PROCESSING
+  READY
+  FAILED
+  QUARANTINED
+}
+
+enum OcrStatus {
+  NOT_NEEDED
+  PENDING
+  DONE
+  FAILED
+}
+
+enum DocumentLanguage {
+  AR
+  EN
+  MIXED
+}
+
+/// The default folders every file gets when it is inserted (trigger of migration add_documents, D-119). Their names are
+/// labels, never stored.
+enum FolderSystemKey {
+  PLEADINGS
+  EVIDENCE
+  COURT_ORDERS
+  CONTRACTS
+  CORRESPONDENCE
+  CLIENT_UPLOADS
+}
+
+/// The risk a session summary reads in the hearing (MVP-87, D-179).
+enum AiRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+/// What an AI job or output is about (D-039 AiSummarySourceType; D-130).
+enum AiSourceType {
+  DOCUMENT
+  SESSION
+  WITNESS_STATEMENT
+  COURT_RULING
+  OPPOSING_BRIEF
+}
+
+/// A file's point the lawyer argues (D-281): a claim of the client or a defence against the other side.
+enum ClaimKind {
+  CLAIM
+  DEFENSE
+}
+
+/// What an evidence suggestion is (D-281): a document supporting a claim, or evidence the file lacks for it.
+enum EvidenceSuggestionKind {
+  SUPPORT
+  MISSING
+}
+
+enum EvidenceStrength {
+  STRONG
+  PARTIAL
+  WEAK
+}
+
+/// AI suggestions are proposals (D-281): only ACCEPTED supports count as the claim's evidence.
+enum EvidenceSuggestionStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+}
+
+/// Why a user rated an AI answer badly (MVP-88).
+enum AiFeedbackReason {
+  INACCURATE
+  MISSING_INFO
+  WRONG_LANGUAGE
+  PII_LEAK
+  OTHER
+}
+
+enum AiJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+// ─── Tenancy & identity ─────────────────────────────────────────────────────────────────────────────────────────
+
+/// The tenant. Every tenant-owned row references it.
+model Office {
+  id                   String         @id @default(uuid(7)) @db.Uuid
+  name                 String
+  registrationNumber   String?        @map("registration_number")
+  taxId                String?        @map("tax_id")
+  phone                String?
+  email                String?        @db.Citext
+  address              String?
+  website              String?
+  jurisdiction         Jurisdiction   @default(PALESTINE)
+  accountType          AccountType    @default(SOLO) @map("account_type")
+  defaultLanguage      OfficeLanguage @default(AR) @map("default_language")
+  /// ISO-4217 code (D-004): ILS, JOD, USD are common in Palestine.
+  currency             String         @default("ILS") @db.Char(3)
+  timezone             String         @default("Asia/Hebron")
+  isActive             Boolean        @default(true) @map("is_active")
+  /// Office deletion (MVP-152, D-251): set by the request, cleared by a cancel; read-only until the purge runs.
+  deletionRequestedAt  DateTime?      @map("deletion_requested_at") @db.Timestamptz(3)
+  deletionScheduledFor DateTime?      @map("deletion_scheduled_for") @db.Timestamptz(3)
+  /// When the purge ran: only this row, settings, anonymized audit, subscriptions, payments and retained invoices remain.
+  purgedAt             DateTime?      @map("purged_at") @db.Timestamptz(3)
+  /// Set by the purge: retained invoices and the anonymized audit log are kept until then (one clock, D-251).
+  recordsRetainedUntil DateTime?      @map("records_retained_until") @db.Timestamptz(3)
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  settings               OfficeSettings?
+  users                  User[]
+  invitations            OfficeInvitation[]
+  refreshTokens          RefreshToken[]
+  passwordResetTokens    PasswordResetToken[]
+  emailVerifications     EmailVerificationToken[]
+  legalAcceptances       LegalAcceptance[]
+  subscriptions          Subscription[]
+  platformPayments       PlatformPayment[]
+  auditLogs              AuditLog[]
+  notifications          Notification[]
+  aiJobs                 AiJob[]
+  aiUsages               AiUsage[]
+  aiSummaries            AiSummary[]
+  aiFeedbacks            AiFeedback[]
+  contractAnalyses       ContractAnalysis[]
+  clients                Client[]
+  contactPersons         ContactPerson[]
+  legalFiles             LegalFile[]
+  fileClients            FileClient[]
+  fileTeamMembers        FileTeamMember[]
+  fileNumberSequences    FileNumberSequence[]
+  parties                Party[]
+  fileParties            FileParty[]
+  conflicts              ConflictOfInterest[]
+  timelineEvents         CaseTimelineEvent[]
+  fileNotes              FileNote[]
+  voiceNotes             VoiceNote[]
+  witnesses              Witness[]
+  fileClaims             FileClaim[]
+  evidenceSuggestions    EvidenceSuggestion[]
+  witnessStatements      WitnessStatement[]
+  taskTemplates          TaskTemplate[]
+  tasks                  Task[]
+  timeEntries            TimeEntry[]
+  retainerEntries        RetainerEntry[]
+  officeExports          OfficeExport[]
+  timeTimers             TimeTimer[]
+  invoices               Invoice[]
+  invoiceLineItems       InvoiceLineItem[]
+  invoiceNumberSequences InvoiceNumberSequence[]
+  clientPortalAccesses   ClientPortalAccess[]
+  clientInvitations      ClientInvitation[]
+  courts                 Court[]
+  judges                 Judge[]
+  publicProsecutors      PublicProsecutor[]
+  sessions               Session[]
+  sessionReminders       SessionReminder[]
+  sessionAttendances     SessionPartyAttendance[]
+  documentFolders        DocumentFolder[]
+  documents              Document[]
+  clientUploads          ClientUpload[]
+  portalThreads          PortalThread[]
+  portalMessages         PortalMessage[]
+  documentVersions       DocumentVersion[]
+  documentTexts          DocumentText[]
+  documentChunks         DocumentChunk[]
+  fileEmbeddings         FileEmbedding[]
+  productEvents          ProductEvent[]
+  courtReports           CourtReport[]
+  retainedInvoices       RetainedInvoice[]
+  courtProcesses         LocalCourtProcess[]
+  processTrackers        FileProcessTracker[]
+  documentTemplates      DocumentTemplate[]
+  calendarFeeds          CalendarFeed[]
+  generatedDocuments     GeneratedDocument[]
+
+  @@map("offices")
+}
+
+/// Typed per-office settings (not key/value). audit_retention_days >= 365 is a CHECK constraint (D-060).
+model OfficeSettings {
+  id                     String        @id @default(uuid(7)) @db.Uuid
+  officeId               String        @unique @map("office_id") @db.Uuid
+  courtReminderDays      Int[]         @default([7, 3, 1]) @map("court_reminder_days")
+  taskReminderDays       Int[]         @default([1]) @map("task_reminder_days")
+  defaultBillingRate     Decimal?      @map("default_billing_rate") @db.Decimal(14, 2)
+  defaultBillingMethod   BillingMethod @default(HOURLY) @map("default_billing_method")
+  taxRatePercent         Decimal       @default(0) @map("tax_rate_percent") @db.Decimal(5, 2)
+  enableAi               Boolean       @default(true) @map("enable_ai")
+  enableOcr              Boolean       @default(true) @map("enable_ocr")
+  /// Google Vision for hard-to-read scans (D-142): the office's opt-in, also gated by the plan flag `googleVisionOcr`.
+  enableVisionOcr        Boolean       @default(false) @map("enable_vision_ocr")
+  /// First-party product analytics (D-215): false = the office opted out.
+  enableProductAnalytics Boolean       @default(true) @map("enable_product_analytics")
+  fileNumberFormat       String        @default("{YEAR}-{TYPE}-{SEQ:5}") @map("file_number_format")
+  sessionIdleMinutes     Int           @default(30) @map("session_idle_minutes")
+  /// A stopped timer is rounded up to this many minutes (D-152).
+  timeIncrementMinutes   Int           @default(6) @map("time_increment_minutes")
+  auditRetentionDays     Int           @default(365) @map("audit_retention_days")
+  /// Highest retention ever set; kept by a trigger (never lowered) and used by the purge (D-136).
+  maxAuditRetentionDays  Int           @default(365) @map("max_audit_retention_days")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id], onDelete: Cascade)
+
+  @@map("office_settings")
+}
+
+/// One login = one office (D-032): email is unique across all offices.
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  officeId          String     @map("office_id") @db.Uuid
+  fullName          String     @map("full_name")
+  email             String     @unique @db.Citext
+  passwordHash      String     @map("password_hash")
+  role              Role
+  phone             String?
+  avatarUrl         String?    @map("avatar_url")
+  isActive          Boolean    @default(true) @map("is_active")
+  lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// Null until the signup email is confirmed; unverified accounts lose access 7 days after signup (AUTH-010, D-083).
+  emailVerifiedAt   DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  uiLanguage        UiLanguage @default(AR) @map("ui_language")
+  /// The user's own zone: what is addressed to them (reminder emails, D-117) is written in it; screens show the office's (D-127, D-146).
+  timezone          String?
+  /// Digits on screen: Western (default) or Arabic-Indic (D-092, D-146).
+  digitStyle        DigitStyle @default(WESTERN) @map("digit_style")
+  /// Notification channels turned off, per category: {"HEARINGS": {"email": false}} — absent = on (D-146).
+  notificationPrefs Json       @default("{}") @map("notification_prefs")
+  /// The setup wizard's progress `{status, step, done[]}` (MVP-108, D-181); null = never offered (invited users).
+  onboardingState   Json?      @map("onboarding_state")
+  /// AES-256-GCM ciphertext (D-056), never the raw secret.
+  mfaSecret         String?    @map("mfa_secret")
+  mfaEnabled        Boolean    @default(false) @map("mfa_enabled")
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office                Office                   @relation(fields: [officeId], references: [id])
+  sentInvitations       OfficeInvitation[]
+  grantedPortalAccesses ClientPortalAccess[]     @relation("PortalAccessGrantedBy")
+  sentClientInvitations ClientInvitation[]       @relation("ClientInvitedBy")
+  refreshTokens         RefreshToken[]
+  calendarFeed          CalendarFeed?
+  passwordResetTokens   PasswordResetToken[]
+  emailVerifications    EmailVerificationToken[]
+  legalAcceptances      LegalAcceptance[]
+  auditLogs             AuditLog[]
+  notifications         Notification[]
+  sessionReminders      SessionReminder[]        @relation("SessionReminderRecipient")
+  primaryClients        Client[]                 @relation("ClientPrimaryLawyer")
+  responsibleFiles      LegalFile[]              @relation("FileResponsibleLawyer")
+  paralegalFiles        LegalFile[]              @relation("FileResponsibleParalegal")
+  fileTeams             FileTeamMember[]
+  resolvedConflicts     ConflictOfInterest[]
+  timelineEvents        CaseTimelineEvent[]
+  fileNotes             FileNote[]
+  voiceNotes            VoiceNote[]
+  recordedStatements    WitnessStatement[]
+  assignedTasks         Task[]                   @relation("TaskAssignee")
+  timeEntries           TimeEntry[]
+  timeTimer             TimeTimer?
+  createdInvoices       Invoice[]
+  createdTasks          Task[]                   @relation("TaskCreator")
+  attendedSessions      Session[]                @relation("SessionAttendingLawyer")
+  createdSessions       Session[]                @relation("SessionCreator")
+  uploadedDocuments     Document[]               @relation("DocumentUploader")
+  reviewedClientUploads ClientUpload[]           @relation("ClientUploadReviewer")
+  closedPortalThreads   PortalThread[]           @relation("PortalThreadCloser")
+  portalMessages        PortalMessage[]
+  generatedDocuments    GeneratedDocument[]      @relation("GeneratedDocumentCreator")
+  documentVersions      DocumentVersion[]        @relation("DocumentVersionCreator")
+
+  /// Target of the composite (user_id, office_id) FKs: a child row can never name a user of another office (D-079).
+  aiJobs            AiJob[]
+  aiUsages          AiUsage[]
+  aiSummaries       AiSummary[]
+  aiFeedbacks       AiFeedback[]
+  contractAnalyses  ContractAnalysis[]
+  evidenceDecisions EvidenceSuggestion[] @relation("EvidenceDecider")
+  evidenceCreated   EvidenceSuggestion[] @relation("EvidenceCreator")
+  retainerEntries   RetainerEntry[]
+  officeExports     OfficeExport[]
+  courtReports      CourtReport[]
+
+  @@unique([id, officeId])
+  @@index([officeId, role])
+  @@map("users")
+}
+
+/// Admin-panel operators. Not an office role; MFA is mandatory.
+model PlatformAdmin {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  fullName      String    @map("full_name")
+  email         String    @unique @db.Citext
+  passwordHash  String    @map("password_hash")
+  /// TOTP secret, AES-256-GCM ciphertext (D-056); set at enrolment, confirmed when `mfaEnrolledAt` is set (D-145).
+  mfaSecret     String?   @map("mfa_secret")
+  mfaEnrolledAt DateTime? @map("mfa_enrolled_at") @db.Timestamptz(3)
+  /// The last TOTP time step accepted: a code is never accepted twice (D-145).
+  mfaLastStep   Int?      @map("mfa_last_step")
+  isActive      Boolean   @default(true) @map("is_active")
+  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  auditLogs         AuditLog[]
+  sessions          PlatformSession[]
+  recoveryCodes     PlatformRecoveryCode[]
+  platformAuditLogs PlatformAuditLog[]
+  paymentsRecorded  PlatformPayment[]      @relation("PaymentRecordedBy")
+  paymentsVoided    PlatformPayment[]      @relation("PaymentVoidedBy")
+  courtReports      CourtReport[]
+
+  @@map("platform_admins")
+}
+
+/// A platform admin's refresh token (D-145): 8 h from sign-in at most, 30 min without use ends it; rotated on refresh,
+/// a reused token ends its whole family.
+model PlatformSession {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  adminId      String    @map("admin_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  familyId     String    @map("family_id") @db.Uuid
+  startedAt    DateTime  @map("started_at") @db.Timestamptz(3)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  idleUntil    DateTime  @map("idle_until") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@map("platform_sessions")
+}
+
+/// One-time recovery code of a platform admin (D-145): SHA-256 of a high-entropy code, shown once at enrolment.
+model PlatformRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  adminId   String    @map("admin_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("platform_recovery_codes")
+}
+
+/// What platform admins did (D-145), append-only like the office audit log (UPDATE/DELETE revoked from the app role).
+model PlatformAuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  /// Null for a refused sign-in that matched no admin.
+  adminId        String?  @map("admin_id") @db.Uuid
+  action         String
+  /// The office an action concerned, when it concerned one.
+  targetOfficeId String?  @map("target_office_id") @db.Uuid
+  entityType     String   @map("entity_type")
+  entityId       String?  @map("entity_id")
+  oldValues      Json?    @map("old_values")
+  newValues      Json?    @map("new_values")
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  requestId      String?  @map("request_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin PlatformAdmin? @relation(fields: [adminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([createdAt])
+  @@index([adminId, createdAt])
+  @@map("platform_audit_logs")
+}
+
+model OfficeInvitation {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  officeId    String           @map("office_id") @db.Uuid
+  email       String           @db.Citext
+  /// Any role except OFFICE_MANAGER (enforced by the service).
+  role        Role
+  /// SHA-256 of the emailed token; the token itself is never stored.
+  tokenHash   String           @unique @map("token_hash")
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime         @map("expires_at") @db.Timestamptz(3)
+  invitedById String           @map("invited_by_id") @db.Uuid
+  /// The name the manager typed, offered on the accept page (D-134).
+  fullName    String?          @map("full_name")
+  message     String?
+  acceptedAt  DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office    Office @relation(fields: [officeId], references: [id])
+  invitedBy User   @relation(fields: [invitedById, officeId], references: [id, officeId])
+
+  @@index([officeId, status])
+  @@index([officeId, email])
+  @@map("office_invitations")
+}
+
+/// Office users only; admin-panel and portal sessions get their own tables (D-079). Rotated on every refresh;
+/// reuse of a revoked token revokes the whole family (auth-rbac.md).
+model RefreshToken {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  officeId       String    @map("office_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  familyId       String    @map("family_id") @db.Uuid
+  /// SHA-256 of the opaque cookie value.
+  tokenHash      String    @unique @map("token_hash")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById   String?   @unique @map("replaced_by_id") @db.Uuid
+  ipAddress      String?   @map("ip_address") @db.Inet
+  userAgent      String?   @map("user_agent")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Last authenticated request of the session (MVP-168): set at login, bumped by the JWT guard at most once a minute,
+  /// copied on rotation (a refresh is not activity); a refresh after the office's idle minutes is refused.
+  lastActivityAt DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+
+  office     Office        @relation(fields: [officeId], references: [id])
+  user       User          @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade)
+  // Composite like the user FK: a rotation can only point at a token of the same office (D-080 review).
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById, officeId], references: [id, officeId], onDelete: NoAction, onUpdate: NoAction)
+  replaces   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@unique([id, officeId])
+  @@unique([replacedById, officeId])
+  @@index([officeId, userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User   @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade)
+
+  @@index([officeId, userId])
+  @@map("password_reset_tokens")
+}
+
+/// Global (not tenant-scoped): recorded before login, when the email may match no user (D-053 lockout, D-079).
+model LoginAttempt {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  email       String   @db.Citext
+  ipAddress   String   @map("ip_address") @db.Inet
+  success     Boolean
+  attemptedAt DateTime @default(now()) @map("attempted_at") @db.Timestamptz(3)
+
+  // Lockout reads one email + IP pair, newest first (D-053); the email prefix also serves per-account queries.
+  @@index([email, ipAddress, attemptedAt])
+  @@index([ipAddress, attemptedAt])
+  @@map("login_attempts")
+}
+
+/// Signup email-verification link (D-083): 7 days, single use, stored as SHA-256 only.
+model EmailVerificationToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User   @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade)
+
+  @@index([officeId, userId])
+  @@map("email_verification_tokens")
+}
+
+/// ToS / privacy / DPA version a user accepted. Portal users (clientUserId) arrive with the Client Portal.
+model LegalAcceptance {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  officeId     String            @map("office_id") @db.Uuid
+  userId       String            @map("user_id") @db.Uuid
+  documentType LegalDocumentType @map("document_type")
+  version      String
+  acceptedAt   DateTime          @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  ipAddress    String?           @map("ip_address") @db.Inet
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User   @relation(fields: [userId, officeId], references: [id, officeId])
+
+  @@unique([userId, documentType, version])
+  @@index([officeId, userId])
+  @@map("legal_acceptances")
+}
+
+// ─── Plans & subscriptions (D-005, D-006) ───────────────────────────────────────────────────────────────────────
+
+/// Platform-wide catalogue. Feature gating reads `features`, never plan codes or names.
+model Plan {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  code            String     @unique
+  name            String
+  market          PlanMarket
+  priceMonthly    Decimal    @map("price_monthly") @db.Decimal(14, 2)
+  currency        String     @db.Char(3)
+  /// null = unlimited.
+  maxUsers        Int?       @map("max_users")
+  /// null = unlimited.
+  aiQuotaMonthly  Int?       @map("ai_quota_monthly")
+  /// Google Vision OCR pages per office and month (D-142); 0 = none.
+  ocrPagesMonthly Int        @default(0) @map("ocr_pages_monthly")
+  /// Phase 2 AI quotas per office and month (D-297): 0 = none, null = unlimited; the plan's flag must be on too.
+  contractAnalysesMonthly     Int? @default(0) @map("contract_analyses_monthly")
+  caseQuestionsMonthly        Int? @default(0) @map("case_questions_monthly")
+  /// Counted once transcription ships (MVP-196).
+  transcriptionMinutesMonthly Int? @default(0) @map("transcription_minutes_monthly")
+  storageQuotaMb  Int        @map("storage_quota_mb")
+  /// Free/trial length in days for plans that start in TRIALING (e.g. 180 for the Palestine freemium, 30 globally).
+  trialDays       Int?       @map("trial_days")
+  features        Json       @default("{}")
+  isActive        Boolean    @default(true) @map("is_active")
+  sortOrder       Int        @default(0) @map("sort_order")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@index([market, isActive])
+  @@map("plans")
+}
+
+/// At most one TRIALING/ACTIVE subscription per office: partial unique index in the migration (D-079).
+model Subscription {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  officeId           String             @map("office_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  status             SubscriptionStatus
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(3)
+  currentPeriodEnd   DateTime?          @map("current_period_end") @db.Timestamptz(3)
+  trialEndsAt        DateTime?          @map("trial_ends_at") @db.Timestamptz(3)
+  paymentMethod      PaymentMethod      @default(NONE) @map("payment_method")
+  cancelledAt        DateTime?          @map("cancelled_at") @db.Timestamptz(3)
+  notes              String?
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  plan   Plan   @relation(fields: [planId], references: [id])
+
+  @@index([officeId, status])
+  @@map("subscriptions")
+}
+
+/// A payment an office made to the platform, recorded by a platform admin (MVP-170, D-174). It never changes the
+/// subscription (owner 3A) and is never deleted: a mistaken one is voided and keeps its receipt number (owner 2A).
+model PlatformPayment {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  officeId       String                @map("office_id") @db.Uuid
+  /// RCT-{YEAR}-{SEQ:4}, gap-free per year across the platform (ReceiptNumberSequence).
+  receiptNumber  String                @unique @map("receipt_number")
+  /// Rounded to the currency's minor digits (D-162).
+  amount         Decimal               @db.Decimal(14, 3)
+  currency       String                @db.Char(3)
+  method         PlatformPaymentMethod
+  reference      String?
+  paidAt         DateTime              @map("paid_at") @db.Date
+  /// The payer as it was when the receipt was issued: a re-print never shows later office edits.
+  payerName      String                @map("payer_name")
+  payerAddress   String?               @map("payer_address")
+  payerEmail     String?               @map("payer_email")
+  recordedById   String                @map("recorded_by_id") @db.Uuid
+  voidedAt       DateTime?             @map("voided_at") @db.Timestamptz(3)
+  voidedById     String?               @map("voided_by_id") @db.Uuid
+  voidReason     String?               @map("void_reason")
+  /// The stored receipt PDF; current while pdfRenderedFor equals updatedAt (as invoices, D-171).
+  pdfStorageKey  String?               @map("pdf_storage_key")
+  pdfLanguage    OfficeLanguage?       @map("pdf_language")
+  pdfRenderedFor DateTime?             @map("pdf_rendered_for") @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office         @relation(fields: [officeId], references: [id])
+  recordedBy PlatformAdmin  @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
+  voidedBy   PlatformAdmin? @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
+
+  @@index([officeId, paidAt])
+  @@map("platform_payments")
+}
+
+/// The platform receipt counter per year (D-174): locked by the transaction that records a payment.
+model ReceiptNumberSequence {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  year      Int      @unique
+  lastValue Int      @map("last_value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("receipt_number_sequences")
+}
+
+// ─── Clients, legal files & parties (MVP-56, D-095) ─────────────────────────────────────────────────────────────
+// References between tenant rows are composite (…_id, office_id) FKs, so no row can point into another office (D-079).
+// Composite relations are Restrict on update (ids and office_id never change; a cascade would carry rows into another
+// office) and, when optional, on delete (SetNull would also null office_id).
+
+/// Clients API: MVP-53 (D-108). Soft-deleted only; national id and tax id are ciphertext (D-056).
+model Client {
+  id                  String                   @id @default(uuid(7)) @db.Uuid
+  officeId            String                   @map("office_id") @db.Uuid
+  clientType          ClientType               @map("client_type")
+  displayName         String                   @map("display_name")
+  fullName            String?                  @map("full_name")
+  companyName         String?                  @map("company_name")
+  /// AES-256-GCM ciphertext `v<key>:…` (D-056, CHECK), never the raw number.
+  nationalId          String?                  @map("national_id")
+  /// Ciphertext for an INDIVIDUAL client (D-056: tax ids of individuals; CHECK).
+  taxId               String?                  @map("tax_id")
+  /// Keyed HMAC of the normalised identifier: matches a party to a client without decrypting (D-135).
+  nationalIdIndex     String?                  @map("national_id_index")
+  taxIdIndex          String?                  @map("tax_id_index")
+  phone               String?
+  email               String?                  @db.Citext
+  address             String?
+  industry            String?
+  primaryLawyerId     String?                  @map("primary_lawyer_id") @db.Uuid
+  isActive            Boolean                  @default(true) @map("is_active")
+  deletedAt           DateTime?                @map("deleted_at") @db.Timestamptz(3)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Filled by trigger (D-165): 'simple' over nlq_normalize_ar(unaccent(text)) and 'english' (D-059).
+  searchVectorSimple  Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish Unsupported("tsvector")? @map("search_vector_english")
+
+  office            Office               @relation(fields: [officeId], references: [id])
+  primaryLawyer     User?                @relation("ClientPrimaryLawyer", fields: [primaryLawyerId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  files             FileClient[]
+  notes             FileNote[]
+  contacts          ContactPerson[]
+  invoices          Invoice[]
+  portalAccesses    ClientPortalAccess[]
+  uploads           ClientUpload[]
+  portalThreads     PortalThread[]
+  portalInvitations ClientInvitation[]
+
+  @@unique([id, officeId])
+  @@index([officeId, displayName])
+  @@index([officeId, nationalIdIndex])
+  @@index([officeId, taxIdIndex])
+  // Trigram indexes for the `search` filter (ILIKE '%term%', D-059).
+  @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin, map: "clients_display_name_trgm_idx")
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "clients_full_name_trgm_idx")
+  @@index([companyName(ops: raw("gin_trgm_ops"))], type: Gin, map: "clients_company_name_trgm_idx")
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "clients_phone_trgm_idx")
+  @@map("clients")
+}
+
+/// A contact person of a client (MVP-53). A client with contacts has exactly one primary (partial unique index + service).
+model ContactPerson {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  officeId  String   @map("office_id") @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  fullName  String   @map("full_name")
+  position  String?
+  email     String?  @db.Citext
+  phone     String?
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  client Client @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  portalAccesses    ClientPortalAccess[]
+  portalInvitations ClientInvitation[]
+
+  @@unique([id, officeId])
+  @@index([officeId, clientId])
+  @@map("contact_persons")
+}
+
+/// A case. Open-file and list indexes are partial/covering SQL indexes in the migration.
+model LegalFile {
+  id                     String                   @id @default(uuid(7)) @db.Uuid
+  officeId               String                   @map("office_id") @db.Uuid
+  /// Rendered from OfficeSettings.fileNumberFormat by FileNumberService; never reused, also after a soft delete.
+  fileNumber             String                   @map("file_number")
+  title                  String
+  description            String?
+  /// The code of a LegalFileType of the file's jurisdiction (composite FK, D-261).
+  fileType               String                   @map("file_type")
+  /// A sub-type of that type (composite FK: it cannot point at another type's sub-type).
+  subTypeId              String?                  @map("sub_type_id") @db.Uuid
+  /// Free text from before D-261 that matched no sub-type: shown read-only, cleared once a sub-type is picked.
+  legacySubType          String?                  @map("sub_type")
+  status                 FileStatus               @default(OPEN)
+  priority               Priority                 @default(MEDIUM)
+  openingDate            DateTime                 @default(dbgenerated("CURRENT_DATE")) @map("opening_date") @db.Date
+  closingDate            DateTime?                @map("closing_date") @db.Date
+  responsibleLawyerId    String                   @map("responsible_lawyer_id") @db.Uuid
+  responsibleParalegalId String?                  @map("responsible_paralegal_id") @db.Uuid
+  courtCaseNumber        String?                  @map("court_case_number")
+  jurisdiction           Jurisdiction
+  billingMethod          BillingMethod            @default(HOURLY) @map("billing_method")
+  hourlyRate             Decimal?                 @map("hourly_rate") @db.Decimal(14, 2)
+  fixedFee               Decimal?                 @map("fixed_fee") @db.Decimal(14, 2)
+  retainerBalance        Decimal                  @default(0) @map("retainer_balance") @db.Decimal(14, 3)
+  /// ISO-4217 code of every amount on the file (D-017).
+  currency               String                   @db.Char(3)
+  isConfidential         Boolean                  @default(false) @map("is_confidential")
+  /// A platform court or one of the office's (D-037); a trigger checks it is visible to the file's office (D-115).
+  courtId                String?                  @map("court_id") @db.Uuid
+  /// Requires `courtId` and sits at that court (same trigger).
+  judgeId                String?                  @map("judge_id") @db.Uuid
+  deletedAt              DateTime?                @map("deleted_at") @db.Timestamptz(3)
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Filled by trigger (D-165): 'simple' over nlq_normalize_ar(unaccent(text)) and 'english' (D-059).
+  searchVectorSimple     Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish    Unsupported("tsvector")? @map("search_vector_english")
+
+  office               Office               @relation(fields: [officeId], references: [id])
+  type                 LegalFileType        @relation(fields: [jurisdiction, fileType], references: [jurisdiction, code], onDelete: Restrict, onUpdate: Restrict)
+  subType              LegalFileSubType?    @relation(fields: [subTypeId, jurisdiction, fileType], references: [id, jurisdiction, typeCode], onDelete: Restrict, onUpdate: Restrict)
+  court                Court?               @relation(fields: [courtId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  judge                Judge?               @relation(fields: [judgeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  responsibleLawyer    User                 @relation("FileResponsibleLawyer", fields: [responsibleLawyerId, officeId], references: [id, officeId], onUpdate: Restrict)
+  responsibleParalegal User?                @relation("FileResponsibleParalegal", fields: [responsibleParalegalId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  clients              FileClient[]
+  teamMembers          FileTeamMember[]
+  parties              FileParty[]
+  conflictsAsA         ConflictOfInterest[] @relation("ConflictFileA")
+  conflictsAsB         ConflictOfInterest[] @relation("ConflictFileB")
+  timeline             CaseTimelineEvent[]
+  aiSummaries          AiSummary[]
+  contractAnalyses     ContractAnalysis[]
+  embedding            FileEmbedding?
+  notes                FileNote[]
+  voiceNotes           VoiceNote[]
+  processTracker       FileProcessTracker?
+  witnesses            Witness[]
+  claims               FileClaim[]
+  tasks                Task[]
+  timeEntries          TimeEntry[]
+  timeTimers           TimeTimer[]
+  invoices             Invoice[]
+  invoiceLineItems     InvoiceLineItem[]
+  sessions             Session[]
+  documentFolders      DocumentFolder[]
+  documents            Document[]
+  clientUploads        ClientUpload[]
+  portalThreads        PortalThread[]
+  generatedDocuments   GeneratedDocument[]
+  retainerEntries      RetainerEntry[]
+
+  @@unique([officeId, fileNumber])
+  @@unique([id, officeId])
+  // "Assigned" scope (D-051): responsible lawyer or paralegal; team members through file_team_members.
+  @@index([officeId, responsibleLawyerId])
+  @@index([officeId, responsibleParalegalId])
+  // Foreign-key lookups when a court or judge is deleted (BIZ-011).
+  @@index([courtId])
+  @@index([judgeId])
+  @@map("legal_files")
+}
+
+model FileClient {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  officeId  String   @map("office_id") @db.Uuid
+  fileId    String   @map("file_id") @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  /// At most one per file: partial unique index in the migration.
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  client Client    @relation(fields: [clientId, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  @@unique([fileId, clientId])
+  @@index([officeId, clientId])
+  @@map("file_clients")
+}
+
+model FileTeamMember {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  officeId  String       @map("office_id") @db.Uuid
+  fileId    String       @map("file_id") @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  role      FileTeamRole @default(MEMBER)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  user   User      @relation(fields: [userId, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  @@unique([fileId, userId])
+  @@index([officeId, userId])
+  @@map("file_team_members")
+}
+
+/// Gap-free counter per office, year and type code (D-095); `year` is 0 and `typeCode` '' when the format lacks them.
+/// Incremented in the file's create transaction, so a rolled-back create gives its number back.
+model FileNumberSequence {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  officeId  String   @map("office_id") @db.Uuid
+  year      Int
+  typeCode  String   @map("type_code")
+  /// The last number issued.
+  lastValue Int      @map("last_value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@unique([officeId, year, typeCode])
+  @@map("file_number_sequences")
+}
+
+/// Office-scoped registry reused across files for conflict checks (D-030). Individual → fullName, else companyName (CHECK).
+model Party {
+  id                  String                   @id @default(uuid(7)) @db.Uuid
+  officeId            String                   @map("office_id") @db.Uuid
+  isIndividual        Boolean                  @map("is_individual")
+  fullName            String?                  @map("full_name")
+  companyName         String?                  @map("company_name")
+  /// AES-256-GCM ciphertext `v<key>:…` (D-056, CHECK).
+  nationalId          String?                  @map("national_id")
+  /// Ciphertext when isIndividual (D-056: tax ids of individuals; CHECK).
+  taxId               String?                  @map("tax_id")
+  /// Keyed HMAC of the normalised identifier for exact-match lookups without decrypting (D-135).
+  nationalIdIndex     String?                  @map("national_id_index")
+  taxIdIndex          String?                  @map("tax_id_index")
+  address             String?
+  phone               String?
+  email               String?                  @db.Citext
+  legalRepresentative String?                  @map("legal_representative")
+  /// AES-256-GCM ciphertext `v<key>:…` (D-056, CHECK).
+  notes               String?
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Filled by trigger (D-165): 'simple' over nlq_normalize_ar(unaccent(text)) and 'english' (D-059).
+  searchVectorSimple  Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish Unsupported("tsvector")? @map("search_vector_english")
+
+  office    Office                   @relation(fields: [officeId], references: [id])
+  files     FileParty[]
+  conflicts ConflictOfInterest[]
+  sessions  SessionPartyAttendance[]
+
+  @@unique([id, officeId])
+  @@index([officeId, fullName])
+  @@index([officeId, companyName])
+  @@index([officeId, nationalIdIndex])
+  @@index([officeId, taxIdIndex])
+  @@map("parties")
+}
+
+model FileParty {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  fileId    String    @map("file_id") @db.Uuid
+  partyId   String    @map("party_id") @db.Uuid
+  partyType PartyType @map("party_type")
+  /// Free text shown next to the type, e.g. "Landlord".
+  roleLabel String?   @map("role_label")
+  joinedAt  DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  party  Party     @relation(fields: [partyId, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  @@unique([fileId, partyId, partyType])
+  // Conflict check: every file a party appears on.
+  @@index([officeId, partyId])
+  @@map("file_parties")
+}
+
+/// A party on file A in a role adverse to file B (domain-model invariant 6). file_id_a <> file_id_b (CHECK).
+model ConflictOfInterest {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  officeId        String    @map("office_id") @db.Uuid
+  fileIdA         String    @map("file_id_a") @db.Uuid
+  fileIdB         String    @map("file_id_b") @db.Uuid
+  partyId         String    @map("party_id") @db.Uuid
+  reason          String
+  detectedAt      DateTime  @default(now()) @map("detected_at") @db.Timestamptz(3)
+  resolved        Boolean   @default(false)
+  resolutionNotes String?   @map("resolution_notes")
+  resolvedById    String?   @map("resolved_by_id") @db.Uuid
+  resolvedAt      DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office    @relation(fields: [officeId], references: [id])
+  fileA      LegalFile @relation("ConflictFileA", fields: [fileIdA, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  fileB      LegalFile @relation("ConflictFileB", fields: [fileIdB, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  party      Party     @relation(fields: [partyId, officeId], references: [id, officeId], onUpdate: Restrict)
+  resolvedBy User?     @relation(fields: [resolvedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  /// Detection upserts on it, so re-running a check adds no duplicates.
+  @@unique([fileIdA, fileIdB, partyId])
+  @@index([officeId, resolved])
+  @@index([officeId, partyId])
+  @@index([officeId, fileIdA])
+  @@index([officeId, fileIdB])
+  @@map("conflicts_of_interest")
+}
+
+/// Append-only history of a file (no updatedAt).
+model CaseTimelineEvent {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  officeId   String            @map("office_id") @db.Uuid
+  fileId     String            @map("file_id") @db.Uuid
+  eventType  TimelineEventType @map("event_type")
+  /// Entity behind the event (e.g. "Session") and its id; polymorphic, so no FK (D-015).
+  sourceType String?           @map("source_type")
+  sourceId   String?           @map("source_id") @db.Uuid
+  occurredAt DateTime          @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorId    String?           @map("actor_id") @db.Uuid
+  /// i18n params for the client-side text.
+  payload    Json              @default("{}")
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  actor  User?     @relation(fields: [actorId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, fileId, occurredAt(sort: Desc)])
+  // The office's newest events (dashboard recent activity, D-235): read in order, no sort of every event.
+  @@index([officeId, occurredAt(sort: Desc), id(sort: Desc)])
+  @@map("case_timeline_events")
+}
+
+/// A note on a file or a client (at least one of them, CHECK).
+model FileNote {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  officeId       String   @map("office_id") @db.Uuid
+  fileId         String?  @map("file_id") @db.Uuid
+  clientId       String?  @map("client_id") @db.Uuid
+  authorId       String   @map("author_id") @db.Uuid
+  /// AES-256-GCM ciphertext `v<key>:…` when isConfidential (D-056, CHECK).
+  body           String
+  isConfidential Boolean  @default(false) @map("is_confidential")
+  pinned         Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office     @relation(fields: [officeId], references: [id])
+  file   LegalFile? @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  client Client?    @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  author User       @relation(fields: [authorId, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  @@index([officeId, fileId, createdAt(sort: Desc)])
+  @@index([officeId, clientId, createdAt(sort: Desc)])
+  @@map("file_notes")
+}
+
+/// A voice note's malware scan (D-291): playable only when READY.
+enum VoiceNoteStatus {
+  SCANNING
+  READY
+  QUARANTINED
+  FAILED
+}
+
+/// NONE until voice notes are transcribed; that story adds its states.
+enum TranscriptStatus {
+  NONE
+}
+
+/// Audio recorded or uploaded on a file (MVP-195, D-291); internal to the office, never on the client portal. Hard
+/// deleted with its object. Confidential ones follow the confidential-note rule (D-154).
+model VoiceNote {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  officeId         String           @map("office_id") @db.Uuid
+  fileId           String           @map("file_id") @db.Uuid
+  authorId         String           @map("author_id") @db.Uuid
+  originalFilename String           @map("original_filename")
+  mimeType         String           @map("mime_type")
+  sizeBytes        BigInt           @map("size_bytes")
+  /// As the author's browser measured it, for display only; null when it could not.
+  durationSeconds  Int?             @map("duration_seconds")
+  checksumSha256   String           @map("checksum_sha256") @db.Char(64)
+  /// `{officeId}/{fileId}/{voiceNoteId}/{uuid}.{ext}`; the object is gone once QUARANTINED.
+  storageKey       String           @unique @map("storage_key")
+  status           VoiceNoteStatus  @default(SCANNING)
+  isConfidential   Boolean          @default(false) @map("is_confidential")
+  transcriptStatus TranscriptStatus @default(NONE) @map("transcript_status")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  author User      @relation(fields: [authorId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, fileId, createdAt(sort: Desc)])
+  @@map("voice_notes")
+}
+
+// ─── Witnesses and testimony (MVP-143, D-163) ───────────────────────────────────────────────────────────────────
+
+/// A witness or expert of one file; internal to the office (never on the client portal). Cascades with a purged file.
+model Witness {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  officeId      String   @map("office_id") @db.Uuid
+  fileId        String   @map("file_id") @db.Uuid
+  fullName      String   @map("full_name")
+  isExpert      Boolean  @default(false) @map("is_expert")
+  expertiseArea String?  @map("expertise_area")
+  phone         String?
+  email         String?
+  address       String?
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office             @relation(fields: [officeId], references: [id])
+  file       LegalFile          @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  statements WitnessStatement[]
+
+  @@unique([id, officeId])
+  /// Target of statements' (witness_id, file_id, office_id) FK: a statement's file is its witness's file.
+  @@unique([id, fileId, officeId])
+  @@index([officeId, fileId, fullName])
+  @@map("witnesses")
+}
+
+/// A recorded testimony. Plain text; `searchVector*` are filled by a trigger (like document_texts, D-119).
+model WitnessStatement {
+  id                  String                   @id @default(uuid(7)) @db.Uuid
+  officeId            String                   @map("office_id") @db.Uuid
+  fileId              String                   @map("file_id") @db.Uuid
+  witnessId           String                   @map("witness_id") @db.Uuid
+  statementDate       DateTime                 @map("statement_date") @db.Date
+  text                String
+  sessionId           String?                  @map("session_id") @db.Uuid
+  recordedById        String                   @map("recorded_by_id") @db.Uuid
+  isUnderOath         Boolean                  @default(false) @map("is_under_oath")
+  searchVectorSimple  Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish Unsupported("tsvector")? @map("search_vector_english")
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office   @relation(fields: [officeId], references: [id])
+  witness    Witness  @relation(fields: [witnessId, fileId, officeId], references: [id, fileId, officeId], onDelete: Cascade, onUpdate: Restrict)
+  /// NoAction (end of statement): purging a file cascades to its sessions and statements together.
+  session    Session? @relation(fields: [sessionId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
+  recordedBy User     @relation(fields: [recordedById, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  @@index([officeId, witnessId, statementDate(sort: Desc)])
+  @@index([sessionId])
+  @@index([searchVectorSimple], map: "witness_statements_search_simple_idx", type: Gin)
+  @@index([searchVectorEnglish], map: "witness_statements_search_english_idx", type: Gin)
+  @@map("witness_statements")
+}
+
+// ─── Courts (D-037, D-115) ──────────────────────────────────────────────────────────────────────────────────────
+
+/// Platform reference data per country (MVP-175, D-261): global (read-only to offices), edited by the platform admin.
+/// The 12 former `FileType` values are seeded for every jurisdiction by the migration. Never deleted: deactivated.
+model LegalFileType {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  jurisdiction Jurisdiction
+  /// UPPER_SNAKE key stored on files and task templates; fixed once created.
+  code         String
+  /// `{TYPE}` part of the file number (D-031); fixed once created, since it keys the number counter.
+  numberCode   String       @map("number_code")
+  nameAr       String       @map("name_ar")
+  nameEn       String       @map("name_en")
+  sortOrder    Int          @default(0) @map("sort_order")
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subTypes   LegalFileSubType[]
+  legalFiles LegalFile[]
+
+  @@unique([jurisdiction, code])
+  @@unique([jurisdiction, numberCode])
+  @@map("legal_file_types")
+}
+
+/// A sub-type of one LegalFileType, keyed by its (jurisdiction, code) so a file's composite FK pins it to the file's type.
+model LegalFileSubType {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  jurisdiction Jurisdiction
+  typeCode     String       @map("type_code")
+  nameAr       String       @map("name_ar")
+  nameEn       String       @map("name_en")
+  sortOrder    Int          @default(0) @map("sort_order")
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  type       LegalFileType @relation(fields: [jurisdiction, typeCode], references: [jurisdiction, code], onDelete: Restrict, onUpdate: Restrict)
+  legalFiles LegalFile[]
+
+  @@unique([id, jurisdiction, typeCode])
+  @@unique([jurisdiction, typeCode, nameAr])
+  @@unique([jurisdiction, typeCode, nameEn])
+  @@map("legal_file_sub_types")
+}
+
+/// Reference data: `officeId` null = a platform row (seeded, read-only to offices), set = the office's own row.
+/// Platform rows are unique by (jurisdiction, nameEn) and office rows by (office, jurisdiction, nameAr): partial unique
+/// indexes in the migration.
+model Court {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  officeId     String?      @map("office_id") @db.Uuid
+  jurisdiction Jurisdiction
+  courtType    CourtType    @map("court_type")
+  nameAr       String       @map("name_ar")
+  /// Required on platform rows (the seed key; CHECK).
+  nameEn       String?      @map("name_en")
+  city         String?
+  address      String?
+  phone        String?
+  email        String?      @db.Citext
+  /// A deactivated court leaves the office picker and new assignments; files and sessions keep it (D-266).
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: SetNull would turn an office's rows into platform rows.
+  office       Office?       @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  judges       Judge[]
+  legalFiles   LegalFile[]
+  sessions     Session[]
+  courtReports CourtReport[]
+
+  @@index([jurisdiction, officeId])
+  @@index([officeId])
+  @@map("courts")
+}
+
+/// Reference data like Court. A judge sits at a court visible to its office (trigger, D-115); the court never changes.
+model Judge {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  officeId  String?  @map("office_id") @db.Uuid
+  courtId   String   @map("court_id") @db.Uuid
+  fullName  String   @map("full_name")
+  isActive  Boolean  @default(true) @map("is_active")
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: SetNull would turn an office's rows into platform rows.
+  office     Office?     @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  court      Court       @relation(fields: [courtId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  legalFiles LegalFile[]
+  sessions   Session[]
+
+  @@index([courtId])
+  @@index([officeId])
+  @@map("judges")
+}
+
+/// A court process checklist (MVP-192, D-273): reference data like Court — `officeId` null = a platform row, set = an
+/// office's copy. `steps` is the ordered JSON array `{id, nameAr, nameEn, description, typicalDurationDays}`.
+model LocalCourtProcess {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  officeId     String?      @map("office_id") @db.Uuid
+  jurisdiction Jurisdiction
+  courtType    CourtType    @map("court_type")
+  /// A LegalFileType code of the jurisdiction (D-261); null = any file type. No FK: codes are checked by the API.
+  fileType     String?      @map("file_type")
+  nameAr       String       @map("name_ar")
+  nameEn       String       @map("name_en")
+  steps        Json
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: SetNull would turn an office's rows into platform rows.
+  office   Office?              @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  trackers FileProcessTracker[]
+
+  @@index([jurisdiction, officeId])
+  @@index([officeId])
+  @@map("local_court_processes")
+}
+
+/// The court process of one file (D-273): a snapshot of a LocalCourtProcess, its steps carrying `completedOn`,
+/// `completedById` and `note`. `nextDueOn` is the current step's expected date (null once all are done).
+model FileProcessTracker {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  fileId    String    @map("file_id") @db.Uuid
+  /// Where it was started from; the snapshot stays when that process is deleted.
+  processId String?   @map("process_id") @db.Uuid
+  courtType CourtType @map("court_type")
+  nameAr    String    @map("name_ar")
+  nameEn    String    @map("name_en")
+  steps     Json
+  startedOn DateTime  @map("started_on") @db.Date
+  nextDueOn DateTime? @map("next_due_on") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office  Office             @relation(fields: [officeId], references: [id])
+  file    LegalFile          @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  process LocalCourtProcess? @relation(fields: [processId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@unique([fileId, officeId])
+  @@index([officeId, nextDueOn])
+  @@index([processId])
+  @@map("file_process_trackers")
+}
+
+model PublicProsecutor {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  officeId   String   @map("office_id") @db.Uuid
+  fullName   String   @map("full_name")
+  /// The prosecution office (e.g. نيابة رام الله).
+  officeName String?  @map("office_name")
+  phone      String?
+  email      String?  @db.Citext
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@index([officeId, fullName])
+  @@map("public_prosecutors")
+}
+
+// ─── Hearings (D-036, D-116) ────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A hearing (or mediation, arbitration session…) of a file. Times are UTC instants (`timestamptz`), shown in the
+ * office's time zone. Status is derived: CANCELLED when `isCancelled`, COMPLETED once an outcome is recorded, else
+ * SCHEDULED. CHECKs: ends after it starts, a cancelled session has no outcome, a session is not its own next one.
+ * The court and judge are checked by a trigger like a file's (D-115).
+ */
+model Session {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  officeId           String          @map("office_id") @db.Uuid
+  fileId             String          @map("file_id") @db.Uuid
+  sessionType        SessionType     @default(HEARING) @map("session_type")
+  startsAt           DateTime        @map("starts_at") @db.Timestamptz(3)
+  /// Null = one hour for the conflict check (domain-model invariant 5).
+  endsAt             DateTime?       @map("ends_at") @db.Timestamptz(3)
+  courtId            String?         @map("court_id") @db.Uuid
+  judgeId            String?         @map("judge_id") @db.Uuid
+  courtRoom          String?         @map("court_room")
+  attendingLawyerId  String          @map("attending_lawyer_id") @db.Uuid
+  /// Days before the hearing a reminder is due (office default `courtReminderDays`).
+  reminderDays       Int[]           @map("reminder_days")
+  outcome            SessionOutcome?
+  minutes            String?
+  /// The session this one was adjourned to (set by POST /sessions/:id/outcome).
+  nextSessionId      String?         @map("next_session_id") @db.Uuid
+  isCancelled        Boolean         @default(false) @map("is_cancelled")
+  cancellationReason String?         @map("cancellation_reason")
+  createdById        String          @map("created_by_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office            Office                   @relation(fields: [officeId], references: [id])
+  file              LegalFile                @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  court             Court?                   @relation(fields: [courtId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  judge             Judge?                   @relation(fields: [judgeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attendingLawyer   User                     @relation("SessionAttendingLawyer", fields: [attendingLawyerId, officeId], references: [id, officeId], onUpdate: Restrict)
+  createdBy         User                     @relation("SessionCreator", fields: [createdById, officeId], references: [id, officeId], onUpdate: Restrict)
+  nextSession       Session?                 @relation("SessionNext", fields: [nextSessionId, officeId], references: [id, officeId], onDelete: NoAction, onUpdate: Restrict)
+  previousSession   Session?                 @relation("SessionNext")
+  reminders         SessionReminder[]
+  attendances       SessionPartyAttendance[]
+  documents         Document[]
+  witnessStatements WitnessStatement[]
+
+  @@unique([id, officeId])
+  /// Target of documents' (session_id, file_id, office_id) FK: a document's session belongs to the document's file.
+  @@unique([id, fileId, officeId])
+  // A session is adjourned to at most one next session, which follows at most one.
+  @@unique([nextSessionId, officeId])
+  // Conflict check (same attending lawyer, overlapping time) and the calendar filtered by lawyer.
+  @@index([officeId, attendingLawyerId, startsAt])
+  // Calendar of the whole office.
+  @@index([officeId, startsAt])
+  // A file's Sessions tab.
+  @@index([officeId, fileId, startsAt])
+  // Foreign-key lookups when a court or judge is deleted (BIZ-011).
+  @@index([courtId])
+  @@index([judgeId])
+  @@map("sessions")
+}
+
+/**
+ * One reminder of a session per `reminderDays` entry and recipient (D-036, D-117). Rescheduling cancels the PENDING rows
+ * and adds new ones; cancelling the session cancels them. Each PENDING row is a delayed BullMQ job on the `reminder` queue
+ * (`jobId`, null until enqueued); the daily reconciliation re-adds any that Redis lost.
+ */
+model SessionReminder {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  officeId       String         @map("office_id") @db.Uuid
+  sessionId      String         @map("session_id") @db.Uuid
+  /// Who is reminded: the attending lawyer and the file's responsible lawyer get a row each (D-117).
+  recipientId    String         @map("recipient_id") @db.Uuid
+  daysBefore     Int            @map("days_before")
+  scheduledFor   DateTime       @map("scheduled_for") @db.Timestamptz(3)
+  status         ReminderStatus @default(PENDING)
+  jobId          String?        @map("job_id")
+  sentAt         DateTime?      @map("sent_at") @db.Timestamptz(3)
+  acknowledgedAt DateTime?      @map("acknowledged_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office    Office  @relation(fields: [officeId], references: [id])
+  session   Session @relation(fields: [sessionId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  recipient User    @relation("SessionReminderRecipient", fields: [recipientId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, sessionId])
+  @@index([officeId, recipientId])
+  // The engine's sweep: due PENDING reminders.
+  @@index([status, scheduledFor])
+  @@map("session_reminders")
+}
+
+/**
+ * Whether a party of the file attended a session (recorded with the minutes; API with the parties story).
+ */
+model SessionPartyAttendance {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  officeId      String   @map("office_id") @db.Uuid
+  sessionId     String   @map("session_id") @db.Uuid
+  partyId       String   @map("party_id") @db.Uuid
+  attended      Boolean?
+  representedBy String?  @map("represented_by")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office  Office  @relation(fields: [officeId], references: [id])
+  session Session @relation(fields: [sessionId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  party   Party   @relation(fields: [partyId, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  @@unique([sessionId, partyId])
+  @@index([officeId, partyId])
+  @@map("session_party_attendances")
+}
+
+// ─── Documents ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/// A folder of one file's documents (D-119). System folders sit at the root, have a `systemKey` and no `name` (the UI
+/// shows the label in the reader's language) and cannot be renamed, moved or deleted. CHECKs and the sibling-name
+/// unique index are in migration add_documents.
+model DocumentFolder {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  officeId  String           @map("office_id") @db.Uuid
+  fileId    String           @map("file_id") @db.Uuid
+  /// Null = at the file's root. Always a folder of the same file (composite FK).
+  parentId  String?          @map("parent_id") @db.Uuid
+  name      String?
+  systemKey FolderSystemKey? @map("system_key")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office    Office           @relation(fields: [officeId], references: [id])
+  file      LegalFile        @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  // NoAction (checked at the end of the statement) so purging a file can cascade through its whole tree.
+  parent    DocumentFolder?  @relation("FolderTree", fields: [parentId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
+  children  DocumentFolder[] @relation("FolderTree")
+  documents Document[]
+
+  /// Target of the (folder_id, file_id, office_id) FKs: a subfolder or document is always in its folder's file.
+  @@unique([id, fileId, officeId])
+  @@unique([fileId, systemKey])
+  @@index([officeId, fileId])
+  @@map("document_folders")
+}
+
+/// A document of a file (D-035, D-119). Mirrors its current DocumentVersion (storage key, size, checksum, type).
+model Document {
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  officeId            String            @map("office_id") @db.Uuid
+  fileId              String            @map("file_id") @db.Uuid
+  /// Null = the file's root. A folder of the same file.
+  folderId            String?           @map("folder_id") @db.Uuid
+  /// The hearing the document belongs to, of the same file.
+  sessionId           String?           @map("session_id") @db.Uuid
+  /// Display name; the uploaded name (Arabic included) is kept as is in `originalFilename`.
+  name                String
+  originalFilename    String            @map("original_filename")
+  documentType        DocumentType      @default(OTHER) @map("document_type")
+  mimeType            String            @map("mime_type")
+  sizeBytes           BigInt            @map("size_bytes")
+  checksumSha256      String            @map("checksum_sha256") @db.Char(64)
+  /// `{officeId}/{fileId}/{documentId}/{uuid}.{ext}` (D-035); never derived from the original name.
+  storageKey          String            @unique @map("storage_key")
+  currentVersion      Int               @default(1) @map("current_version")
+  status              DocumentStatus    @default(UPLOADED)
+  ocrStatus           OcrStatus         @default(PENDING) @map("ocr_status")
+  /// Error code of a FAILED processing step (EXT-002 extraction; null for a failed scan) — D-132.
+  processingErrorCode String?           @map("processing_error_code")
+  language            DocumentLanguage?
+  isConfidential      Boolean           @default(false) @map("is_confidential")
+  sharedWithClient    Boolean           @default(false) @map("shared_with_client")
+  /// The office user who uploaded it; portal uploads add `uploadedByClientUserId` with the Client Portal (D-119).
+  uploadedById        String            @map("uploaded_by_id") @db.Uuid
+  /// The client's `Idempotency-Key` of the upload that created it: a retry returns this document (D-126).
+  idempotencyKey      String?           @map("idempotency_key")
+  deletedAt           DateTime?         @map("deleted_at") @db.Timestamptz(3)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office              Office               @relation(fields: [officeId], references: [id])
+  file                LegalFile            @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  // NoAction (end of statement): purging a file cascades to its folders, sessions and documents together.
+  folder              DocumentFolder?      @relation(fields: [folderId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
+  session             Session?             @relation(fields: [sessionId, fileId, officeId], references: [id, fileId, officeId], onDelete: NoAction, onUpdate: Restrict)
+  uploadedBy          User                 @relation("DocumentUploader", fields: [uploadedById, officeId], references: [id, officeId], onUpdate: Restrict)
+  versions            DocumentVersion[]
+  texts               DocumentText[]
+  chunks              DocumentChunk[]
+  contractAnalyses    ContractAnalysis[]
+  evidenceSuggestions EvidenceSuggestion[]
+  clientUpload        ClientUpload?
+  generatedBy         GeneratedDocument?
+
+  @@unique([id, officeId])
+  // One upload per key and uploader (NULLs never collide).
+  @@unique([officeId, uploadedById, idempotencyKey])
+  // A file's documents, by folder (the Documents tab); also serves the folder FK checks (D-119).
+  @@index([officeId, fileId, folderId])
+  // Foreign-key lookup for a session (session documents).
+  @@index([sessionId])
+  // Documents uploaded since a date (dashboard "new documents", D-235).
+  @@index([officeId, createdAt])
+  @@map("documents")
+}
+
+/// Every stored upload of a document, the first one included (append-only: no `updatedAt`). Storage use of an office
+/// is the sum of its versions' sizes (D-119).
+model DocumentVersion {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  officeId         String   @map("office_id") @db.Uuid
+  documentId       String   @map("document_id") @db.Uuid
+  versionNumber    Int      @map("version_number")
+  storageKey       String   @unique @map("storage_key")
+  originalFilename String   @map("original_filename")
+  mimeType         String   @map("mime_type")
+  sizeBytes        BigInt   @map("size_bytes")
+  checksumSha256   String   @map("checksum_sha256") @db.Char(64)
+  changeNote       String?  @map("change_note")
+  createdById      String   @map("created_by_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office    Office         @relation(fields: [officeId], references: [id])
+  document  Document       @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  createdBy User           @relation("DocumentVersionCreator", fields: [createdById, officeId], references: [id, officeId], onUpdate: Restrict)
+  texts     DocumentText[]
+
+  @@unique([documentId, versionNumber])
+  // Storage quota: an index-only sum per office.
+  @@index([officeId, sizeBytes])
+  @@map("document_versions")
+}
+
+/// Extracted (OCR or embedded) text of one document version, kept out of Document. The two search vectors are set by
+/// a trigger (migration add_documents): `simple` over Arabic-normalised text and `english` with stemming (D-059).
+model DocumentText {
+  id                  String                   @id @default(uuid(7)) @db.Uuid
+  officeId            String                   @map("office_id") @db.Uuid
+  documentId          String                   @map("document_id") @db.Uuid
+  versionNumber       Int                      @map("version_number")
+  text                String
+  searchVectorSimple  Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish Unsupported("tsvector")? @map("search_vector_english")
+  pageCount           Int?                     @map("page_count")
+  ocrEngine           String?                  @map("ocr_engine")
+  /// 0–100.
+  ocrConfidence       Decimal?                 @map("ocr_confidence") @db.Decimal(5, 2)
+  /// What the OCR provider charged for this version, in USD (Google Vision, D-142); null for Tesseract and text layers.
+  ocrCostUsd          Decimal?                 @map("ocr_cost_usd") @db.Decimal(10, 6)
+  /// OCR only (D-139): mean word confidence (0–100) of each page in order, null for a page without words.
+  pageConfidences     Json?                    @map("page_confidences")
+  extractedAt         DateTime                 @default(now()) @map("extracted_at") @db.Timestamptz(3)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office   Office          @relation(fields: [officeId], references: [id])
+  document Document        @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  version  DocumentVersion @relation(fields: [documentId, versionNumber], references: [documentId, versionNumber], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([documentId, versionNumber])
+  @@index([officeId, id])
+  @@index([searchVectorSimple], map: "document_texts_search_simple_idx", type: Gin)
+  @@index([searchVectorEnglish], map: "document_texts_search_english_idx", type: Gin)
+  @@map("document_texts")
+}
+
+/// Tasks created when a file of `fileType` (or any type when null) is opened; applied by the Tasks epic.
+model TaskTemplate {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  officeId            String        @map("office_id") @db.Uuid
+  name                String
+  /// A LegalFileType code of the office's jurisdiction; null = every type.
+  fileType            String?       @map("file_type")
+  defaultTitle        String        @map("default_title")
+  defaultDescription  String?       @map("default_description")
+  dueDaysAfterOpen    Int?          @map("due_days_after_open")
+  /// Which file team member gets the task; null = the responsible lawyer.
+  defaultAssigneeRole FileTeamRole? @map("default_assignee_role")
+  isActive            Boolean       @default(true) @map("is_active")
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@index([officeId, fileType])
+  @@map("task_templates")
+}
+
+enum TaskSource {
+  MANUAL
+  TEMPLATE
+  AI_NEXT_STEP
+}
+
+/**
+ * A to-do on a file, or a personal one (fileId null: only its creator and assignee see it). `completedAt` is set
+ * exactly while DONE (CHECK). Hard-deleted (audited); recurrence, reminders and template/AI sources join with their
+ * stories (D-098).
+ */
+model Task {
+  id                  String                   @id @default(uuid(7)) @db.Uuid
+  officeId            String                   @map("office_id") @db.Uuid
+  fileId              String?                  @map("file_id") @db.Uuid
+  title               String
+  description         String?
+  /// Calendar date (D-092): a deadline, shown as written in every time zone.
+  dueDate             DateTime?                @map("due_date") @db.Date
+  priority            Priority                 @default(MEDIUM)
+  status              TaskStatus               @default(TODO)
+  assignedToId        String                   @map("assigned_to_id") @db.Uuid
+  createdById         String                   @map("created_by_id") @db.Uuid
+  completedAt         DateTime?                @map("completed_at") @db.Timestamptz(3)
+  /// Position in its Kanban column, ascending (PATCH /tasks/reorder).
+  sortOrder           Int                      @default(0) @map("sort_order")
+  /// Where the task came from (D-156): typed by hand, a task template on file open, or an AI next step.
+  sourceType          TaskSource               @default(MANUAL) @map("source_type")
+  sourceId            String?                  @map("source_id") @db.Uuid
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Filled by trigger (D-165): 'simple' over nlq_normalize_ar(unaccent(text)) and 'english' (D-059).
+  searchVectorSimple  Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish Unsupported("tsvector")? @map("search_vector_english")
+
+  office     Office     @relation(fields: [officeId], references: [id])
+  file       LegalFile? @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  assignedTo User       @relation("TaskAssignee", fields: [assignedToId, officeId], references: [id, officeId], onUpdate: Restrict)
+  createdBy  User       @relation("TaskCreator", fields: [createdById, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  // "My tasks" (assignee, status, due date) and a file's Tasks tab.
+  @@index([officeId, assignedToId, status, dueDate])
+  @@index([officeId, fileId])
+  @@index([officeId, id])
+  @@map("tasks")
+}
+
+/// Work logged on a file (MVP-90, D-152). Money as Decimal (D-017); the rate and currency are a snapshot taken when the
+/// entry is made. `invoiceId` locks the entry once invoiced (BIZ-006); its FK arrives with the invoices table.
+/// The file's retainer ledger (MVP-147, D-176): append-only; the file's `retainerBalance` is the sum of its amounts, kept
+/// in the same transaction (a CHECK keeps it from going below zero).
+model RetainerEntry {
+  id          String                @id @default(uuid(7)) @db.Uuid
+  officeId    String                @map("office_id") @db.Uuid
+  fileId      String                @map("file_id") @db.Uuid
+  kind        RetainerEntryKind
+  /// Signed: a deposit adds, an invoice payment subtracts; rounded to the file currency's digits (D-162).
+  amount      Decimal               @db.Decimal(14, 3)
+  currency    String                @db.Char(3)
+  /// The day the money came in, or the invoice was paid.
+  paidAt      DateTime              @map("paid_at") @db.Timestamptz(3)
+  method      InvoicePaymentMethod?
+  reference   String?
+  invoiceId   String?               @map("invoice_id") @db.Uuid
+  createdById String                @map("created_by_id") @db.Uuid
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  file      LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  invoice   Invoice?  @relation(fields: [invoiceId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User      @relation(fields: [createdById, officeId], references: [id, officeId], onUpdate: Restrict)
+
+  // An invoice is paid from the retainer once at most.
+  @@unique([invoiceId, officeId])
+  // The ledger of a file, newest first.
+  @@index([officeId, fileId, paidAt])
+  @@map("retainer_entries")
+}
+
+model TimeEntry {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  officeId      String   @map("office_id") @db.Uuid
+  fileId        String   @map("file_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  /// Calendar date the work was done (D-092).
+  workDate      DateTime @map("work_date") @db.Date
+  durationHours Decimal  @map("duration_hours") @db.Decimal(6, 2)
+  description   String
+  isBillable    Boolean  @default(true) @map("is_billable")
+  /// Per hour; null when neither the file nor the office has a rate.
+  hourlyRate    Decimal? @map("hourly_rate") @db.Decimal(14, 2)
+  currency      String   @db.Char(3)
+  invoiceId     String?  @map("invoice_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office  Office    @relation(fields: [officeId], references: [id])
+  file    LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  user    User      @relation(fields: [userId, officeId], references: [id, officeId], onUpdate: Restrict)
+  invoice Invoice?  @relation(fields: [invoiceId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  // The entries and totals of a file; the entries of a user.
+  @@index([officeId, fileId, workDate])
+  @@index([officeId, userId, workDate])
+  // The entries an invoice bills (unlinking on void or delete).
+  @@index([officeId, invoiceId])
+  @@map("time_entries")
+}
+
+/// A running timer (MVP-90, D-152): at most one per user; stopping it creates a TimeEntry.
+model TimeTimer {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  officeId    String   @map("office_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  fileId      String   @map("file_id") @db.Uuid
+  description String?
+  startedAt   DateTime @default(now()) @map("started_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  user   User      @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([userId, officeId])
+  @@map("time_timers")
+}
+
+/// An invoice (MVP-91, D-162). Amounts are `Decimal(14,3)` rounded half-even to the currency's own minor digits; the
+/// number is assigned when it is sent (drafts have none) and a voided invoice keeps it.
+model Invoice {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  officeId         String                @map("office_id") @db.Uuid
+  clientId         String                @map("client_id") @db.Uuid
+  /// Null = consolidated across the client's files.
+  fileId           String?               @map("file_id") @db.Uuid
+  invoiceNumber    String?               @map("invoice_number")
+  status           InvoiceStatus         @default(DRAFT)
+  currency         String                @db.Char(3)
+  issueDate        DateTime?             @map("issue_date") @db.Date
+  dueDate          DateTime?             @map("due_date") @db.Date
+  subtotal         Decimal               @db.Decimal(14, 3)
+  /// Snapshot of the office's rate (0 when the invoice includes no tax).
+  taxRatePercent   Decimal               @map("tax_rate_percent") @db.Decimal(5, 2)
+  taxAmount        Decimal               @map("tax_amount") @db.Decimal(14, 3)
+  total            Decimal               @db.Decimal(14, 3)
+  sentAt           DateTime?             @map("sent_at") @db.Timestamptz(3)
+  paidAt           DateTime?             @map("paid_at") @db.Timestamptz(3)
+  paymentMethod    InvoicePaymentMethod? @map("payment_method")
+  paymentReference String?               @map("payment_reference")
+  notes            String?
+  createdById      String                @map("created_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// The stored PDF (MVP-92): current while pdfRenderedFor equals updatedAt and the language matches.
+  pdfStorageKey    String?               @map("pdf_storage_key")
+  pdfLanguage      OfficeLanguage?       @map("pdf_language")
+  pdfRenderedFor   DateTime?             @map("pdf_rendered_for") @db.Timestamptz(3)
+  /// Shown to the client on the portal (MVP-150, D-188); only a SENT, OVERDUE or PAID invoice is ever listed there.
+  sharedWithClient Boolean               @default(false) @map("shared_with_client")
+
+  office        Office            @relation(fields: [officeId], references: [id])
+  client        Client            @relation(fields: [clientId, officeId], references: [id, officeId], onUpdate: Restrict)
+  file          LegalFile?        @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  createdBy     User              @relation(fields: [createdById, officeId], references: [id, officeId], onUpdate: Restrict)
+  lines         InvoiceLineItem[]
+  timeEntries   TimeEntry[]
+  retainerEntry RetainerEntry?
+
+  @@unique([id, officeId])
+  @@unique([officeId, invoiceNumber])
+  // The list (newest first), a client's or a file's invoices, and the daily overdue sweep.
+  @@index([officeId, createdAt(sort: Desc)])
+  @@index([officeId, clientId])
+  @@index([officeId, fileId])
+  @@index([officeId, status, dueDate])
+  @@map("invoices")
+}
+
+/// A line of an invoice. `timeEntryId` has no foreign key: a voided invoice keeps its lines as history while its
+/// entries are freed, and may outlive the entries (D-162). `fileId` is the file a time line belongs to (null for an
+/// extra item), which is what makes a consolidated invoice's visibility and timeline survive a void.
+model InvoiceLineItem {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  officeId    String   @map("office_id") @db.Uuid
+  invoiceId   String   @map("invoice_id") @db.Uuid
+  fileId      String?  @map("file_id") @db.Uuid
+  timeEntryId String?  @map("time_entry_id") @db.Uuid
+  description String
+  quantity    Decimal  @db.Decimal(8, 2)
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(14, 3)
+  amount      Decimal  @db.Decimal(14, 3)
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office  Office     @relation(fields: [officeId], references: [id])
+  invoice Invoice    @relation(fields: [invoiceId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  file    LegalFile? @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, invoiceId, position])
+  @@map("invoice_line_items")
+}
+
+/// Gap-free invoice counter per office and year (D-162), incremented in the send transaction like FileNumberSequence.
+model InvoiceNumberSequence {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  officeId  String   @map("office_id") @db.Uuid
+  year      Int
+  lastValue Int      @map("last_value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@unique([officeId, year])
+  @@map("invoice_number_sequences")
+}
+
+// ─── Cross-cutting ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/// Append-only: the app role has no UPDATE/DELETE grant (revoked by the init migration and docs/runbooks/db-roles.sql). Retention purge runs as the
+/// migrator. Secrets are redacted from old/new values before insert.
+model AuditLog {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  officeId        String      @map("office_id") @db.Uuid
+  userId          String?     @map("user_id") @db.Uuid
+  platformAdminId String?     @map("platform_admin_id") @db.Uuid
+  /// A client-portal user's sign-in or sign-out (D-158); one row per office they have access to.
+  clientUserId    String?     @map("client_user_id") @db.Uuid
+  /// After the office's purge: its pseudonymous actor ("User 1", "Client 1"), stable within the office (D-251).
+  actorRef        String?     @map("actor_ref")
+  entityType      String      @map("entity_type")
+  entityId        String?     @map("entity_id") @db.Uuid
+  action          AuditAction
+  oldValues       Json?       @map("old_values")
+  newValues       Json?       @map("new_values")
+  ipAddress       String?     @map("ip_address") @db.Inet
+  userAgent       String?     @map("user_agent")
+  /// Correlation id only (D-076), never evidence of identity.
+  requestId       String?     @map("request_id")
+  occurredAt      DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  office        Office         @relation(fields: [officeId], references: [id])
+  // Restrict, not SetNull: FK actions run as the table owner, so SetNull/Cascade would let the app role rewrite the
+  // append-only log by deleting or re-keying a user (users are deactivated, never deleted).
+  user          User?          @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  platformAdmin PlatformAdmin? @relation(fields: [platformAdminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  clientUser    ClientUser?    @relation(fields: [clientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, occurredAt(sort: Desc)])
+  @@index([officeId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+model Notification {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  officeId  String              @map("office_id") @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  /// NOTIFICATION_TYPES (shared-types, D-149), UPPER_SNAKE.
+  type      String
+  /// i18n key; the UI renders it with `params`, never stored text.
+  titleKey  String              @map("title_key")
+  params    Json                @default("{}")
+  link      String?
+  channel   NotificationChannel @default(IN_APP)
+  readAt    DateTime?           @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User   @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade)
+
+  // "My notifications, newest first" by id (UUID v7 = creation order, the cursor, D-149); unread counts filter on read_at
+  // within the same (office, user) range.
+  @@index([officeId, userId, id(sort: Desc)])
+  /// The daily 90-day retention purge across offices (D-149).
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+/// An asynchronous AI request (D-130): created QUEUED with its `ai` queue job, moved by the worker. Seen only by its
+/// creator (`GET /jobs/:id`); `result` holds ids of what was produced, never the AI text itself.
+model AiJob {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  officeId    String        @map("office_id") @db.Uuid
+  /// The `ai` queue job name, e.g. summarize-document.
+  type        String
+  sourceType  AiSourceType? @map("source_type")
+  sourceId    String?       @map("source_id") @db.Uuid
+  status      AiJobStatus   @default(QUEUED)
+  /// Error code (AI-001…005, SYS-001) of a FAILED job; never a provider message.
+  errorCode   String?       @map("error_code")
+  attempts    Int           @default(0)
+  result      Json?
+  /// Same work asked twice while it is queued or running joins the first job (D-148), e.g.
+  /// summary:{documentId}:v{n}:{lang}; unique among QUEUED/RUNNING jobs (partial index, migration).
+  dedupeKey   String?       @map("dedupe_key")
+  createdById String        @map("created_by_id") @db.Uuid
+  startedAt   DateTime?     @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime?     @map("finished_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office    Office @relation(fields: [officeId], references: [id])
+  createdBy User   @relation(fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, createdById, createdAt(sort: Desc)])
+  @@map("ai_jobs")
+}
+
+/// One passage of a document's current version with its embedding (D-271): ~800 tokens, overlapping ~100, kept as
+/// character offsets into that version's `DocumentText` (the text is not copied). Replaced as a whole when a new version
+/// is embedded; deleted with the document (soft delete included). `embedding` is written by raw SQL only (HNSW cosine).
+model DocumentChunk {
+  id            String                       @id @default(uuid(7)) @db.Uuid
+  officeId      String                       @map("office_id") @db.Uuid
+  documentId    String                       @map("document_id") @db.Uuid
+  versionNumber Int                          @map("version_number")
+  chunkIndex    Int                          @map("chunk_index")
+  charStart     Int                          @map("char_start")
+  charEnd       Int                          @map("char_end")
+  /// The embedding model: vectors of different models are never compared.
+  model         String
+  embedding     Unsupported("vector(1536)")?
+  createdAt     DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office   Office   @relation(fields: [officeId], references: [id])
+  document Document @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([documentId, chunkIndex])
+  @@index([officeId, documentId])
+  @@map("document_chunks")
+}
+
+/// A legal file's profile vector (D-271): its title, type, sub-type, description and party roles, embedded; recomputed
+/// (debounced) when they change. `sourceHash` (SHA-256 of the embedded text and model) skips unchanged profiles.
+model FileEmbedding {
+  id         String                       @id @default(uuid(7)) @db.Uuid
+  officeId   String                       @map("office_id") @db.Uuid
+  fileId     String                       @map("file_id") @db.Uuid
+  model      String
+  sourceHash String                       @map("source_hash") @db.Char(64)
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([fileId, officeId])
+  @@map("file_embeddings")
+}
+
+/// A structured AI summary of a document (D-148; later also of a session or witness statement): one row per generation,
+/// kept as history. Append-only: no updatedAt, UPDATE revoked from the app role. Never shown without its disclaimer.
+model AiSummary {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  officeId       String       @map("office_id") @db.Uuid
+  sourceType     AiSourceType @map("source_type")
+  /// The summarised row (a Document for DOCUMENT); polymorphic, so no FK (D-015).
+  sourceId       String       @map("source_id") @db.Uuid
+  fileId         String       @map("file_id") @db.Uuid
+  /// The document version summarised: a new version makes the summary stale.
+  versionNumber  Int?         @map("version_number")
+  language       UiLanguage
+  summary        String
+  keyFacts       Json         @default("[]") @map("key_facts")
+  keyLegalIssues Json         @default("[]") @map("key_legal_issues")
+  parties        Json         @default("[]")
+  dates          Json         @default("[]")
+  /// A session summary's suggested follow-ups `[{action, dueInDays?}]` (MVP-87, D-179); `[]` for a document.
+  nextSteps      Json         @default("[]") @map("next_steps")
+  /// A session summary's risk reading (D-179); null for a document.
+  riskAssessment AiRiskLevel? @map("risk_assessment")
+  provider       String
+  model          String
+  promptVersion  String       @map("prompt_version")
+  /// The chunks a long document was read in (1 = read whole).
+  chunks         Int          @default(1)
+  aiJobId        String?      @map("ai_job_id") @db.Uuid
+  createdById    String       @map("created_by_id") @db.Uuid
+  /// 0 for the first summary of a version, language and prompt; a forced regeneration adds a newer row (the table is
+  /// append-only, UPDATE is revoked) and reads take the newest.
+  regeneration   Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office    Office       @relation(fields: [officeId], references: [id])
+  file      LegalFile    @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  createdBy User         @relation(fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  feedbacks AiFeedback[]
+
+  @@unique([officeId, sourceType, sourceId, versionNumber, language, promptVersion, regeneration])
+  @@unique([id, officeId])
+  @@index([officeId, fileId])
+  @@map("ai_summaries")
+}
+
+/// An AI contract analysis of a document version against its file's jurisdiction (MVP-181, D-282). Append-only like
+/// summaries (D-148): UPDATE is revoked from the app role; a forced re-analysis adds a newer row and reads take the newest.
+model ContractAnalysis {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  officeId        String       @map("office_id") @db.Uuid
+  documentId      String       @map("document_id") @db.Uuid
+  fileId          String       @map("file_id") @db.Uuid
+  versionNumber   Int          @map("version_number")
+  language        UiLanguage
+  /// The file's jurisdiction when analysed (the prompt states it).
+  jurisdiction    Jurisdiction
+  riskScore       Int          @map("risk_score")
+  riskLevel       AiRiskLevel  @map("risk_level")
+  /// `[{title, excerpt, risk, explanation}]`, each excerpt found in the document's text.
+  clauses         Json         @default("[]")
+  missingClauses  Json         @default("[]") @map("missing_clauses")
+  recommendations Json         @default("[]")
+  /// Clauses dropped because their excerpt is not in the document (hallucinated quotes).
+  droppedClauses  Int          @default(0) @map("dropped_clauses")
+  provider        String
+  model           String
+  promptVersion   String       @map("prompt_version")
+  chunks          Int          @default(1)
+  aiJobId         String?      @map("ai_job_id") @db.Uuid
+  createdById     String       @map("created_by_id") @db.Uuid
+  regeneration    Int          @default(0)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  document  Document  @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  file      LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  createdBy User      @relation(fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([officeId, documentId, versionNumber, language, promptVersion, regeneration])
+  @@index([officeId, fileId])
+  @@map("contract_analyses")
+}
+
+/// A user's rating of an AI summary (MVP-88). Append-only: no updatedAt, UPDATE revoked from the app role.
+model AiFeedback {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  officeId  String           @map("office_id") @db.Uuid
+  summaryId String           @map("summary_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  reason    AiFeedbackReason
+  comment   String?
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office  Office    @relation(fields: [officeId], references: [id])
+  summary AiSummary @relation(fields: [summaryId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  user    User      @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, summaryId])
+  @@map("ai_feedbacks")
+}
+
+/// A claim or defence listed on a file (D-281): short text the AI maps the file's documents to. Edited by those who may
+/// edit the file (audited); deleting it deletes its evidence suggestions.
+model FileClaim {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  fileId    String    @map("file_id") @db.Uuid
+  kind      ClaimKind
+  text      String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office      Office               @relation(fields: [officeId], references: [id])
+  file        LegalFile            @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  suggestions EvidenceSuggestion[]
+
+  @@unique([id, officeId])
+  /// Target of suggestions' (claim_id, file_id, office_id) FK: a suggestion's file is its claim's file.
+  @@unique([id, fileId, officeId])
+  @@index([officeId, fileId, createdAt])
+  @@map("file_claims")
+}
+
+/// An AI suggestion for a claim (D-281): a SUPPORT names a document version, an excerpt found verbatim in its text and a
+/// strength; a MISSING says (in `rationale`) what evidence the file lacks. PROPOSED until a user accepts or rejects it;
+/// a new run replaces the PROPOSED rows of the file and keeps the decided ones.
+model EvidenceSuggestion {
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  officeId       String                   @map("office_id") @db.Uuid
+  fileId         String                   @map("file_id") @db.Uuid
+  claimId        String                   @map("claim_id") @db.Uuid
+  kind           EvidenceSuggestionKind
+  /// SUPPORT only (CHECK in the migration): the document, its version read, the excerpt and the strength.
+  documentId     String?                  @map("document_id") @db.Uuid
+  versionNumber  Int?                     @map("version_number")
+  excerpt        String?
+  strength       EvidenceStrength?
+  rationale      String
+  /// The run read a confidential document, so any text of it may tell about one: shown only to its creator, the office
+  /// manager and the people assigned to the file (D-126, D-281).
+  isConfidential Boolean                  @default(false) @map("is_confidential")
+  status         EvidenceSuggestionStatus @default(PROPOSED)
+  language       UiLanguage
+  provider       String
+  model          String
+  promptVersion  String                   @map("prompt_version")
+  aiJobId        String?                  @map("ai_job_id") @db.Uuid
+  createdById    String                   @map("created_by_id") @db.Uuid
+  decidedById    String?                  @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?                @map("decided_at") @db.Timestamptz(3)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  claim     FileClaim @relation(fields: [claimId, fileId, officeId], references: [id, fileId, officeId], onDelete: Cascade, onUpdate: Restrict)
+  document  Document? @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  createdBy User      @relation("EvidenceCreator", fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  decidedBy User?     @relation("EvidenceDecider", fields: [decidedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, fileId, claimId])
+  @@index([officeId, documentId])
+  @@map("evidence_suggestions")
+}
+
+/// One AI provider call (or cache hit) for cost tracking and the monthly quota (D-130, ai-ocr.md CostTracker).
+/// Append-only: no updatedAt, UPDATE revoked from the app role.
+model AiUsage {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  officeId       String   @map("office_id") @db.Uuid
+  /// Who asked; null for work the system started (auto-summary after OCR).
+  userId         String?  @map("user_id") @db.Uuid
+  feature        String
+  provider       String
+  model          String
+  inputTokens    Int      @map("input_tokens")
+  outputTokens   Int      @map("output_tokens")
+  costUsd        Decimal  @map("cost_usd") @db.Decimal(10, 6)
+  durationMs     Int      @map("duration_ms")
+  /// Served from the cache: no provider call, not counted against the quota.
+  cached         Boolean  @default(false)
+  /// The answer passed validation (D-144): only successful, non-cached operations count against the monthly quota.
+  succeeded      Boolean  @default(true)
+  /// A map step of a larger request (a chunk of a long document, D-148): paid and recorded, but only the request's final
+  /// call counts against the quota.
+  partial        Boolean  @default(false)
+  /// How many values of each kind the PII redactor replaced, e.g. {"PARTY":3,"PHONE":1} (D-131) — counts, never values.
+  redactionStats Json     @default("{}") @map("redaction_stats")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User?  @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  // Monthly quota: successful provider calls of the office since the start of its month (office time zone, D-144).
+  @@index([officeId, createdAt])
+  @@map("ai_usages")
+}
+
+/// A client-portal account (D-158): one person, one login, access per office through ClientPortalAccess. Platform-level
+/// (no office), like PlatformAdmin: read and written only through the raw client.
+model ClientUser {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  email           String    @unique @db.Citext
+  fullName        String    @map("full_name")
+  passwordHash    String    @map("password_hash")
+  isActive        Boolean   @default(true) @map("is_active")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  accesses       ClientPortalAccess[]
+  sessions       ClientSession[]
+  resetTokens    ClientPasswordResetToken[]
+  auditLogs      AuditLog[]
+  uploads        ClientUpload[]
+  portalThreads  PortalThread[]
+  portalMessages PortalMessage[]
+
+  @@map("client_users")
+}
+
+/// What a portal account may see in one office: the client (and contact person) it was invited as (D-158).
+/// Revoked, never deleted; one live grant per office and account (partial unique index in the migration).
+model ClientPortalAccess {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  officeId        String    @map("office_id") @db.Uuid
+  clientUserId    String    @map("client_user_id") @db.Uuid
+  clientId        String    @map("client_id") @db.Uuid
+  contactPersonId String?   @map("contact_person_id") @db.Uuid
+  grantedById     String    @map("granted_by_id") @db.Uuid
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office        Office         @relation(fields: [officeId], references: [id])
+  clientUser    ClientUser     @relation(fields: [clientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client        Client         @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  contactPerson ContactPerson? @relation(fields: [contactPersonId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  grantedBy     User           @relation("PortalAccessGrantedBy", fields: [grantedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, clientId])
+  @@index([clientUserId])
+  @@map("client_portal_accesses")
+}
+
+/// An invitation to the client portal (D-158): 7 days, SHA-256 of the emailed token only, one PENDING per office + email.
+model ClientInvitation {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  officeId        String           @map("office_id") @db.Uuid
+  clientId        String           @map("client_id") @db.Uuid
+  contactPersonId String?          @map("contact_person_id") @db.Uuid
+  email           String           @db.Citext
+  tokenHash       String           @unique @map("token_hash")
+  status          InvitationStatus @default(PENDING)
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  invitedById     String           @map("invited_by_id") @db.Uuid
+  acceptedAt      DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office        Office         @relation(fields: [officeId], references: [id])
+  client        Client         @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  contactPerson ContactPerson? @relation(fields: [contactPersonId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  invitedBy     User           @relation("ClientInvitedBy", fields: [invitedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, clientId, status])
+  @@map("client_invitations")
+}
+
+/// A portal account's refresh token (D-158): rotated on every refresh, a reused token ends its whole family.
+model ClientSession {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  clientUserId String    @map("client_user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  familyId     String    @map("family_id") @db.Uuid
+  startedAt    DateTime  @map("started_at") @db.Timestamptz(3)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clientUser ClientUser @relation(fields: [clientUserId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([clientUserId])
+  @@map("client_sessions")
+}
+
+/// Portal password-reset link (D-158, the D-086 pattern): 1 hour, single use, SHA-256 only.
+model ClientPasswordResetToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  clientUserId String    @map("client_user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt       DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clientUser ClientUser @relation(fields: [clientUserId], references: [id], onDelete: Cascade)
+
+  @@index([clientUserId, createdAt])
+  @@map("client_password_reset_tokens")
+}
+
+/// An export of the office's data (MVP-106, D-184): a ZIP built by the report worker, kept encrypted in storage and
+/// downloadable by the office manager through short links until it expires (7 days).
+model OfficeExport {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  officeId      String             @map("office_id") @db.Uuid
+  requestedById String             @map("requested_by_id") @db.Uuid
+  status        OfficeExportStatus @default(QUEUED)
+  /// `{officeId}/exports/{id}.zip`, set when READY.
+  storageKey    String?            @map("storage_key")
+  sizeBytes     BigInt?            @map("size_bytes")
+  /// SHA-256 of the ZIP, hex.
+  checksum      String?
+  errorCode     String?            @map("error_code")
+  expiresAt     DateTime?          @map("expires_at") @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt   DateTime?          @map("completed_at") @db.Timestamptz(3)
+
+  office      Office @relation(fields: [officeId], references: [id])
+  requestedBy User   @relation(fields: [requestedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, officeId])
+  @@index([officeId, createdAt(sort: Desc)])
+  @@map("office_exports")
+}
+
+enum OfficeExportStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+}
+
+/// Where a client upload stands (D-187): scanned, then waiting for a lawyer, who accepts it (a Document) or rejects it.
+enum ClientUploadStatus {
+  SCANNING
+  PENDING_REVIEW
+  ACCEPTED
+  REJECTED
+  QUARANTINED
+  FAILED
+}
+
+/// A document a client sent through the portal (MVP-99, D-187). Kept apart from `Document` until a lawyer accepts it:
+/// office lists, search, AI and exports never see an unreviewed upload. Accepting creates the Document (`documentId`).
+model ClientUpload {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  officeId         String             @map("office_id") @db.Uuid
+  fileId           String             @map("file_id") @db.Uuid
+  /// The client of the grant the upload came through (D-158): only that client sees it on the portal.
+  clientId         String             @map("client_id") @db.Uuid
+  clientUserId     String             @map("client_user_id") @db.Uuid
+  originalFilename String             @map("original_filename")
+  mimeType         String             @map("mime_type")
+  sizeBytes        BigInt             @map("size_bytes")
+  checksumSha256   String             @map("checksum_sha256") @db.Char(64)
+  /// `{officeId}/{fileId}/{uploadId}/{uuid}.{ext}`; becomes the accepted Document's first version.
+  storageKey       String             @unique @map("storage_key")
+  status           ClientUploadStatus @default(SCANNING)
+  /// Shown to the client (D-187); set on REJECTED only.
+  rejectionReason  String?            @map("rejection_reason")
+  reviewedById     String?            @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?          @map("reviewed_at") @db.Timestamptz(3)
+  documentId       String?            @map("document_id") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office     @relation(fields: [officeId], references: [id])
+  file       LegalFile  @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  client     Client     @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  clientUser ClientUser @relation(fields: [clientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewedBy User?      @relation("ClientUploadReviewer", fields: [reviewedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  document   Document?  @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: SetNull, onUpdate: Restrict)
+
+  // A file's review queue and the client's own list.
+  @@unique([documentId, officeId])
+  @@index([officeId, fileId, status])
+  @@index([officeId, clientId])
+  @@index([clientUserId])
+  @@map("client_uploads")
+}
+
+/// A court an office could not find in its picker (D-266): the platform admin adds it as a platform court (`courtId`)
+/// or dismisses it, and the reporting user is notified.
+model CourtReport {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  officeId      String            @map("office_id") @db.Uuid
+  reportedById  String            @map("reported_by_id") @db.Uuid
+  name          String
+  city          String?
+  note          String?
+  status        CourtReportStatus @default(PENDING)
+  /// The platform court added for the report (ADDED only).
+  courtId       String?           @map("court_id") @db.Uuid
+  resolvedById  String?           @map("resolved_by_id") @db.Uuid
+  resolvedAt    DateTime?         @map("resolved_at") @db.Timestamptz(3)
+  dismissReason String?           @map("dismiss_reason")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office         @relation(fields: [officeId], references: [id])
+  reportedBy User           @relation(fields: [reportedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  court      Court?         @relation(fields: [courtId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolvedBy PlatformAdmin? @relation(fields: [resolvedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  // The admin queue (pending first, oldest first) and an office's own reports.
+  @@index([status, createdAt])
+  @@index([officeId, createdAt])
+  @@index([courtId])
+  @@map("court_reports")
+}
+
+/// Product analytics (D-215): first-party, in our own database. The office id is the only identifier — no user, name,
+/// email, case title or document content; `props` holds only what shared-contracts' ProductEventSchema allows.
+model ProductEvent {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  officeId  String           @map("office_id") @db.Uuid
+  event     ProductEventType
+  props     Json             @default("{}")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id], onDelete: Cascade)
+
+  @@index([officeId, event, createdAt])
+  @@index([event, createdAt])
+  @@map("product_events")
+}
+
+enum ProductEventType {
+  SIGNUP_COMPLETED
+  ONBOARDING_STEP_COMPLETED
+  ONBOARDING_COMPLETED
+  FIRST_CASE_CREATED
+  HEARING_SCHEDULED
+  DOCUMENT_UPLOADED
+  AI_SUMMARY_GENERATED
+  INVITE_SENT
+  PORTAL_INVITE_SENT
+  APP_ACTIVE
+}
+
+/// An issued invoice kept after its office was purged (MVP-152, D-251): the invoice as issued (office name and tax id,
+/// client name, dates, lines, totals; decimals as strings) until `retainUntil`, then the daily purge deletes it.
+model RetainedInvoice {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  officeId      String   @map("office_id") @db.Uuid
+  invoiceNumber String   @map("invoice_number")
+  snapshot      Json
+  retainUntil   DateTime @map("retain_until") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@unique([officeId, invoiceNumber])
+  @@index([retainUntil])
+  @@map("retained_invoices")
+}
+
+enum PortalThreadStatus {
+  OPEN
+  CLOSED
+}
+
+/// A conversation between the office and one portal account about one file (MVP-202, D-280): one per (file, client user),
+/// created by the client's first message. CLOSED is read-only for both sides; the office closes it once the file is closed.
+model PortalThread {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  officeId         String             @map("office_id") @db.Uuid
+  fileId           String             @map("file_id") @db.Uuid
+  /// The client of the account's grant in this office (one live grant per office and account, D-158).
+  clientId         String             @map("client_id") @db.Uuid
+  clientUserId     String             @map("client_user_id") @db.Uuid
+  status           PortalThreadStatus @default(OPEN)
+  closedAt         DateTime?          @map("closed_at") @db.Timestamptz(3)
+  closedById       String?            @map("closed_by_id") @db.Uuid
+  lastMessageAt    DateTime           @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  /// When the office side was last told (in-app + email) about client messages; batching window (D-280).
+  officeNotifiedAt DateTime?          @map("office_notified_at") @db.Timestamptz(3)
+  /// When the client was last emailed about office messages; batching window (D-280).
+  clientNotifiedAt DateTime?          @map("client_notified_at") @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office     Office          @relation(fields: [officeId], references: [id])
+  file       LegalFile       @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  client     Client          @relation(fields: [clientId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  clientUser ClientUser      @relation(fields: [clientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closedBy   User?           @relation("PortalThreadCloser", fields: [closedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  messages   PortalMessage[]
+
+  @@unique([id, officeId])
+  @@unique([officeId, fileId, clientUserId])
+  @@index([clientUserId])
+  @@map("portal_threads")
+}
+
+/// One message of a portal thread (MVP-202, D-280). Sent by an office user or the thread's portal account (exactly one,
+/// CHECK in the migration). `body` is encrypted with the field cipher (context office + thread + message); `readAt` is
+/// when the other side first read it.
+model PortalMessage {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  officeId           String    @map("office_id") @db.Uuid
+  threadId           String    @map("thread_id") @db.Uuid
+  senderUserId       String?   @map("sender_user_id") @db.Uuid
+  senderClientUserId String?   @map("sender_client_user_id") @db.Uuid
+  body               String
+  readAt             DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  office           Office       @relation(fields: [officeId], references: [id])
+  thread           PortalThread @relation(fields: [threadId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  senderUser       User?        @relation(fields: [senderUserId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  senderClientUser ClientUser?  @relation(fields: [senderClientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, threadId, id(sort: Desc)])
+  @@map("portal_messages")
+}
+
+enum TemplateCategory {
+  NDA
+  EMPLOYMENT
+  RENTAL
+  LEGAL_NOTICE
+  POA
+  COMPANY_FORMATION
+  DEMAND_LETTER
+  WILL
+  OTHER
+}
+
+/// A document template (MVP-188, D-037, D-272): `officeId` null = a platform template every office reads and duplicates,
+/// set = the office's own. `body` is the sanitized HTML subset with `{{merge.fields}}` from the shared catalogue.
+model DocumentTemplate {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  officeId  String?          @map("office_id") @db.Uuid
+  nameAr    String           @map("name_ar")
+  nameEn    String?          @map("name_en")
+  category  TemplateCategory
+  language  UiLanguage
+  /// Null = any country.
+  country   Jurisdiction?
+  body      String
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: SetNull would turn an office's templates into platform templates.
+  office Office? @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([officeId, category])
+  @@map("document_templates")
+}
+
+/// A user's private calendar subscription (MVP-200, D-286): one per user. The token is shown once and stored as SHA-256
+/// only; rotating replaces the hash, revoking deletes the row. Fetch counts are kept here, not per poll in the audit log.
+model CalendarFeed {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  officeId           String    @map("office_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  tokenHash          String    @unique @map("token_hash")
+  includeTasks       Boolean   @default(true) @map("include_tasks")
+  includeClientNames Boolean   @default(false) @map("include_client_names")
+  fetchCount         Int       @default(0) @map("fetch_count")
+  lastFetchedAt      DateTime? @map("last_fetched_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office @relation(fields: [officeId], references: [id])
+  user   User   @relation(fields: [userId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  /// One feed per user (the user id alone is unique; the pair is what a one-to-one composite relation needs).
+  @@unique([userId, officeId])
+  @@index([officeId])
+  @@map("calendar_feeds")
+}
+
+enum GeneratedDocumentFormat {
+  PDF
+  DOCX
+}
+
+enum GeneratedDocumentStatus {
+  QUEUED
+  READY
+  FAILED
+}
+
+/// A document generated from a template into a file (MVP-189, D-283): the job (its id is the queue job's) and, once READY,
+/// the Document it made. Records the template (its id without a foreign key: a deleted template keeps its name here), the
+/// version used (`templateUpdatedAt`) and the merge fields — paths only, never values (some are encrypted at rest).
+model GeneratedDocument {
+  id                String                  @id @db.Uuid
+  officeId          String                  @map("office_id") @db.Uuid
+  fileId            String                  @map("file_id") @db.Uuid
+  templateId        String                  @map("template_id") @db.Uuid
+  templateName      String                  @map("template_name")
+  templateUpdatedAt DateTime                @map("template_updated_at") @db.Timestamptz(3)
+  language          UiLanguage
+  format            GeneratedDocumentFormat
+  status            GeneratedDocumentStatus @default(QUEUED)
+  fieldsUsed        String[]                @map("fields_used")
+  missingFields     String[]                @map("missing_fields")
+  overriddenFields  String[]                @map("overridden_fields")
+  documentId        String?                 @map("document_id") @db.Uuid
+  errorCode         String?                 @map("error_code")
+  createdById       String                  @map("created_by_id") @db.Uuid
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt       DateTime?               @map("completed_at") @db.Timestamptz(3)
+
+  office    Office    @relation(fields: [officeId], references: [id])
+  file      LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  // SET NULL ("document_id") in the migration: the office id stays (D-187's pattern).
+  document  Document? @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: SetNull, onUpdate: Restrict)
+  createdBy User      @relation("GeneratedDocumentCreator", fields: [createdById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([documentId, officeId])
+  // A file's generated documents, newest first.
+  @@index([officeId, fileId, createdAt])
+  // Foreign-key lookup when a user is deleted.
+  @@index([createdById, officeId])
+  @@map("generated_documents")
+}

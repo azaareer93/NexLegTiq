@@ -1,0 +1,349 @@
+{
+  "accountType": {
+    "SOLO": "محامٍ مستقل",
+    "FIRM": "مكتب محاماة",
+    "CORPORATE": "دائرة قانونية في شركة"
+  },
+  "aiFeedbackReason": {
+    "INACCURATE": "المعلومات غير دقيقة",
+    "MISSING_INFO": "معلومات ناقصة",
+    "WRONG_LANGUAGE": "لغة خاطئة",
+    "PII_LEAK": "ظهور بيانات شخصية",
+    "OTHER": "سبب آخر"
+  },
+  "aiJobStatus": {
+    "QUEUED": "في الانتظار",
+    "RUNNING": "قيد المعالجة",
+    "SUCCEEDED": "مكتملة",
+    "FAILED": "فشلت"
+  },
+  "aiRiskLevel": {
+    "LOW": "منخفض",
+    "MEDIUM": "متوسط",
+    "HIGH": "مرتفع"
+  },
+  "aiSourceType": {
+    "DOCUMENT": "مستند",
+    "SESSION": "جلسة",
+    "WITNESS_STATEMENT": "شهادة",
+    "COURT_RULING": "حكم المحكمة",
+    "OPPOSING_BRIEF": "مذكرة الخصم"
+  },
+  "auditAction": {
+    "CREATE": "إنشاء",
+    "UPDATE": "تعديل",
+    "DELETE": "حذف",
+    "VIEW": "عرض",
+    "DOWNLOAD": "تنزيل",
+    "SHARE": "مشاركة",
+    "LOGIN": "تسجيل دخول",
+    "LOGOUT": "تسجيل خروج",
+    "EXPORT": "تصدير",
+    "PERMISSION_DENIED": "رفض وصول",
+    "SECURITY": "تغيير أمني"
+  },
+  "billingMethod": {
+    "HOURLY": "بالساعة",
+    "FIXED_FEE": "أتعاب مقطوعة",
+    "RETAINER": "دفعة مقدمة",
+    "CONTINGENCY": "أتعاب مشروطة بالنتيجة"
+  },
+  "claimKind": {
+    "CLAIM": "الادعاء",
+    "DEFENSE": "الدفع"
+  },
+  "clientType": {
+    "INDIVIDUAL": "فرد",
+    "CORPORATION": "شركة",
+    "GOVERNMENT": "جهة حكومية",
+    "NGO": "منظمة غير حكومية",
+    "PARTNERSHIP": "شراكة"
+  },
+  "clientUploadStatus": {
+    "SCANNING": "قيد الفحص",
+    "PENDING_REVIEW": "بانتظار المراجعة",
+    "ACCEPTED": "مقبول",
+    "REJECTED": "مرفوض",
+    "QUARANTINED": "محجوب",
+    "FAILED": "تعذّر الفحص"
+  },
+  "courtReportStatus": {
+    "PENDING": "قيد المراجعة",
+    "ADDED": "أُضيفت",
+    "DISMISSED": "مرفوض"
+  },
+  "courtType": {
+    "CIVIL": "مدنية",
+    "CRIMINAL": "جزائية",
+    "COMMERCIAL": "تجارية",
+    "LABOR": "عمالية",
+    "FAMILY": "أحوال شخصية",
+    "ADMINISTRATIVE": "إدارية",
+    "SHARIA": "شرعية",
+    "MAGISTRATE": "صلح",
+    "FIRST_INSTANCE": "بداية",
+    "APPEAL": "استئناف",
+    "CASSATION": "نقض",
+    "SUPREME": "عليا",
+    "ARBITRATION": "تحكيم"
+  },
+  "digitStyle": {
+    "WESTERN": "لاتينية (0123)",
+    "ARABIC_INDIC": "هندية عربية (٠١٢٣)"
+  },
+  "documentLanguage": {
+    "AR": "العربية",
+    "EN": "الإنجليزية",
+    "MIXED": "العربية والإنجليزية"
+  },
+  "documentStatus": {
+    "UPLOADED": "مرفوع",
+    "SCANNING": "قيد الفحص",
+    "PROCESSING": "قيد المعالجة",
+    "READY": "جاهز",
+    "FAILED": "فشل",
+    "QUARANTINED": "معزول"
+  },
+  "documentType": {
+    "PLEADING": "لائحة",
+    "EVIDENCE": "بيّنة",
+    "CONTRACT_DRAFT": "مسودة عقد",
+    "FINAL_CONTRACT": "عقد نهائي",
+    "WILL": "وصية",
+    "NDA": "اتفاقية عدم إفصاح",
+    "COURT_ORDER": "قرار محكمة",
+    "JUDGMENT": "حكم",
+    "CLIENT_INSTRUCTION": "تعليمات الموكل",
+    "INVOICE": "فاتورة",
+    "LEGAL_NOTICE": "إنذار عدلي",
+    "DEMAND_LETTER": "كتاب مطالبة",
+    "POWER_OF_ATTORNEY": "وكالة",
+    "CORRESPONDENCE": "مراسلات",
+    "OTHER": "أخرى"
+  },
+  "evidenceStrength": {
+    "STRONG": "قوي",
+    "PARTIAL": "جزئي",
+    "WEAK": "ضعيف"
+  },
+  "evidenceSuggestionKind": {
+    "SUPPORT": "مستند مؤيد",
+    "MISSING": "دليل ناقص"
+  },
+  "evidenceSuggestionStatus": {
+    "PROPOSED": "مقترح",
+    "ACCEPTED": "مقبول",
+    "REJECTED": "مرفوض"
+  },
+  "fileStatus": {
+    "OPEN": "مفتوح",
+    "SUSPENDED": "معلّق",
+    "CLOSED": "مغلق",
+    "ARCHIVED": "مؤرشف"
+  },
+  "fileTeamRole": {
+    "RESPONSIBLE_LAWYER": "المحامي المسؤول",
+    "PARALEGAL": "مساعد قانوني",
+    "MEMBER": "عضو الفريق"
+  },
+  "fileType": {
+    "LITIGATION": "تقاضٍ",
+    "CRIMINAL": "قضية جزائية",
+    "CONTRACT_DRAFTING": "صياغة العقود",
+    "LEGAL_ADVISORY": "استشارة قانونية",
+    "COMPLIANCE": "امتثال",
+    "CONFLICT_RESOLUTION": "تسوية النزاعات",
+    "BUSINESS_SUPPORT": "دعم الأعمال",
+    "NDA_REVIEW": "مراجعة اتفاقية عدم الإفصاح",
+    "WILL_TRUST": "وصايا وأوقاف",
+    "COMPANY_FORMATION": "تأسيس الشركات",
+    "RENTAL_AGREEMENT": "عقد إيجار",
+    "EMPLOYMENT_CONTRACT": "عقد عمل"
+  },
+  "folderSystemKey": {
+    "PLEADINGS": "اللوائح",
+    "EVIDENCE": "البيّنات",
+    "COURT_ORDERS": "القرارات والأحكام",
+    "CONTRACTS": "العقود",
+    "CORRESPONDENCE": "المراسلات",
+    "CLIENT_UPLOADS": "مرفوعات الموكل"
+  },
+  "invoicePaymentMethod": {
+    "CASH": "نقدًا",
+    "BANK_TRANSFER": "تحويل بنكي",
+    "CARD": "بطاقة",
+    "OTHER": "أخرى",
+    "RETAINER": "من الدفعة المقدمة"
+  },
+  "invoiceStatus": {
+    "DRAFT": "مسودة",
+    "SENT": "مُرسلة",
+    "PAID": "مدفوعة",
+    "OVERDUE": "متأخرة",
+    "VOID": "ملغاة"
+  },
+  "jurisdiction": {
+    "PALESTINE": "فلسطين",
+    "JORDAN": "الأردن",
+    "EGYPT": "مصر",
+    "SAUDI_ARABIA": "المملكة العربية السعودية",
+    "UAE": "الإمارات العربية المتحدة",
+    "KUWAIT": "الكويت",
+    "QATAR": "قطر",
+    "OMAN": "عُمان",
+    "BAHRAIN": "البحرين",
+    "LEBANON": "لبنان",
+    "IRAQ": "العراق",
+    "MOROCCO": "المغرب",
+    "USA": "الولايات المتحدة الأمريكية",
+    "UK": "المملكة المتحدة",
+    "OTHER": "أخرى"
+  },
+  "notificationCategory": {
+    "TASKS": "المهام المسندة إليّ",
+    "HEARINGS": "تذكيرات الجلسات",
+    "FILES": "الملفات المسندة إليّ أو التي انضممت إليها",
+    "TEAM": "قبول الدعوات إلى الفريق",
+    "DOCUMENTS": "تعذّر معالجة المستندات التي رفعتها",
+    "MESSAGES": "رسائل الموكلين عبر البوابة"
+  },
+  "ocrStatus": {
+    "NOT_NEEDED": "غير مطلوب",
+    "PENDING": "قيد الانتظار",
+    "DONE": "مكتمل",
+    "FAILED": "فشل"
+  },
+  "officeLanguage": {
+    "AR": "العربية",
+    "EN": "الإنجليزية",
+    "BILINGUAL": "ثنائي اللغة"
+  },
+  "partyType": {
+    "PLAINTIFF": "المدعي",
+    "DEFENDANT": "المدعى عليه",
+    "APPELLANT": "المستأنف",
+    "RESPONDENT": "المستأنف ضده",
+    "THIRD_PARTY": "طرف ثالث",
+    "GUARANTOR": "الكفيل",
+    "SIGNATORY": "الموقّع",
+    "INTERESTED_PARTY": "صاحب مصلحة",
+    "PROSECUTION": "النيابة العامة"
+  },
+  "planMarket": {
+    "PALESTINE": "فلسطين",
+    "GLOBAL": "عالمي"
+  },
+  "platformPaymentMethod": {
+    "CASH": "نقدًا",
+    "BANK_TRANSFER": "تحويل بنكي",
+    "OTHER": "أخرى"
+  },
+  "portalThreadStatus": {
+    "OPEN": "مفتوحة",
+    "CLOSED": "مغلقة"
+  },
+  "priority": {
+    "LOW": "منخفضة",
+    "MEDIUM": "متوسطة",
+    "HIGH": "مرتفعة",
+    "URGENT": "عاجلة"
+  },
+  "reminderStatus": {
+    "PENDING": "بانتظار الإرسال",
+    "SENT": "أُرسل",
+    "FAILED": "تعذّر الإرسال",
+    "CANCELLED": "أُلغي"
+  },
+  "retainerEntryKind": {
+    "DEPOSIT": "إيداع",
+    "INVOICE_PAYMENT": "تسديد فاتورة"
+  },
+  "role": {
+    "OFFICE_MANAGER": "مدير المكتب",
+    "SENIOR_LAWYER": "المحامي الأول",
+    "LAWYER": "المحامي",
+    "PARALEGAL": "مساعد قانوني",
+    "ADMIN": "موظف إداري",
+    "TRAINEE": "محامٍ متدرب",
+    "EXTERNAL_COLLABORATOR": "متعاون خارجي"
+  },
+  "sessionOutcome": {
+    "ADJOURNED": "مؤجلة",
+    "DECIDED": "صدر الحكم",
+    "SETTLED": "تمت التسوية",
+    "DISMISSED": "رُدّت الدعوى",
+    "POSTPONED": "أُرجئت"
+  },
+  "sessionStatus": {
+    "SCHEDULED": "مجدولة",
+    "COMPLETED": "منعقدة",
+    "CANCELLED": "ملغاة"
+  },
+  "sessionType": {
+    "HEARING": "جلسة",
+    "MEDIATION": "وساطة",
+    "ARBITRATION": "تحكيم",
+    "PRE_TRIAL": "جلسة تمهيدية",
+    "STATUS_CONFERENCE": "جلسة متابعة",
+    "APPEAL_HEARING": "جلسة استئناف",
+    "JUDGMENT_PRONOUNCEMENT": "النطق بالحكم"
+  },
+  "subscriptionStatus": {
+    "TRIALING": "فترة تجريبية",
+    "ACTIVE": "ساري",
+    "PAST_DUE": "متأخر السداد",
+    "CANCELLED": "مُلغى",
+    "EXPIRED": "منتهٍ"
+  },
+  "taskStatus": {
+    "TODO": "للتنفيذ",
+    "IN_PROGRESS": "قيد التنفيذ",
+    "BLOCKED": "متوقفة",
+    "DONE": "منجزة"
+  },
+  "templateCategory": {
+    "NDA": "اتفاقية عدم إفصاح",
+    "EMPLOYMENT": "عمل",
+    "RENTAL": "إيجار",
+    "LEGAL_NOTICE": "إنذار عدلي",
+    "POA": "وكالة",
+    "COMPANY_FORMATION": "تأسيس شركة",
+    "DEMAND_LETTER": "كتاب مطالبة",
+    "WILL": "وصية",
+    "OTHER": "أخرى"
+  },
+  "timelineEventType": {
+    "FILE_OPENED": "فتح الملف",
+    "FILE_CLOSED": "إغلاق الملف",
+    "FILE_REOPENED": "إعادة فتح الملف",
+    "FILE_REASSIGNED": "نقل الملف",
+    "SESSION_CREATED": "تحديد جلسة",
+    "SESSION_UPDATED": "تعديل جلسة",
+    "DOCUMENT_UPLOADED": "رفع مستند",
+    "DOCUMENT_SHARED": "مشاركة مستند",
+    "TASK_COMPLETED": "إنجاز مهمة",
+    "PARTY_ADDED": "إضافة طرف",
+    "CLIENT_ADDED": "إضافة موكل",
+    "CLIENT_REMOVED": "إزالة موكل",
+    "TEAM_MEMBER_ADDED": "إضافة عضو إلى الفريق",
+    "TEAM_MEMBER_REMOVED": "إزالة عضو من الفريق",
+    "WITNESS_STATEMENT_ADDED": "إضافة شهادة",
+    "SUMMARY_GENERATED": "ملخص بالذكاء الاصطناعي",
+    "EVIDENCE_ACCEPTED": "ربط دليل",
+    "INVOICE_SENT": "إرسال فاتورة",
+    "INVOICE_PAID": "تسديد فاتورة",
+    "INVOICE_SHARED": "مشاركة فاتورة مع الموكل",
+    "RETAINER_DEPOSITED": "دفعة مقدمة",
+    "PROCESS_STEP_COMPLETED": "إنجاز مرحلة قضائية",
+    "PROCESS_STEP_UNDONE": "إلغاء إنجاز مرحلة قضائية",
+    "CLIENT_MESSAGE": "رسالة من الموكل",
+    "VOICE_NOTE_ADDED": "إضافة ملاحظة صوتية",
+    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية"
+  },
+  "voiceNoteStatus": {
+    "SCANNING": "قيد الفحص",
+    "READY": "جاهزة",
+    "QUARANTINED": "محجوبة",
+    "FAILED": "تعذّر الفحص"
+  }
+}

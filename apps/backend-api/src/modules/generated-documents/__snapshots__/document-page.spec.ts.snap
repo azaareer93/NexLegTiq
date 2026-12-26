@@ -1,0 +1,25 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`documentPage should print an Arabic template right-to-left with values isolated, and nothing loadable 1`] = `
+"<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
+<style>
+/* fonts */
+@page{size:A4;margin:20mm}
+body{margin:0;font-family:AmiriLatin,AmiriArabic,serif;font-size:13pt;line-height:1.7;color:#111}
+h1{font-size:20pt}h2{font-size:17pt}h3{font-size:15pt}h4{font-size:13.5pt}
+p{margin:0 0 8pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0}
+td,th{border:1px solid #555;padding:4pt 6pt;vertical-align:top}
+blockquote{margin-block:6pt;margin-inline:18pt 0;padding-inline-start:8pt;border-inline-start:2pt solid #999}
+.nlq-missing{color:#555}
+</style>
+</head>
+<body>
+<h2 style="text-align:center">وكالة عامة</h2><p>أنا <bdi>Omar &lt;script&gt;alert(1)&lt;/script&gt;</bdi> أوكل المحامي <bdi>ليلى Haddad</bdi>.</p>
+</body>
+</html>"
+`;

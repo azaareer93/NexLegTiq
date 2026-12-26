@@ -1,0 +1,349 @@
+{
+  "accountType": {
+    "SOLO": "Solo practitioner",
+    "FIRM": "Law firm",
+    "CORPORATE": "Corporate legal department"
+  },
+  "aiFeedbackReason": {
+    "INACCURATE": "Inaccurate",
+    "MISSING_INFO": "Missing information",
+    "WRONG_LANGUAGE": "Wrong language",
+    "PII_LEAK": "Personal data shown",
+    "OTHER": "Other"
+  },
+  "aiJobStatus": {
+    "QUEUED": "Queued",
+    "RUNNING": "In progress",
+    "SUCCEEDED": "Completed",
+    "FAILED": "Failed"
+  },
+  "aiRiskLevel": {
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High"
+  },
+  "aiSourceType": {
+    "DOCUMENT": "Document",
+    "SESSION": "Hearing",
+    "WITNESS_STATEMENT": "Testimony",
+    "COURT_RULING": "Court ruling",
+    "OPPOSING_BRIEF": "Opposing brief"
+  },
+  "auditAction": {
+    "CREATE": "Created",
+    "UPDATE": "Updated",
+    "DELETE": "Deleted",
+    "VIEW": "Viewed",
+    "DOWNLOAD": "Downloaded",
+    "SHARE": "Shared",
+    "LOGIN": "Signed in",
+    "LOGOUT": "Signed out",
+    "EXPORT": "Exported",
+    "PERMISSION_DENIED": "Access denied",
+    "SECURITY": "Security change"
+  },
+  "billingMethod": {
+    "HOURLY": "Hourly",
+    "FIXED_FEE": "Fixed fee",
+    "RETAINER": "Retainer",
+    "CONTINGENCY": "Contingency fee"
+  },
+  "claimKind": {
+    "CLAIM": "Claim",
+    "DEFENSE": "Defence"
+  },
+  "clientType": {
+    "INDIVIDUAL": "Individual",
+    "CORPORATION": "Company",
+    "GOVERNMENT": "Government body",
+    "NGO": "Non-governmental organization",
+    "PARTNERSHIP": "Partnership"
+  },
+  "clientUploadStatus": {
+    "SCANNING": "Being checked",
+    "PENDING_REVIEW": "Waiting for review",
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Rejected",
+    "QUARANTINED": "Blocked",
+    "FAILED": "Scan failed"
+  },
+  "courtReportStatus": {
+    "PENDING": "Pending",
+    "ADDED": "Added",
+    "DISMISSED": "Dismissed"
+  },
+  "courtType": {
+    "CIVIL": "Civil",
+    "CRIMINAL": "Criminal",
+    "COMMERCIAL": "Commercial",
+    "LABOR": "Labour",
+    "FAMILY": "Family",
+    "ADMINISTRATIVE": "Administrative",
+    "SHARIA": "Sharia",
+    "MAGISTRATE": "Magistrate",
+    "FIRST_INSTANCE": "First instance",
+    "APPEAL": "Appeal",
+    "CASSATION": "Cassation",
+    "SUPREME": "Supreme",
+    "ARBITRATION": "Arbitration"
+  },
+  "digitStyle": {
+    "WESTERN": "Western (0123)",
+    "ARABIC_INDIC": "Arabic-Indic (٠١٢٣)"
+  },
+  "documentLanguage": {
+    "AR": "Arabic",
+    "EN": "English",
+    "MIXED": "Arabic and English"
+  },
+  "documentStatus": {
+    "UPLOADED": "Uploaded",
+    "SCANNING": "Scanning",
+    "PROCESSING": "Processing",
+    "READY": "Ready",
+    "FAILED": "Failed",
+    "QUARANTINED": "Quarantined"
+  },
+  "documentType": {
+    "PLEADING": "Pleading",
+    "EVIDENCE": "Evidence",
+    "CONTRACT_DRAFT": "Contract draft",
+    "FINAL_CONTRACT": "Final contract",
+    "WILL": "Will",
+    "NDA": "Non-disclosure agreement",
+    "COURT_ORDER": "Court order",
+    "JUDGMENT": "Judgment",
+    "CLIENT_INSTRUCTION": "Client instruction",
+    "INVOICE": "Invoice",
+    "LEGAL_NOTICE": "Legal notice",
+    "DEMAND_LETTER": "Demand letter",
+    "POWER_OF_ATTORNEY": "Power of attorney",
+    "CORRESPONDENCE": "Correspondence",
+    "OTHER": "Other"
+  },
+  "evidenceStrength": {
+    "STRONG": "Strong",
+    "PARTIAL": "Partial",
+    "WEAK": "Weak"
+  },
+  "evidenceSuggestionKind": {
+    "SUPPORT": "Supporting document",
+    "MISSING": "Missing evidence"
+  },
+  "evidenceSuggestionStatus": {
+    "PROPOSED": "Suggested",
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Rejected"
+  },
+  "fileStatus": {
+    "OPEN": "Open",
+    "SUSPENDED": "Suspended",
+    "CLOSED": "Closed",
+    "ARCHIVED": "Archived"
+  },
+  "fileTeamRole": {
+    "RESPONSIBLE_LAWYER": "Responsible lawyer",
+    "PARALEGAL": "Paralegal",
+    "MEMBER": "Team member"
+  },
+  "fileType": {
+    "LITIGATION": "Litigation",
+    "CRIMINAL": "Criminal",
+    "CONTRACT_DRAFTING": "Contract drafting",
+    "LEGAL_ADVISORY": "Legal advisory",
+    "COMPLIANCE": "Compliance",
+    "CONFLICT_RESOLUTION": "Dispute resolution",
+    "BUSINESS_SUPPORT": "Business support",
+    "NDA_REVIEW": "NDA review",
+    "WILL_TRUST": "Wills and endowments",
+    "COMPANY_FORMATION": "Company formation",
+    "RENTAL_AGREEMENT": "Rental agreement",
+    "EMPLOYMENT_CONTRACT": "Employment contract"
+  },
+  "folderSystemKey": {
+    "PLEADINGS": "Pleadings",
+    "EVIDENCE": "Evidence",
+    "COURT_ORDERS": "Court orders and judgments",
+    "CONTRACTS": "Contracts",
+    "CORRESPONDENCE": "Correspondence",
+    "CLIENT_UPLOADS": "Client uploads"
+  },
+  "invoicePaymentMethod": {
+    "CASH": "Cash",
+    "BANK_TRANSFER": "Bank transfer",
+    "CARD": "Card",
+    "OTHER": "Other",
+    "RETAINER": "From retainer"
+  },
+  "invoiceStatus": {
+    "DRAFT": "Draft",
+    "SENT": "Sent",
+    "PAID": "Paid",
+    "OVERDUE": "Overdue",
+    "VOID": "Void"
+  },
+  "jurisdiction": {
+    "PALESTINE": "Palestine",
+    "JORDAN": "Jordan",
+    "EGYPT": "Egypt",
+    "SAUDI_ARABIA": "Saudi Arabia",
+    "UAE": "United Arab Emirates",
+    "KUWAIT": "Kuwait",
+    "QATAR": "Qatar",
+    "OMAN": "Oman",
+    "BAHRAIN": "Bahrain",
+    "LEBANON": "Lebanon",
+    "IRAQ": "Iraq",
+    "MOROCCO": "Morocco",
+    "USA": "United States",
+    "UK": "United Kingdom",
+    "OTHER": "Other"
+  },
+  "notificationCategory": {
+    "TASKS": "Tasks assigned to me",
+    "HEARINGS": "Hearing reminders",
+    "FILES": "Files given to me or I joined",
+    "TEAM": "Invitations to the team accepted",
+    "DOCUMENTS": "Problems with documents I uploaded",
+    "MESSAGES": "Messages from clients on the portal"
+  },
+  "ocrStatus": {
+    "NOT_NEEDED": "Not needed",
+    "PENDING": "Pending",
+    "DONE": "Done",
+    "FAILED": "Failed"
+  },
+  "officeLanguage": {
+    "AR": "Arabic",
+    "EN": "English",
+    "BILINGUAL": "Bilingual"
+  },
+  "partyType": {
+    "PLAINTIFF": "Plaintiff",
+    "DEFENDANT": "Defendant",
+    "APPELLANT": "Appellant",
+    "RESPONDENT": "Respondent",
+    "THIRD_PARTY": "Third party",
+    "GUARANTOR": "Guarantor",
+    "SIGNATORY": "Signatory",
+    "INTERESTED_PARTY": "Interested party",
+    "PROSECUTION": "Prosecution"
+  },
+  "planMarket": {
+    "PALESTINE": "Palestine",
+    "GLOBAL": "Global"
+  },
+  "platformPaymentMethod": {
+    "CASH": "Cash",
+    "BANK_TRANSFER": "Bank transfer",
+    "OTHER": "Other"
+  },
+  "portalThreadStatus": {
+    "OPEN": "Open",
+    "CLOSED": "Closed"
+  },
+  "priority": {
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High",
+    "URGENT": "Urgent"
+  },
+  "reminderStatus": {
+    "PENDING": "Pending",
+    "SENT": "Sent",
+    "FAILED": "Failed",
+    "CANCELLED": "Cancelled"
+  },
+  "retainerEntryKind": {
+    "DEPOSIT": "Deposit",
+    "INVOICE_PAYMENT": "Invoice payment"
+  },
+  "role": {
+    "OFFICE_MANAGER": "Office manager",
+    "SENIOR_LAWYER": "Senior lawyer",
+    "LAWYER": "Lawyer",
+    "PARALEGAL": "Paralegal",
+    "ADMIN": "Administrative staff",
+    "TRAINEE": "Trainee lawyer",
+    "EXTERNAL_COLLABORATOR": "External collaborator"
+  },
+  "sessionOutcome": {
+    "ADJOURNED": "Adjourned",
+    "DECIDED": "Decided",
+    "SETTLED": "Settled",
+    "DISMISSED": "Dismissed",
+    "POSTPONED": "Postponed"
+  },
+  "sessionStatus": {
+    "SCHEDULED": "Scheduled",
+    "COMPLETED": "Held",
+    "CANCELLED": "Cancelled"
+  },
+  "sessionType": {
+    "HEARING": "Hearing",
+    "MEDIATION": "Mediation",
+    "ARBITRATION": "Arbitration",
+    "PRE_TRIAL": "Pre-trial",
+    "STATUS_CONFERENCE": "Status conference",
+    "APPEAL_HEARING": "Appeal hearing",
+    "JUDGMENT_PRONOUNCEMENT": "Judgment pronouncement"
+  },
+  "subscriptionStatus": {
+    "TRIALING": "Trial",
+    "ACTIVE": "Active",
+    "PAST_DUE": "Payment overdue",
+    "CANCELLED": "Cancelled",
+    "EXPIRED": "Expired"
+  },
+  "taskStatus": {
+    "TODO": "To do",
+    "IN_PROGRESS": "In progress",
+    "BLOCKED": "Blocked",
+    "DONE": "Done"
+  },
+  "templateCategory": {
+    "NDA": "Non-disclosure agreement",
+    "EMPLOYMENT": "Employment",
+    "RENTAL": "Rental",
+    "LEGAL_NOTICE": "Legal notice",
+    "POA": "Power of attorney",
+    "COMPANY_FORMATION": "Company formation",
+    "DEMAND_LETTER": "Demand letter",
+    "WILL": "Will",
+    "OTHER": "Other"
+  },
+  "timelineEventType": {
+    "FILE_OPENED": "File opened",
+    "FILE_CLOSED": "File closed",
+    "FILE_REOPENED": "File reopened",
+    "FILE_REASSIGNED": "File reassigned",
+    "SESSION_CREATED": "Hearing scheduled",
+    "SESSION_UPDATED": "Hearing changed",
+    "DOCUMENT_UPLOADED": "Document uploaded",
+    "DOCUMENT_SHARED": "Document shared",
+    "TASK_COMPLETED": "Task completed",
+    "PARTY_ADDED": "Party added",
+    "CLIENT_ADDED": "Client added",
+    "CLIENT_REMOVED": "Client removed",
+    "TEAM_MEMBER_ADDED": "Team member added",
+    "TEAM_MEMBER_REMOVED": "Team member removed",
+    "WITNESS_STATEMENT_ADDED": "Testimony added",
+    "SUMMARY_GENERATED": "AI summary",
+    "EVIDENCE_ACCEPTED": "Evidence linked",
+    "INVOICE_SENT": "Invoice sent",
+    "INVOICE_PAID": "Invoice paid",
+    "INVOICE_SHARED": "Invoice shared with the client",
+    "RETAINER_DEPOSITED": "Retainer deposit",
+    "PROCESS_STEP_COMPLETED": "Court step completed",
+    "PROCESS_STEP_UNDONE": "Court step undone",
+    "CLIENT_MESSAGE": "Client message",
+    "VOICE_NOTE_ADDED": "Voice note added",
+    "VOICE_NOTE_DELETED": "Voice note deleted"
+  },
+  "voiceNoteStatus": {
+    "SCANNING": "Being checked",
+    "READY": "Ready",
+    "QUARANTINED": "Blocked",
+    "FAILED": "Check failed"
+  }
+}

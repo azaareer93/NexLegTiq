@@ -20,6 +20,7 @@
       "Bash(git push -u origin:*)",
       "Bash(gh pr:*)",
       "Bash(gh run:*)",
+      "Bash(git rev-parse *)",
       "Bash(node .claude/hooks/:*)",
       "mcp__atlassian__getJiraIssue",
       "mcp__atlassian__searchJiraIssuesUsingJql",
@@ -27,20 +28,18 @@
       "mcp__atlassian__getJiraIssueRemoteIssueLinks",
       "mcp__notion__notion-fetch",
       "mcp__notion__notion-search",
-      "mcp__claude-flow__memory_search",
-      "mcp__claude-flow__memory_retrieve",
-      "mcp__claude-flow__memory_list"
-    ],
-    "ask": [
+      "mcp__plugin_ruflo-core_ruflo__memory_search",
+      "mcp__plugin_ruflo-core_ruflo__memory_retrieve",
+      "mcp__plugin_ruflo-core_ruflo__memory_list",
       "mcp__atlassian__createJiraIssue",
       "mcp__atlassian__editJiraIssue",
       "mcp__notion__notion-update-page",
       "mcp__notion__notion-create-pages",
       "Bash(gh pr merge:*)"
     ],
+    "ask": ["Read(./.env*)", "Edit(./.env.example)"],
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*.local)",
+      "Edit(./.env)",
       "Read(./.env.production)",
       "Read(./.env.staging)",
       "Read(./**/secrets/**)",
@@ -52,28 +51,87 @@
     "NEXLEGTIQ_JIRA_PROJECT": "MVP",
     "NEXLEGTIQ_JIRA_SITE": "nexlegtiq.atlassian.net"
   },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "addy-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "addyosmani/agent-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "claude-code-setup@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "agent-skills@addy-agent-skills": true
+  },
   "enableAllProjectMcpServers": false,
-  "enabledMcpjsonServers": ["atlassian", "notion", "claude-flow"],
+  "enabledMcpjsonServers": ["atlassian", "notion"],
   "hooks": {
     "SessionStart": [
       {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\""
+          }
+        ]
       }
     ],
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\""
+          }
+        ]
       },
       {
         "matcher": "Write|Edit|MultiEdit",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-files.mjs\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-files.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit|MultiEdit",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-file.mjs\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-file.mjs\""
+          }
+        ]
       }
     ]
   }

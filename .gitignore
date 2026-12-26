@@ -7,6 +7,8 @@ coverage/
 .nx/cache/
 .nx/workspace-data/
 *.tsbuildinfo
+# prisma generate output (apps/backend-api/src/generated)
+apps/backend-api/src/generated/
 
 # env & secrets
 .env
@@ -14,6 +16,9 @@ coverage/
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+*.crt
 
 # tooling state
 .claude/settings.local.json
@@ -24,6 +29,28 @@ memory/
 *.db-journal
 *.db-wal
 *.db-shm
+
+# `ruflo init` output — generic, regenerable, local state. Only curated NexLegTiq
+# agents/commands/skills are versioned. New curated skill ⇒ add a `!` line below.
+.claude/*.db
+.claude/helpers/
+.claude/proven-config.json
+.claude/.proven-config-version
+.claude/agents/*/
+.claude/commands/*/
+.claude/commands/claude-flow-*.md
+.claude/skills/*/
+!.claude/skills/ai-feature/
+!.claude/skills/jira-workflow/
+!.claude/skills/nest-module/
+!.claude/skills/prisma-change/
+!.claude/skills/react-feature/
+!.claude/skills/rtl-i18n/
+!.claude/skills/tenant-isolation/
+!.claude/skills/task-observer/
+
+# Graphify knowledge graph — per machine, rebuilt by its git hooks (docs/tooling.md)
+graphify-out/
 
 # editors / OS
 .idea/
@@ -36,3 +63,13 @@ Thumbs.db
 cypress/videos/
 cypress/screenshots/
 playwright-report/
+
+test-output
+
+vite.config.*.timestamp*
+vitest.config.*.timestamp*
+storybook-static
+.playwright-mcp/
+
+# Claude Code agent worktrees (full checkouts; Nx would see duplicate projects)
+/.claude/worktrees
