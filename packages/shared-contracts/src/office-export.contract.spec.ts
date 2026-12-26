@@ -45,4 +45,21 @@ describe('office export contracts (D-184)', () => {
     expect(UserExportSchema.parse(data)).toMatchObject({ extra: true });
     expect(UserExportSchema.safeParse({ ...data, format: 'other' }).success).toBe(false);
   });
+
+  it('should name values an export could not decrypt by row and column only (D-296)', () => {
+    const data = {
+      format: 'nexlegtiq-user-export/1',
+      createdAt: '2026-11-15T10:00:00.000Z',
+      profile: {},
+      tasks: [],
+      timeEntries: [],
+      notes: [],
+      audit: [],
+    };
+    const unreadable = [{ entity: 'notes', id: ID, field: 'body' }];
+    expect(UserExportSchema.parse({ ...data, unreadable })).toMatchObject({ unreadable });
+    expect(UserExportSchema.safeParse({ ...data, unreadable: [{ entity: 'notes' }] }).success).toBe(
+      false,
+    );
+  });
 });

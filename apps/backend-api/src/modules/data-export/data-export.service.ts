@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { OfficeExport, OfficeExportDownload } from '@nexlegtiq/shared-contracts';
 import { ClsService } from 'nestjs-cls';
 
+import { ExportReveal } from './export-reveal';
 import { OFFICE_EXPORT_JOB } from './office-export.builder';
 import { AuditService } from '../../common/audit/audit.service';
 import type { AuditClient } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
+import { FieldCipher } from '../../common/crypto/field-cipher';
 import {
   BusinessRuleException,
   ResourceNotFoundException,
@@ -54,6 +56,7 @@ export class DataExportService {
     private readonly audit: AuditService,
     private readonly storage: StorageService,
     private readonly cls: ClsService<RequestContext>,
+    private readonly cipher: FieldCipher,
   ) {}
 
   /** Starts an export, or answers with the one already being prepared (one at a time per office). */
@@ -124,10 +127,14 @@ export class DataExportService {
     return { downloadUrl, expiresIn };
   }
 
-  /** The caller's own data (profile, their tasks, time, notes and audit rows) as one JSON document. */
+  /**
+   * The caller's own data (profile, their tasks, time, notes and audit rows) as one JSON document; their confidential
+   * notes decrypted (D-296).
+   */
   async userExport(client: AuditClient): Promise<Record<string, unknown>> {
     const db = this.prisma.db;
     const userId = this.userId();
+    const reveal = new ExportReveal(this.cipher, this.officeId());
     const [profile, tasks, timeEntries, notes, voiceNotes, audit] = await Promise.all([
       db.user.findUniqueOrThrow({
         where: { id: userId },
@@ -171,9 +178,10 @@ export class DataExportService {
           profile,
           tasks,
           timeEntries,
-          notes,
+          notes: reveal.notes(notes),
           voiceNotes,
           audit,
+          unreadable: reveal.unreadable,
         },
         (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v),
         2,

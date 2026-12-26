@@ -13,6 +13,8 @@ import { OfficeExportBuilder } from './office-export.builder';
 import { AppModule } from '../../app/app.module';
 import { configureApp } from '../../app/configure-app';
 import { tenantContextFor } from '../../common/context/client-info';
+import { CipherContexts } from '../../common/crypto/cipher-contexts';
+import { FieldCipher } from '../../common/crypto/field-cipher';
 import { MailService } from '../../common/mail/mail.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { TenantRunner } from '../../common/tenancy/tenant-runner';
@@ -77,6 +79,7 @@ describe('data export (HTTP + PostgreSQL + storage)', () => {
       app.get(AppConfig),
       app.get(ClsService),
       await app.resolve(PinoLogger),
+      app.get(FieldCipher),
     );
     const inA = await office('Export office A');
     manager = await inA('OFFICE_MANAGER', 'Layla Manager');
@@ -88,6 +91,37 @@ describe('data export (HTTP + PostgreSQL + storage)', () => {
         { officeId: other.officeId, clientType: 'INDIVIDUAL', displayName: 'Elsewhere Client' },
       ],
     });
+    // Encrypted at rest as the app writes them (D-056), so the export has to give their text back (D-296).
+    const cipher = app.get(FieldCipher);
+    const clientId = randomUUID();
+    const partyId = randomUUID();
+    await raw.client.create({
+      data: {
+        id: clientId,
+        officeId: manager.officeId,
+        clientType: 'INDIVIDUAL',
+        displayName: 'Sealed Client',
+        nationalId: cipher.encrypt(
+          '401234567',
+          CipherContexts.client('nationalId', manager.officeId, clientId),
+        ),
+      },
+    });
+    await raw.party.createMany({
+      data: [
+        {
+          id: partyId,
+          officeId: manager.officeId,
+          isIndividual: true,
+          fullName: 'Mine Party',
+          notes: cipher.encrypt(
+            'Hostile to the claim',
+            CipherContexts.party('notes', manager.officeId, partyId),
+          ),
+        },
+        { officeId: other.officeId, isIndividual: true, fullName: 'Elsewhere Party' },
+      ],
+    });
   }, 120_000);
 
   afterAll(async () => {
@@ -96,6 +130,7 @@ describe('data export (HTTP + PostgreSQL + storage)', () => {
     await raw.officeExport.deleteMany({ where });
     await raw.auditLog.deleteMany({ where });
     await raw.client.deleteMany({ where });
+    await raw.party.deleteMany({ where });
     await app.close();
     process.env = savedEnv;
   });
@@ -129,9 +164,11 @@ describe('data export (HTTP + PostgreSQL + storage)', () => {
       requestId: null,
     });
     const tenant = app.get(TenantRunner);
-    const data = await tenant.run(context, () => builder.datasets());
+    const { tables: data, unreadable } = await tenant.run(context, () => builder.datasets());
     for (const name of [
       'clients',
+      'parties',
+      'portalMessages',
       'files',
       'tasks',
       'documents',
@@ -147,6 +184,16 @@ describe('data export (HTTP + PostgreSQL + storage)', () => {
     );
     expect(text).toContain('Mine Client');
     expect(text).not.toContain('Elsewhere Client');
+    expect(text).not.toContain('Elsewhere Party');
+    // Decrypted, and no blind index of the id (D-296).
+    expect(data['clients']).toContainEqual(
+      expect.objectContaining({ displayName: 'Sealed Client', nationalId: '401234567' }),
+    );
+    expect(data['parties']).toContainEqual(
+      expect.objectContaining({ fullName: 'Mine Party', notes: 'Hostile to the claim' }),
+    );
+    expect(text).not.toContain('nationalIdIndex');
+    expect(unreadable).toEqual([]);
     expect(text).not.toContain('argon2-secret-hash');
 
     await tenant.run(context, () => builder.run({ exportId: queued.id }));
