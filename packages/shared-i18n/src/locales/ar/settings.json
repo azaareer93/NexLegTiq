@@ -28,6 +28,10 @@
       "ai": "الملخصات بالذكاء الاصطناعي",
       "clientPortal": "بوابة الموكلين",
       "googleVisionOcr": "تعرّف ضوئي محسّن على النصوص في المستندات الصعبة",
+      "contractAnalysis": "تحليل العقود",
+      "evidence": "اقتراح الأدلة",
+      "caseQa": "الأسئلة عن الملف",
+      "transcription": "تفريغ الملاحظات الصوتية",
       "state": "{{feature}}: {{state}}",
       "included": "متاحة",
       "notIncluded": "غير متاحة"

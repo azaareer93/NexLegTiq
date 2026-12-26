@@ -25,6 +25,10 @@ const PlanFields = {
   maxUsers: count.min(1).nullable(),
   aiQuotaMonthly: count.nullable(),
   ocrPagesMonthly: count,
+  /** Monthly quotas of the Phase 2 AI features (D-296): 0 = none, null = unlimited; their plan flag must be on too. */
+  contractAnalysesMonthly: count.nullable(),
+  caseQuestionsMonthly: count.nullable(),
+  transcriptionMinutesMonthly: count.nullable(),
   storageQuotaMb: count.min(1),
   /** Trial length offered at signup for plans that start in TRIALING (D-006); null = none. */
   trialDays: z.number().int().min(1).max(3650).nullable(),
@@ -41,6 +45,9 @@ export const CreatePlanSchema = z.object({
     .regex(/^[A-Z][A-Z0-9_]{1,63}$/, 'validation.planCode'),
   ...PlanFields,
   ocrPagesMonthly: PlanFields.ocrPagesMonthly.default(0),
+  contractAnalysesMonthly: PlanFields.contractAnalysesMonthly.default(0),
+  caseQuestionsMonthly: PlanFields.caseQuestionsMonthly.default(0),
+  transcriptionMinutesMonthly: PlanFields.transcriptionMinutesMonthly.default(0),
   trialDays: PlanFields.trialDays.default(null),
   features: PlanFields.features.default({}),
   isActive: PlanFields.isActive.default(true),

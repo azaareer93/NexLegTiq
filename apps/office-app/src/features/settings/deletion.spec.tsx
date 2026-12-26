@@ -27,7 +27,15 @@ const subscription = (deletionScheduledFor: string | null): OfficeSubscription =
   periodEnd: null,
   trialEndsAt: null,
   limits: null,
-  features: { ai: true, clientPortal: true, googleVisionOcr: false },
+  features: {
+    ai: true,
+    clientPortal: true,
+    googleVisionOcr: false,
+    contractAnalysis: false,
+    evidence: false,
+    caseQa: false,
+    transcription: false,
+  },
   usage: null,
 });
 

@@ -2,18 +2,43 @@ import { SUBSCRIPTION_STATUSES } from '@nexlegtiq/shared-types';
 import { z } from 'zod';
 
 /** Feature flags a plan can carry in `Plan.features` (D-005: gating reads flags, never plan codes). */
-export const PLAN_FEATURES = ['ai', 'clientPortal', 'googleVisionOcr'] as const;
+export const PLAN_FEATURES = [
+  'ai',
+  'clientPortal',
+  'googleVisionOcr',
+  'contractAnalysis',
+  'evidence',
+  'caseQa',
+  'transcription',
+] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 /**
  * A flag a plan's `features` does not set (D-122). AI and the client portal are MVP features of every plan (D-002); the
- * paid Google Vision OCR fallback must be switched on per plan. Shared so the admin form shows what a plan really grants.
+ * paid Google Vision OCR fallback and the Phase 2 AI features (D-296) must be switched on per plan. Shared so the admin
+ * form shows what a plan really grants.
  */
 export const PLAN_FEATURE_DEFAULTS: Readonly<Record<PlanFeature, boolean>> = {
   ai: true,
   clientPortal: true,
   googleVisionOcr: false,
+  contractAnalysis: false,
+  evidence: false,
+  caseQa: false,
+  transcription: false,
 };
+
+/**
+ * The Phase 2 AI features (usage feature name → the plan flag that includes it, D-296). Each also needs the plan's `ai`
+ * flag; a feature not listed here (summaries, research) needs only `ai`.
+ */
+export const AI_FEATURE_FLAGS = {
+  CONTRACT_ANALYSIS: 'contractAnalysis',
+  EVIDENCE: 'evidence',
+  CASE_QA: 'caseQa',
+  TRANSCRIPTION: 'transcription',
+} as const satisfies Record<string, PlanFeature>;
+export type GatedAiFeature = keyof typeof AI_FEATURE_FLAGS;
 
 const count = z.number().int().nonnegative();
 
@@ -32,13 +57,39 @@ export const OfficeSubscriptionSchema = z.object({
   periodEnd: z.iso.datetime().nullable(),
   trialEndsAt: z.iso.datetime().nullable(),
   /** Limits and usage only for `manage:subscription` holders; `null` for everyone else. */
+  /**
+   * `aiMonthly` counts the AI operations without a quota of their own; contract analyses and case questions have their
+   * own monthly quotas, transcription its minutes (D-296).
+   */
   limits: z
-    .object({ users: count.nullable(), storageMb: count, aiMonthly: count.nullable() })
+    .object({
+      users: count.nullable(),
+      storageMb: count,
+      aiMonthly: count.nullable(),
+      contractAnalysesMonthly: count.nullable(),
+      caseQuestionsMonthly: count.nullable(),
+      transcriptionMinutesMonthly: count.nullable(),
+    })
     .nullable(),
-  features: z.object({ ai: z.boolean(), clientPortal: z.boolean(), googleVisionOcr: z.boolean() }),
-  /** `aiResetsAt`: when the AI count starts again — the office's next month, in its time zone (D-144). */
+  features: z.object({
+    ai: z.boolean(),
+    clientPortal: z.boolean(),
+    googleVisionOcr: z.boolean(),
+    contractAnalysis: z.boolean(),
+    evidence: z.boolean(),
+    caseQa: z.boolean(),
+    transcription: z.boolean(),
+  }),
+  /** `aiResetsAt`: when the AI counts start again — the office's next month, in its time zone (D-144). */
   usage: z
-    .object({ users: count, storageMb: count, aiThisMonth: count, aiResetsAt: z.iso.datetime() })
+    .object({
+      users: count,
+      storageMb: count,
+      aiThisMonth: count,
+      contractAnalysesThisMonth: count,
+      caseQuestionsThisMonth: count,
+      aiResetsAt: z.iso.datetime(),
+    })
     .nullable(),
 });
 export type OfficeSubscription = z.infer<typeof OfficeSubscriptionSchema>;

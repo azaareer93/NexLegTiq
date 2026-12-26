@@ -7,6 +7,25 @@ import type { Prisma } from '../src/generated/prisma/client';
 
 type PlanSeed = Omit<Prisma.PlanCreateInput, 'subscriptions'>;
 
+/** The Phase 2 AI features (D-296): every paid plan includes them; Free gets none (owner, MVP-187, 2026-12-25). */
+const PHASE_2_AI = {
+  contractAnalysis: true,
+  evidence: true,
+  caseQa: true,
+  transcription: true,
+} as const;
+
+/**
+ * Phase 2 AI quotas a month (D-296): the owner set the middle tier (PS Professional, Global Small Firm) at about 20
+ * contract analyses, 200 case questions and 120 transcription minutes; the other tiers scale from it (half, twice, four
+ * times) until usage data says otherwise.
+ */
+const aiQuotas = (scale: number) => ({
+  contractAnalysesMonthly: 20 * scale,
+  caseQuestionsMonthly: 200 * scale,
+  transcriptionMinutesMonthly: 120 * scale,
+});
+
 /**
  * Reference plans (D-005, D-006; product.md#pricing). Prices in USD. Storage quotas and the global AI quotas are not
  * in the specs: provisional values, editable in the admin panel — the seed never overwrites an existing plan.
@@ -22,6 +41,7 @@ export const PLANS: readonly PlanSeed[] = [
     aiQuotaMonthly: 5,
     storageQuotaMb: 2_048,
     trialDays: 180,
+    // No Phase 2 AI feature on Free (D-296): the flags default to off and the quotas to 0.
     sortOrder: 10,
   },
   {
@@ -33,6 +53,8 @@ export const PLANS: readonly PlanSeed[] = [
     maxUsers: 5,
     aiQuotaMonthly: 50,
     storageQuotaMb: 10_240,
+    ...aiQuotas(0.5),
+    features: PHASE_2_AI,
     sortOrder: 20,
   },
   {
@@ -44,6 +66,8 @@ export const PLANS: readonly PlanSeed[] = [
     maxUsers: 10,
     aiQuotaMonthly: null,
     storageQuotaMb: 51_200,
+    ...aiQuotas(1),
+    features: PHASE_2_AI,
     sortOrder: 30,
   },
   {
@@ -55,6 +79,8 @@ export const PLANS: readonly PlanSeed[] = [
     maxUsers: null,
     aiQuotaMonthly: null,
     storageQuotaMb: 204_800,
+    ...aiQuotas(2),
+    features: PHASE_2_AI,
     sortOrder: 40,
   },
   {
@@ -67,6 +93,8 @@ export const PLANS: readonly PlanSeed[] = [
     aiQuotaMonthly: 50,
     storageQuotaMb: 10_240,
     trialDays: 30,
+    ...aiQuotas(0.5),
+    features: PHASE_2_AI,
     sortOrder: 110,
   },
   {
@@ -79,6 +107,8 @@ export const PLANS: readonly PlanSeed[] = [
     aiQuotaMonthly: 150,
     storageQuotaMb: 25_600,
     trialDays: 30,
+    ...aiQuotas(1),
+    features: PHASE_2_AI,
     sortOrder: 120,
   },
   {
@@ -91,6 +121,8 @@ export const PLANS: readonly PlanSeed[] = [
     aiQuotaMonthly: null,
     storageQuotaMb: 102_400,
     trialDays: 30,
+    ...aiQuotas(2),
+    features: PHASE_2_AI,
     sortOrder: 130,
   },
   // Custom-priced: the admin panel records the negotiated price on the subscription.
@@ -103,7 +135,8 @@ export const PLANS: readonly PlanSeed[] = [
     maxUsers: null,
     aiQuotaMonthly: null,
     storageQuotaMb: 512_000,
-    features: { customPricing: true },
+    ...aiQuotas(4),
+    features: { customPricing: true, ...PHASE_2_AI },
     sortOrder: 140,
   },
 ];

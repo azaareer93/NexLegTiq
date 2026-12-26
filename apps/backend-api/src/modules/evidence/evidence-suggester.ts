@@ -146,7 +146,7 @@ export class EvidenceSuggester extends BaseAiService implements OnModuleInit {
     const redactionContext = await fileRedactionContext(this.prisma.db, fileId);
     const groups = chunk(claims, CLAIMS_PER_CALL);
     // Checked once for the whole request: only the first call counts, so the others cannot be refused one by one.
-    if (groups.length > 1) await this.access.assertQuota();
+    if (groups.length > 1) await this.access.assertQuota(EVIDENCE_FEATURE);
     const summaryOf = await this.summaries(documents);
     const passages = await this.passages.select(
       documents,

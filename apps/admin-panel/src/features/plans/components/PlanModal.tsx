@@ -28,6 +28,9 @@ interface Values {
   maxUsers?: number | null;
   aiQuotaMonthly?: number | null;
   ocrPagesMonthly?: number | null;
+  contractAnalysesMonthly?: number | null;
+  caseQuestionsMonthly?: number | null;
+  transcriptionMinutesMonthly?: number | null;
   storageQuotaMb?: number | null;
   trialDays?: number | null;
   sortOrder?: number | null;
@@ -44,11 +47,21 @@ const FIELDS = [
   'maxUsers',
   'aiQuotaMonthly',
   'ocrPagesMonthly',
+  'contractAnalysesMonthly',
+  'caseQuestionsMonthly',
+  'transcriptionMinutesMonthly',
   'storageQuotaMb',
   'trialDays',
   'sortOrder',
   'features',
 ];
+
+/** The Phase 2 AI quotas (D-296) and their label keys: 0 = none, empty = unlimited. */
+const AI_QUOTA_FIELDS = [
+  ['contractAnalysesMonthly', 'contractAnalyses'],
+  ['caseQuestionsMonthly', 'caseQuestions'],
+  ['transcriptionMinutesMonthly', 'transcriptionMinutes'],
+] as const;
 
 /** The form values as a request body; flags this form does not offer (e.g. customPricing) stay as the plan has them. */
 function buildBody(v: Values, plan?: AdminPlan) {
@@ -60,6 +73,10 @@ function buildBody(v: Values, plan?: AdminPlan) {
     maxUsers: v.maxUsers ?? null,
     aiQuotaMonthly: v.aiQuotaMonthly ?? null,
     ocrPagesMonthly: v.ocrPagesMonthly ?? 0,
+    // Phase 2 AI quotas (D-296): empty = unlimited, like the shared AI quota.
+    contractAnalysesMonthly: v.contractAnalysesMonthly ?? null,
+    caseQuestionsMonthly: v.caseQuestionsMonthly ?? null,
+    transcriptionMinutesMonthly: v.transcriptionMinutesMonthly ?? null,
     storageQuotaMb: v.storageQuotaMb,
     trialDays: v.trialDays ?? null,
     sortOrder: v.sortOrder ?? 0,
@@ -140,6 +157,9 @@ export function PlanModal({ plan, onClose }: Props): React.JSX.Element {
           currency: 'ILS',
           market: 'PALESTINE',
           ocrPagesMonthly: 0,
+          contractAnalysesMonthly: 0,
+          caseQuestionsMonthly: 0,
+          transcriptionMinutesMonthly: 0,
           sortOrder: 0,
           isActive: true,
           ...plan,
@@ -183,6 +203,17 @@ export function PlanModal({ plan, onClose }: Props): React.JSX.Element {
         <Form.Item name="ocrPagesMonthly" label={t('admin.plans.fields.ocrPages')}>
           <InputNumber dir="ltr" style={{ width: '100%' }} min={0} />
         </Form.Item>
+        {AI_QUOTA_FIELDS.map(([name, label]) => (
+          <Form.Item key={name} name={name} label={t(`admin.plans.fields.${label}`)}>
+            <InputNumber
+              dir="ltr"
+              style={{ width: '100%' }}
+              min={0}
+              placeholder={t('admin.plans.unlimited')}
+              data-testid={`plan-${name}`}
+            />
+          </Form.Item>
+        ))}
         <Form.Item
           name="storageQuotaMb"
           label={t('admin.plans.fields.storageMb')}

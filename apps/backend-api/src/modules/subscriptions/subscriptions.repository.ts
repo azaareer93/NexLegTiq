@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { OfficeId } from '@nexlegtiq/shared-types';
 import { DEFAULT_TIME_ZONE } from '@nexlegtiq/shared-utils';
 
-import type { SubscriptionRow } from './entitlements';
+import { OWN_QUOTA_FEATURES } from './entitlements';
+import type { OwnQuotaFeature, SubscriptionRow } from './entitlements';
 import { PrismaService } from '../../database/prisma.service';
 
 const ROW = {
@@ -16,6 +17,9 @@ const ROW = {
       maxUsers: true,
       aiQuotaMonthly: true,
       ocrPagesMonthly: true,
+      contractAnalysesMonthly: true,
+      caseQuestionsMonthly: true,
+      transcriptionMinutesMonthly: true,
       storageQuotaMb: true,
       features: true,
     },
@@ -62,10 +66,20 @@ export class SubscriptionsRepository {
   }
 
   /** Successful AI operations of the office since `monthStart`; cache hits are free (D-130, D-144). */
-  aiCallsSince(monthStart: Date): Promise<number> {
+  /**
+   * With `feature`, only that feature's operations (its own quota, D-296); without, every operation but those of the
+   * features with a quota of their own.
+   */
+  aiCallsSince(monthStart: Date, feature?: OwnQuotaFeature): Promise<number> {
     return this.prisma.db.aiUsage.count({
-      // A map step (`partial`) is part of a request whose final call is counted (D-148).
-      where: { cached: false, succeeded: true, partial: false, createdAt: { gte: monthStart } },
+      where: {
+        // A map step (`partial`) is part of a request whose final call is counted (D-148).
+        cached: false,
+        succeeded: true,
+        partial: false,
+        createdAt: { gte: monthStart },
+        feature: feature ?? { notIn: [...OWN_QUOTA_FEATURES] },
+      },
     });
   }
 

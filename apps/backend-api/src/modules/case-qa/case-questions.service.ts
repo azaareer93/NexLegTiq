@@ -9,6 +9,7 @@ import { ClsService } from 'nestjs-cls';
 
 import {
   answerKey,
+  CASE_QA_FEATURE,
   CASE_QA_JOB,
   caseQaDedupeKey,
   questionContext,
@@ -56,7 +57,7 @@ export class CaseQuestionsService {
     fileId: string,
     { question, language }: AskCaseQuestionRequest,
   ): Promise<AiJobAccepted> {
-    await this.access.assertEnabled();
+    await this.access.assertEnabled({ feature: CASE_QA_FEATURE });
     await this.files.assertFileAccess(fileId, 'read');
     const documentIds = await this.searchable(fileId);
     if (documentIds.length === 0) {
@@ -64,6 +65,7 @@ export class CaseQuestionsService {
     }
     return this.jobs.enqueue({
       type: CASE_QA_JOB,
+      feature: CASE_QA_FEATURE,
       fields: {
         fileId,
         language,
@@ -84,7 +86,7 @@ export class CaseQuestionsService {
 
   /** The answer of the caller's own job while it is kept (24 h); 404 also once a document it read is out of reach. */
   async answer(fileId: string, jobId: string): Promise<CaseAnswer> {
-    await this.access.assertEnabled();
+    await this.access.assertEnabled({ feature: CASE_QA_FEATURE });
     await this.files.assertFileAccess(fileId, 'read');
     await this.jobs.get(jobId);
     const stored = StoredAnswerSchema.safeParse(

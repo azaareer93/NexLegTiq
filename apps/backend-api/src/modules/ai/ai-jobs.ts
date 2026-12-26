@@ -32,6 +32,8 @@ export interface NewAiJob {
   readonly dedupeKey?: string;
   /** Web-search research (D-256): needs the research provider, not the summary chain. */
   readonly research?: boolean;
+  /** The usage feature (e.g. `CASE_QA`): its plan flag and its quota are checked before queueing (D-296). */
+  readonly feature?: string;
   /** Writes that commit with the new AiJob row (an audit row); not called when a live job is joined. */
   readonly onCreate?: (tx: ScopedTransaction, jobId: string) => Promise<void>;
 }
@@ -83,7 +85,10 @@ export class AiJobs {
     const userId = job.createdById ?? this.cls.get('userId');
     const officeId = this.cls.get('officeId');
     if (!userId || !officeId) throw new Error('No caller in the context of an AI job');
-    await this.access.assertAvailable({ research: job.research === true });
+    await this.access.assertAvailable({
+      research: job.research === true,
+      ...(job.feature ? { feature: job.feature } : {}),
+    });
     if (!job.dedupeKey) return this.create(job, officeId, userId, undefined);
     return this.joinOrCreate(job, officeId, userId, `${job.dedupeKey}:${userId}`);
   }

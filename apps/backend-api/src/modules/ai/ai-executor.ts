@@ -100,11 +100,14 @@ export class AiExecutor {
 
   async execute<T>(options: ExecuteOptions<T>): Promise<AiResult<T>> {
     const officeId = this.officeId();
-    await this.access.assertEnabled({ research: options.webSearch !== undefined });
+    await this.access.assertEnabled({
+      research: options.webSearch !== undefined,
+      feature: options.feature,
+    });
     const key = options.cacheKey && [options.feature, ...options.cacheKey, options.prompt.version];
     const hit = key ? await this.fromCache(officeId, key, options) : null;
     if (hit) return hit;
-    if (!options.partial) await this.access.assertQuota();
+    if (!options.partial) await this.access.assertQuota(options.feature);
     const result = await this.call(options);
     if (key) {
       const ttl = options.ttlSeconds ?? this.config.ai.cacheTtlSeconds;

@@ -348,23 +348,52 @@ describe('Contract analysis (integration)', () => {
         data: { enableAi: true },
       });
     }
+    // A plan without the contract analysis flag (D-296): 403 AUTH-102 before anything is queued.
+    const withoutFlag = await seedOffice('Contract office no flag', {
+      create: {
+        status: 'ACTIVE',
+        currentPeriodStart: new Date(),
+        plan: {
+          connectOrCreate: {
+            where: { code: 'INT_CONTRACT_NO_FLAG' },
+            create: {
+              code: 'INT_CONTRACT_NO_FLAG',
+              name: 'No contract analysis',
+              market: 'GLOBAL',
+              priceMonthly: '0',
+              currency: 'USD',
+              aiQuotaMonthly: null,
+              contractAnalysesMonthly: null,
+              storageQuotaMb: 100,
+              features: {},
+              sortOrder: 998,
+            },
+          },
+        },
+      },
+    });
+    const unflagged = await withoutFlag('LAWYER');
+    const notIncluded = await post(unflagged, (await contractOf(unflagged)).id);
+    expect([notIncluded.status, notIncluded.body.error.code]).toEqual([403, 'AUTH-102']);
+    // Contract analyses count against their own monthly quota, not the shared one (D-296).
     const person = await seedOffice('Contract office quota', {
       create: {
         status: 'ACTIVE',
         currentPeriodStart: new Date(),
         plan: {
           connectOrCreate: {
-            where: { code: 'INT_CONTRACT_QUOTA' },
+            where: { code: 'INT_CONTRACT_ANALYSES_QUOTA' },
             create: {
-              code: 'INT_CONTRACT_QUOTA',
+              code: 'INT_CONTRACT_ANALYSES_QUOTA',
               name: 'Quota test',
               market: 'GLOBAL',
               priceMonthly: '0',
               currency: 'USD',
-              aiQuotaMonthly: 1,
+              aiQuotaMonthly: null,
+              contractAnalysesMonthly: 1,
               ocrPagesMonthly: 10,
               storageQuotaMb: 100,
-              features: {},
+              features: { contractAnalysis: true },
               sortOrder: 999,
             },
           },
@@ -387,6 +416,11 @@ describe('Contract analysis (integration)', () => {
     });
     const refused = await post(limited, contract.id);
     expect([refused.status, refused.body.error.code]).toEqual([403, 'AUTH-103']);
+    expect(refused.body.error.details[0].params).toMatchObject({
+      remaining: '0',
+      quota: '1',
+      feature: 'CONTRACT_ANALYSIS',
+    });
     expect(providers.fake.requests).toHaveLength(0);
   });
 });

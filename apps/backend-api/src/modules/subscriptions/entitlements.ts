@@ -1,5 +1,9 @@
-import type { PlanFeature } from '@nexlegtiq/shared-contracts';
-import { PLAN_FEATURE_DEFAULTS, PLAN_FEATURES } from '@nexlegtiq/shared-contracts';
+import type { GatedAiFeature, PlanFeature } from '@nexlegtiq/shared-contracts';
+import {
+  AI_FEATURE_FLAGS,
+  PLAN_FEATURE_DEFAULTS,
+  PLAN_FEATURES,
+} from '@nexlegtiq/shared-contracts';
 import type { SubscriptionStatus } from '@nexlegtiq/shared-types';
 
 /** What `resolveEntitlements` needs of a subscription row and its plan. */
@@ -13,9 +17,38 @@ export interface SubscriptionRow {
     readonly maxUsers: number | null;
     readonly aiQuotaMonthly: number | null;
     readonly ocrPagesMonthly: number;
+    readonly contractAnalysesMonthly: number | null;
+    readonly caseQuestionsMonthly: number | null;
+    readonly transcriptionMinutesMonthly: number | null;
     readonly storageQuotaMb: number;
     readonly features: unknown;
   };
+}
+
+/**
+ * Phase 2 AI features with a monthly quota of their own (D-296): their operations count against it and not against
+ * `aiQuotaMonthly`. Evidence suggestions keep counting against `aiQuotaMonthly`; transcription minutes are counted by
+ * transcription itself (MVP-196).
+ */
+export const OWN_AI_QUOTAS = {
+  CONTRACT_ANALYSIS: 'contractAnalysesMonthly',
+  CASE_QA: 'caseQuestionsMonthly',
+} as const satisfies Partial<Record<GatedAiFeature, keyof Entitlements>>;
+export type OwnQuotaFeature = keyof typeof OWN_AI_QUOTAS;
+export const OWN_QUOTA_FEATURES = Object.keys(OWN_AI_QUOTAS) as readonly OwnQuotaFeature[];
+
+/** The usage feature, if it has a quota of its own (D-296). */
+export function ownQuotaFeature(feature: string | undefined): OwnQuotaFeature | undefined {
+  return feature !== undefined && Object.hasOwn(OWN_AI_QUOTAS, feature)
+    ? (feature as OwnQuotaFeature)
+    : undefined;
+}
+
+/** The plan flag a usage feature needs besides `ai`, if any (D-296). */
+export function aiFeatureFlag(feature: string | undefined): PlanFeature | undefined {
+  return feature !== undefined && Object.hasOwn(AI_FEATURE_FLAGS, feature)
+    ? AI_FEATURE_FLAGS[feature as GatedAiFeature]
+    : undefined;
 }
 
 /** An office's limits and flags from its subscription + plan (D-005, D-122). A `null` limit is unlimited. */
@@ -34,6 +67,10 @@ export interface Entitlements {
   readonly aiQuotaMonthly: number | null;
   /** Google Vision OCR pages a month (D-142); 0 = none. */
   readonly ocrPagesMonthly: number;
+  /** Phase 2 AI quotas a month (D-296): 0 = none, null = unlimited; the matching flag must be on too. */
+  readonly contractAnalysesMonthly: number | null;
+  readonly caseQuestionsMonthly: number | null;
+  readonly transcriptionMinutesMonthly: number | null;
   readonly features: Readonly<Record<PlanFeature, boolean>>;
 }
 
@@ -55,7 +92,13 @@ const NO_SUBSCRIPTION: Entitlements = {
   storageQuotaMb: 0,
   aiQuotaMonthly: 0,
   ocrPagesMonthly: 0,
-  features: { ai: false, clientPortal: false, googleVisionOcr: false },
+  contractAnalysesMonthly: 0,
+  caseQuestionsMonthly: 0,
+  transcriptionMinutesMonthly: 0,
+  features: Object.fromEntries(PLAN_FEATURES.map((f) => [f, false])) as Record<
+    PlanFeature,
+    boolean
+  >,
 };
 
 /**
@@ -81,6 +124,9 @@ export function resolveEntitlements(rows: readonly SubscriptionRow[], now: Date)
     storageQuotaMb: row.plan.storageQuotaMb,
     aiQuotaMonthly: row.plan.aiQuotaMonthly,
     ocrPagesMonthly: row.plan.ocrPagesMonthly,
+    contractAnalysesMonthly: row.plan.contractAnalysesMonthly,
+    caseQuestionsMonthly: row.plan.caseQuestionsMonthly,
+    transcriptionMinutesMonthly: row.plan.transcriptionMinutesMonthly,
     features: featuresOf(row.plan.features),
   };
 }

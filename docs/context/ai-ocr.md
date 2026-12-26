@@ -60,6 +60,11 @@ Architecture (`modules/ai`):
   UTC when yesterday's cost > `AI_COST_ALERT_THRESHOLD_USD` (email to `AI_COST_ALERT_EMAIL`; off when unset, D-144); office
   quota from plan (`aiQuotaMonthly`) = successful, non-cached operations in the office's calendar month (its time zone),
   `AUTH-103` with `{remaining: 0, quota, resetsAt}` when used up; `GET /ai/usage` → `{used, quota, remaining, resetsAt}`.
+  Phase 2 features (D-296): contract analysis, evidence, case questions and transcription each need their plan flag
+  (`contractAnalysis`, `evidence`, `caseQa`, `transcription`; off unless set, AUTH-102); contract analyses
+  (`contractAnalysesMonthly`) and case questions (`caseQuestionsMonthly`) count against their own monthly quota and not
+  `aiQuotaMonthly` (refusal detail adds `feature`); evidence counts against `aiQuotaMonthly`; transcription minutes
+  (`transcriptionMinutesMonthly`) are counted by transcription (MVP-196); embeddings are never counted.
 - Cache keys: summaries are stored (`AiSummary`, one per version + language + prompt version) and served from the table, not Redis; a new version or prompt version needs a new summary (D-148). Each map step's notes are cached in Redis so a retried job does not pay for them again.
 - Config (Zod env): `AI_PRIMARY_PROVIDER`, `AI_FALLBACK_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `GEMINI_API_KEY`, `GEMINI_MODEL`,
   `ANTHROPIC_API_KEY?`, `AI_MAX_OUTPUT_TOKENS=4096`, `AI_TEMPERATURE=0.2`, `AI_CACHE_TTL=86400`, `AI_COST_ALERT_THRESHOLD_USD` + `AI_COST_ALERT_EMAIL` (both or neither, no default; D-144).

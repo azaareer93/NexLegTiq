@@ -7,7 +7,12 @@ import type {
 } from '@nexlegtiq/shared-contracts';
 import { ClsService } from 'nestjs-cls';
 
-import { EVIDENCE_JOB, evidenceDedupeKey, MAX_EVIDENCE_DOCUMENTS } from './evidence-job';
+import {
+  EVIDENCE_FEATURE,
+  EVIDENCE_JOB,
+  evidenceDedupeKey,
+  MAX_EVIDENCE_DOCUMENTS,
+} from './evidence-job';
 import { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
 import {
@@ -93,7 +98,7 @@ export class EvidenceSuggestionsService {
     fileId: string,
     { language }: CreateEvidenceSuggestionsRequest,
   ): Promise<AiJobAccepted> {
-    await this.access.assertEnabled();
+    await this.access.assertEnabled({ feature: EVIDENCE_FEATURE });
     await this.files.assertFileAccess(fileId, 'read');
     const { userId, role } = this.caller();
     const db = this.prisma.db;
@@ -129,6 +134,7 @@ export class EvidenceSuggestionsService {
         0;
     return this.jobs.enqueue({
       type: EVIDENCE_JOB,
+      feature: EVIDENCE_FEATURE,
       fields: {
         fileId,
         language,
@@ -169,7 +175,7 @@ export class EvidenceSuggestionsService {
 
   /** The file's suggestions the caller may see, by claim, supports first. */
   async list(fileId: string): Promise<EvidenceSuggestion[]> {
-    await this.access.assertEnabled();
+    await this.access.assertEnabled({ feature: EVIDENCE_FEATURE });
     await this.files.assertFileAccess(fileId, 'read');
     const rows = await this.prisma.db.evidenceSuggestion.findMany({
       where: { AND: [{ fileId }, this.visibleWhere()] },

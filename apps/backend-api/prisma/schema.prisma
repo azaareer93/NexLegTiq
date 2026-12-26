@@ -823,6 +823,11 @@ model Plan {
   aiQuotaMonthly  Int?       @map("ai_quota_monthly")
   /// Google Vision OCR pages per office and month (D-142); 0 = none.
   ocrPagesMonthly Int        @default(0) @map("ocr_pages_monthly")
+  /// Phase 2 AI quotas per office and month (D-296): 0 = none, null = unlimited; the plan's flag must be on too.
+  contractAnalysesMonthly     Int? @default(0) @map("contract_analyses_monthly")
+  caseQuestionsMonthly        Int? @default(0) @map("case_questions_monthly")
+  /// Counted once transcription ships (MVP-196).
+  transcriptionMinutesMonthly Int? @default(0) @map("transcription_minutes_monthly")
   storageQuotaMb  Int        @map("storage_quota_mb")
   /// Free/trial length in days for plans that start in TRIALING (e.g. 180 for the Palestine freemium, 30 globally).
   trialDays       Int?       @map("trial_days")

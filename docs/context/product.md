@@ -60,7 +60,9 @@ IS in MVP), mobile apps, multi-office login.
 ## Pricing (data, not code — D-005)
 Palestine: Free 6 months (≤5 users, AI 5/mo) → Starter $29 (5 users, AI 50/mo) → Professional $69 (10 users,
 AI unlimited) → Enterprise $129+. Global: Solo $49 (1), Small Firm $99 (3), Professional $199 (10), Enterprise custom;
-30-day trial. Annual −20%. Discounts: non-profit 15%, education 20%, founder 10% (first 50), referral 10%.
+30-day trial. Phase 2 AI (contract analysis, evidence, case questions, transcription, D-296): none on Free; every paid
+tier, with monthly quotas set from the middle tier (PS Professional, Global Small Firm: 20 contract analyses, 200 case
+questions, 120 transcription minutes) and scaled ×0.5 / ×2 / ×4. Annual −20%. Discounts: non-profit 15%, education 20%, founder 10% (first 50), referral 10%.
 Payments at MVP: manual (cash / bank transfer) recorded in admin panel.
 
 ## Roadmap after MVP

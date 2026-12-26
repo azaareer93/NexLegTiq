@@ -25,6 +25,9 @@ const PLAN = {
   maxUsers: 3,
   aiQuotaMonthly: null,
   ocrPagesMonthly: 0,
+  contractAnalysesMonthly: 0,
+  caseQuestionsMonthly: 0,
+  transcriptionMinutesMonthly: 0,
   storageQuotaMb: 500,
   trialDays: null,
   features: { ai: true, clientPortal: false, googleVisionOcr: false, customPricing: true },
@@ -98,6 +101,7 @@ describe('plans page', () => {
     type('plan-name', 'New plan');
     type('plan-price', '25.50');
     type('plan-storage', '1000');
+    type('plan-contractAnalysesMonthly', '20');
     // A new plan starts from the feature defaults (ai + clientPortal on).
     fireEvent.click(screen.getByTestId('plan-feature-clientPortal'));
     fireEvent.click(screen.getByTestId('plan-confirm'));
@@ -110,10 +114,22 @@ describe('plans page', () => {
       currency: 'ILS',
       maxUsers: null,
       aiQuotaMonthly: null,
+      // Phase 2 AI quotas start at none (D-296).
+      contractAnalysesMonthly: 20,
+      caseQuestionsMonthly: 0,
+      transcriptionMinutesMonthly: 0,
       storageQuotaMb: 1000,
       trialDays: null,
       isActive: true,
-      features: { ai: true, clientPortal: false, googleVisionOcr: false },
+      features: {
+        ai: true,
+        clientPortal: false,
+        googleVisionOcr: false,
+        contractAnalysis: false,
+        evidence: false,
+        caseQa: false,
+        transcription: false,
+      },
     });
   });
 
@@ -137,10 +153,15 @@ describe('plans page', () => {
     expect(body).not.toHaveProperty('code');
     expect(body.name).toBe('Renamed');
     expect(body).not.toHaveProperty('storageQuotaMb');
+    expect(body).not.toHaveProperty('contractAnalysesMonthly');
     expect(body.features).toEqual({
       ai: true,
       clientPortal: false,
       googleVisionOcr: true,
+      contractAnalysis: false,
+      evidence: false,
+      caseQa: false,
+      transcription: false,
       customPricing: true,
     });
   });
