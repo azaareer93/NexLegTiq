@@ -13,6 +13,7 @@ import { AiProcessor } from '../modules/ai/workers/ai.processor';
 import { LegalResearcher } from '../modules/ai-research/legal-researcher';
 import { DocumentSummarizer } from '../modules/ai-summaries/document-summarizer';
 import { SessionSummarizer } from '../modules/ai-summaries/session-summarizer';
+import { VoiceNoteTaskSuggester } from '../modules/ai-summaries/voice-note-task-suggester';
 import { InvitationLinks } from '../modules/auth/invitation-links';
 import { PasswordResetLinks } from '../modules/auth/password-reset-links';
 import { VerificationLinks } from '../modules/auth/verification-links';
@@ -105,6 +106,7 @@ import { VoiceNoteScan } from '../modules/voice-notes/voice-note-scan';
     VoiceNoteScan,
     TranscriptionAccess,
     VoiceNoteTranscriber,
+    VoiceNoteTaskSuggester,
     DocumentExtraction,
     ClamavScanner,
     GeneratedDocumentBuilder,

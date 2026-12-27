@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useVoiceNoteMutations } from './use-voice-notes';
 import { VoiceNoteTranscriptText } from './VoiceNoteTranscriptText';
+import { VoiceNoteTaskSuggestions } from '../../ai/VoiceNoteTaskSuggestions';
 
 /** What the transcription is doing: running, or why it failed (the job's error code, in words). */
 function TranscriptState({ note }: { readonly note: VoiceNote }) {
@@ -75,7 +76,7 @@ function TranscribeControls({
 
 /**
  * A voice note's transcript (MVP-196, D-298) under its player: ask for one, see it run, then read it with the AI notice
- * and correct it (its author, OM or SL).
+ * and correct it (its author, OM or SL); then the tasks it suggests (MVP-197, D-299).
  */
 export function VoiceNoteTranscript({
   fileId,
@@ -110,6 +111,7 @@ export function VoiceNoteTranscript({
       {done && open ? (
         <VoiceNoteTranscriptText fileId={fileId} note={note} canWrite={canWrite} />
       ) : null}
+      <VoiceNoteTaskSuggestions note={note} canWrite={canWrite} />
     </Flex>
   );
 }

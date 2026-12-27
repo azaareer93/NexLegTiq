@@ -27,7 +27,6 @@ import type { Request, Response } from 'express';
 import { ClsService } from 'nestjs-cls';
 
 import { AiSummariesService } from './ai-summaries.service';
-import { SessionSummariesService } from './session-summaries.service';
 import { clientFromRequest } from '../../common/context/client-info';
 import { ResourceNotFoundException } from '../../common/errors/app.exception';
 import { ZodValidationPipe } from '../../common/http/zod-validation.pipe';
@@ -36,14 +35,16 @@ import { RequirePermissions } from '../../common/rbac/permissions.decorator';
 
 const summaryId = new ParseUUIDPipe({ exceptionFactory: () => new ResourceNotFoundException() });
 
-/** AI summaries of documents (D-148): asked for here, followed through `GET /jobs/:id` or `document.summary.ready`. */
+/**
+ * AI summaries of documents (D-148), session minutes (D-179) and voice note transcripts (D-299): asked for here,
+ * followed through `GET /jobs/:id` or the realtime events.
+ */
 @ApiTags('ai')
 @ApiBearerAuth('JWT')
 @Controller('ai/summaries')
 export class AiSummariesController {
   constructor(
     private readonly summaries: AiSummariesService,
-    private readonly sessions: SessionSummariesService,
     private readonly cls: ClsService,
   ) {}
 
@@ -53,7 +54,7 @@ export class AiSummariesController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:
-      'Summarise a document: 200 with the stored summary of its current version, else 202 with the job (not READY → 422 BIZ-015, quarantined → 422 STO-004, no text → 422 BIZ-020, AI off → 403 AI-005)',
+      "Summarise a document, a session's minutes or a voice note's transcript (its suggested tasks): 200 with the stored summary, else 202 with the job (not READY → 422 BIZ-015, quarantined → 422 STO-004, no text or transcript → 422 BIZ-020, confidential voice note → 422 BIZ-036, AI off → 403 AI-005)",
   })
   @ApiZodBody(CreateAiSummarySchema)
   @ApiZodResponse(200, AiSummarySchema)
@@ -96,7 +97,7 @@ export class AiSummariesController {
   @RequirePermissions('create:task')
   @ApiOperation({
     summary:
-      'Turn the next steps picked from a session summary into tasks (all or none; 404 unless the session is visible, someone else as assignee needs assign:task)',
+      'Turn the next steps picked from a session or voice note summary into tasks (all or none; 404 unless the session or note is visible, someone else as assignee needs assign:task)',
   })
   @ApiZodBody(CreateTasksFromSummarySchema)
   @ApiZodResponse(201, TaskSchema.array())
@@ -105,7 +106,7 @@ export class AiSummariesController {
     @Body(new ZodValidationPipe(CreateTasksFromSummarySchema)) body: CreateTasksFromSummaryRequest,
     @Req() req: Request,
   ): Promise<Task[]> {
-    return this.sessions.createTasks(
+    return this.summaries.createTasks(
       id,
       body,
       clientFromRequest(req, this.cls.isActive() ? this.cls.getId() : null),

@@ -7,3 +7,6 @@ export const summaryDedupeKey = (documentId: string, versionNumber: number, lang
 
 /** The `ai` job that summarises a session's minutes (D-179); its fields are `{sessionId, language, force?}`. */
 export const SUMMARIZE_SESSION_JOB = 'summarize-session';
+
+/** The `ai` job suggesting tasks from a voice note's transcript (D-299): `{voiceNoteId, language, force?}`. */
+export const SUGGEST_VOICE_NOTE_TASKS_JOB = 'suggest-voice-note-tasks';

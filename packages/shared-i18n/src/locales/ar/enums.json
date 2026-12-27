@@ -27,7 +27,8 @@
     "SESSION": "جلسة",
     "WITNESS_STATEMENT": "شهادة",
     "COURT_RULING": "حكم المحكمة",
-    "OPPOSING_BRIEF": "مذكرة الخصم"
+    "OPPOSING_BRIEF": "مذكرة الخصم",
+    "VOICE_NOTE": "ملاحظة صوتية"
   },
   "auditAction": {
     "CREATE": "إنشاء",

@@ -1,6 +1,6 @@
 import { CreateTaskSchema } from '@nexlegtiq/shared-contracts';
 import type { CreateTaskRequest, Task, UpdateTaskRequest } from '@nexlegtiq/shared-contracts';
-import { PRIORITIES, permissionsFor } from '@nexlegtiq/shared-types';
+import { PRIORITIES } from '@nexlegtiq/shared-types';
 import type { Priority } from '@nexlegtiq/shared-types';
 import { Bdi, ConfirmModal, Ltr, useApiErrorHandler, useCan } from '@nexlegtiq/shared-ui';
 import { isolate } from '@nexlegtiq/shared-utils';
@@ -13,7 +13,7 @@ import { Link } from 'react-router';
 
 import { useSession } from '../../auth';
 import { zodRule } from '../../auth/forms';
-import { useDirectory } from '../../cases/api/use-cases';
+import { useAssignees } from '../api/use-assignees';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '../api/use-tasks';
 import { closeTaskDrawer, useTaskDrawer } from '../task-drawer';
 
@@ -70,14 +70,6 @@ function initialValues(task: Task | null, me: string): Values {
     priority: task.priority,
     assignedToId: task.assignedTo.id,
   };
-}
-
-/** People who can be given a task: active colleagues whose role may work on tasks (D-098; the API re-checks the file). */
-function useAssignees(enabled: boolean) {
-  const people = useDirectory(enabled);
-  return (people.data ?? []).filter((person) =>
-    permissionsFor(person.role).includes('complete:task'),
-  );
 }
 
 function TaskFields({

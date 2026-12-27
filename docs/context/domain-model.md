@@ -123,7 +123,8 @@
   kind SUPPORT (documentId, versionNumber, excerpt, strength STRONG|PARTIAL|WEAK) | MISSING, rationale, isConfidential,
   status PROPOSED|ACCEPTED|REJECTED + decidedBy; only accepted supports are linked evidence (D-281).
 - **AiSummary** 🔒 — `sourceType` (D-039), sourceId, fileId, versionNumber?, language, summary, keyFacts JSON, keyLegalIssues
-  JSON, parties JSON, dates JSON, (session summaries add nextSteps JSON?, riskAssessment?), model, provider, promptVersion,
+  JSON, parties JSON, dates JSON, (session summaries add nextSteps JSON?, riskAssessment?; a voice note's task suggestions
+  are a VOICE_NOTE summary whose nextSteps carry an assigneeHint, D-299), model, provider, promptVersion,
   chunks, aiJobId?, createdById, createdAt; append-only, unique per source + version + language + prompt version (D-148).
 - **ContractAnalysis** 🔒 — documentId, fileId, versionNumber, language, jurisdiction (the file's), riskScore 0–100,
   riskLevel, clauses JSON `[{title, excerpt, risk, explanation}]`, missingClauses JSON, recommendations JSON,

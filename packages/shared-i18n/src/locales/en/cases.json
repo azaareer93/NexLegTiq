@@ -281,7 +281,25 @@
     "transcriptHint": "Transcribed automatically. Check names, dates and amounts against the recording.",
     "editTranscript": "Correct the transcript",
     "transcriptSaved": "Transcript saved.",
-    "confidentialNoTranscript": "Confidential voice notes are never sent for transcription."
+    "confidentialNoTranscript": "Confidential voice notes are never sent for transcription.",
+    "tasks": {
+      "suggest": "Suggest tasks",
+      "suggestNamed": "Suggest tasks from: {{name}}",
+      "pending": "Reading the transcript for tasks…",
+      "title": "Suggested tasks",
+      "intro": "Check each task before you create it. Nothing is created until you choose.",
+      "none": "No tasks were found in this voice note.",
+      "taskTitle": "Task title",
+      "dueDate": "Due date",
+      "assignee": "Assignee",
+      "assignToMe": "Me",
+      "mentioned": "Mentioned: {{name}}",
+      "create": "Create selected tasks",
+      "created": "Task created",
+      "titleRequired": "Each selected task needs a title.",
+      "createdCount_one": "1 task created.",
+      "createdCount_other": "{{count}} tasks created."
+    }
   },
   "messages": {
     "empty": "No client has written on this file yet",

@@ -27,7 +27,8 @@
     "SESSION": "Hearing",
     "WITNESS_STATEMENT": "Testimony",
     "COURT_RULING": "Court ruling",
-    "OPPOSING_BRIEF": "Opposing brief"
+    "OPPOSING_BRIEF": "Opposing brief",
+    "VOICE_NOTE": "Voice note"
   },
   "auditAction": {
     "CREATE": "Created",

@@ -101,8 +101,8 @@ export class SessionSummariesService {
 
   /**
    * Tasks from the next steps the user picked (D-179), all in one transaction, each `AI_NEXT_STEP` with the summary as
-   * its source; nothing is created from a step that was not picked. Due date: the one given, else today in the office's
-   * zone plus the step's `dueInDays`, else none.
+   * its source; nothing is created from a step that was not picked. Due date: the one given (null: none), else today in
+   * the office's zone plus the step's `dueInDays`, else none.
    */
   async createTasks(
     summaryId: string,
@@ -129,8 +129,7 @@ export class SessionSummariesService {
     const ids = await this.tasks.createAll(
       selected.map(({ index, title, dueDate, assigneeId }) => {
         const step = steps[index] as (typeof steps)[number];
-        const due =
-          dueDate ?? (step.dueInDays === null ? undefined : addDays(today, step.dueInDays));
+        const due = dueOf(dueDate, step.dueInDays, today);
         return {
           title: title ?? step.action.slice(0, 300),
           fileId: summary.fileId,
@@ -170,6 +169,19 @@ export class SessionSummariesService {
       select: SUMMARY_SELECT,
     });
   }
+}
+
+/**
+ * A picked step's due date (D-179, D-299): the user's date, none when they cleared it (null), else `from` plus the
+ * step's `dueInDays`, else none.
+ */
+export function dueOf(
+  given: string | null | undefined,
+  dueInDays: number | null,
+  from: string,
+): string | undefined {
+  if (given !== undefined) return given ?? undefined;
+  return dueInDays === null ? undefined : addDays(from, dueInDays);
 }
 
 /** A calendar date plus whole days (UTC arithmetic on a date has no DST). */

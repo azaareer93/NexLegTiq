@@ -4,6 +4,7 @@ import type { ClsService } from 'nestjs-cls';
 import { AiSummariesController } from './ai-summaries.controller';
 import { AiSummariesService } from './ai-summaries.service';
 import type { SessionSummariesService } from './session-summaries.service';
+import type { VoiceNoteSuggestionsService } from './voice-note-suggestions.service';
 import type { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
 import type { PrismaService } from '../../database/prisma.service';
@@ -59,6 +60,12 @@ function setup({
   const sessions = {
     request: jest.fn().mockResolvedValue({ status: 202 }),
     list: jest.fn().mockResolvedValue([]),
+    createTasks: jest.fn().mockResolvedValue([{ id: 'session-task' }]),
+  };
+  const voiceNotes = {
+    request: jest.fn().mockResolvedValue({ status: 202 }),
+    list: jest.fn().mockResolvedValue([]),
+    createTasks: jest.fn().mockResolvedValue([{ id: 'voice-task' }]),
   };
   const jobs = { enqueue: jest.fn().mockResolvedValue({ jobId: DOC, status: 'QUEUED' }) };
   const service = new AiSummariesService(
@@ -73,8 +80,19 @@ function setup({
       get: (key: string) => (key === 'userId' ? 'u1' : 'o1'),
     } as unknown as ClsService<RequestContext>,
     sessions as unknown as SessionSummariesService,
+    voiceNotes as unknown as VoiceNoteSuggestionsService,
   );
-  return { sessions, service, jobs, audit, tx, db, assertDocumentAccess, assertFileAccess };
+  return {
+    sessions,
+    voiceNotes,
+    service,
+    jobs,
+    audit,
+    tx,
+    db,
+    assertDocumentAccess,
+    assertFileAccess,
+  };
 }
 
 const BODY = { sourceType: 'DOCUMENT', sourceId: DOC, language: 'AR' } as const;
@@ -198,11 +216,9 @@ describe('AiSummariesService (D-148)', () => {
 
   it('should answer with the status the service chose', async () => {
     const { service } = setup();
-    const controller = new AiSummariesController(
-      service,
-      {} as SessionSummariesService,
-      { isActive: () => false } as unknown as ClsService,
-    );
+    const controller = new AiSummariesController(service, {
+      isActive: () => false,
+    } as unknown as ClsService);
     const res = { status: jest.fn() };
     await expect(controller.create(BODY, res as unknown as Response)).resolves.toMatchObject({
       status: 'QUEUED',
@@ -217,5 +233,33 @@ describe('AiSummariesService (D-148)', () => {
     expect(sessions.request).toHaveBeenCalledWith(DOC, 'AR', false);
     await service.list({ sourceType: 'SESSION', sourceId: DOC });
     expect(sessions.list).toHaveBeenCalledWith(DOC);
+  });
+
+  it('should hand a voice note to its suggestions (D-299)', async () => {
+    const { service, voiceNotes } = setup();
+    await service.request({ sourceType: 'VOICE_NOTE', sourceId: DOC, language: 'EN', force: true });
+    expect(voiceNotes.request).toHaveBeenCalledWith(DOC, 'EN', true);
+    await service.list({ sourceType: 'VOICE_NOTE', sourceId: DOC });
+    expect(voiceNotes.list).toHaveBeenCalledWith(DOC);
+  });
+
+  it("should make tasks by the summary's own source, and 404 a document summary (D-299)", async () => {
+    const { service, db, sessions, voiceNotes } = setup();
+    const body = { selected: [{ index: 0 }] };
+    const client = {} as never;
+    db.aiSummary.findFirst.mockResolvedValueOnce({ sourceType: 'VOICE_NOTE' });
+    await expect(service.createTasks(DOC, body, client)).resolves.toEqual([{ id: 'voice-task' }]);
+    expect(voiceNotes.createTasks).toHaveBeenCalledWith(DOC, body, client);
+    db.aiSummary.findFirst.mockResolvedValueOnce({ sourceType: 'SESSION' });
+    await expect(service.createTasks(DOC, body, client)).resolves.toEqual([{ id: 'session-task' }]);
+    db.aiSummary.findFirst.mockResolvedValueOnce({ sourceType: 'DOCUMENT' });
+    await expect(service.createTasks(DOC, body, client)).rejects.toMatchObject({
+      code: 'RES-001',
+    });
+    db.aiSummary.findFirst.mockResolvedValueOnce(null);
+    await expect(service.createTasks(DOC, body, client)).rejects.toMatchObject({
+      code: 'RES-001',
+    });
+    expect(sessions.createTasks).toHaveBeenCalledTimes(1);
   });
 });

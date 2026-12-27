@@ -69,7 +69,18 @@ export function aiApi(client: ApiClient) {
         },
         AiSummarySchema.array(),
       ),
-    /** Tasks from the next steps the user picked (D-179): all or none. */
+    /** The current task suggestions from a voice note's transcript, one per language (D-299). */
+    byVoiceNote: (voiceNoteId: string, signal?: AbortSignal): Promise<AiSummary[]> =>
+      client.request(
+        {
+          method: 'GET',
+          path: 'ai/summaries',
+          query: { sourceType: 'VOICE_NOTE', sourceId: voiceNoteId },
+          signal,
+        },
+        AiSummarySchema.array(),
+      ),
+    /** Tasks from the next steps the user picked on a session or voice note summary (D-179, D-299): all or none. */
     createTasks: (summaryId: string, body: CreateTasksFromSummaryRequest): Promise<Task[]> =>
       client.request(
         {

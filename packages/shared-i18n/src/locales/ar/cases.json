@@ -289,7 +289,29 @@
     "transcriptHint": "فُرّغ تلقائيًا. راجع الأسماء والتواريخ والمبالغ مقابل التسجيل.",
     "editTranscript": "تصحيح النص",
     "transcriptSaved": "حُفظ النص.",
-    "confidentialNoTranscript": "لا تُرسَل الملاحظات الصوتية السرّية للتفريغ أبدًا."
+    "confidentialNoTranscript": "لا تُرسَل الملاحظات الصوتية السرّية للتفريغ أبدًا.",
+    "tasks": {
+      "suggest": "اقتراح مهام",
+      "suggestNamed": "اقتراح مهام من: {{name}}",
+      "pending": "جارٍ قراءة النص لاستخراج المهام…",
+      "title": "المهام المقترحة",
+      "intro": "راجِع كل مهمة قبل إنشائها. لا يُنشأ شيء إلا باختيارك.",
+      "none": "لم تُستخرج أي مهام من هذه الملاحظة الصوتية.",
+      "taskTitle": "عنوان المهمة",
+      "dueDate": "تاريخ الاستحقاق",
+      "assignee": "المكلّف",
+      "assignToMe": "أنا",
+      "mentioned": "ورد ذكر: {{name}}",
+      "create": "إنشاء المهام المحددة",
+      "created": "أُنشئت المهمة",
+      "titleRequired": "تحتاج كل مهمة محددة إلى عنوان.",
+      "createdCount_zero": "لم تُنشأ أي مهمة.",
+      "createdCount_one": "أُنشئت مهمة واحدة.",
+      "createdCount_two": "أُنشئت مهمتان.",
+      "createdCount_few": "أُنشئت {{count}} مهام.",
+      "createdCount_many": "أُنشئت {{count}} مهمة.",
+      "createdCount_other": "أُنشئت {{count}} مهمة."
+    }
   },
   "messages": {
     "empty": "لم يكتب أي موكل في هذا الملف بعد",
