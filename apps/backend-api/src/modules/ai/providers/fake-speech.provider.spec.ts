@@ -20,11 +20,11 @@ describe('FakeSpeechProvider (D-298)', () => {
     ).resolves.toMatchObject({ languageCode: null, text: 'fake voice note (1s)' });
   });
 
-  it('should stop when the job is cancelled', async () => {
+  it('should stop when the job is cancelled', () => {
     const controller = new AbortController();
     controller.abort();
-    await expect(
+    expect(() =>
       provider.transcribe({ flac: Buffer.from('x'), seconds: 1 }, ['en-US'], controller.signal),
-    ).rejects.toThrow();
+    ).toThrow(/aborted/);
   });
 });
