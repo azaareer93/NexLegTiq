@@ -22,6 +22,7 @@ export const aiKeys = {
   summariesAll: ['ai', 'summaries'] as const,
   summaries: (fileId: string) => ['ai', 'summaries', fileId] as const,
   session: (sessionId: string) => ['ai', 'summaries', 'session', sessionId] as const,
+  voiceNote: (voiceNoteId: string) => ['ai', 'summaries', 'voice-note', voiceNoteId] as const,
   job: (jobId: string) => ['ai', 'job', jobId] as const,
   contract: (documentId: string) => ['ai', 'contract', documentId] as const,
   caseAnswer: (jobId: string) => ['ai', 'case-answer', jobId] as const,
@@ -92,7 +93,28 @@ export function useRequestSessionSummary(sessionId: string) {
   });
 }
 
-/** The picked next steps become tasks (D-179); the task lists refresh. */
+/** The current task suggestions from a voice note's transcript (D-299). */
+export const useVoiceNoteSuggestions = (voiceNoteId: string) =>
+  useQuery({
+    queryKey: aiKeys.voiceNote(voiceNoteId),
+    queryFn: ({ signal }) => ai.byVoiceNote(voiceNoteId, signal),
+    retry: false,
+  });
+
+/** Suggestions asked for: stored ones refresh the note's list, a queued job is followed by the caller (D-299). */
+export function useRequestVoiceNoteSuggestions(voiceNoteId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (language: 'AR' | 'EN') =>
+      ai.request({ sourceType: 'VOICE_NOTE', sourceId: voiceNoteId, language }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.voiceNote(voiceNoteId) });
+      void queryClient.invalidateQueries({ queryKey: aiKeys.usage });
+    },
+  });
+}
+
+/** The picked next steps become tasks (D-179, D-299); the task lists refresh. */
 export function useCreateTasksFromSummary() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -50,6 +50,7 @@ function serve(notes: VoiceNote[], file: Partial<typeof CASE_FILE> = {}) {
     http.get(api(`cases/${ID}`), () => ok({ ...CASE_FILE, ...file })),
     http.get(api(`cases/${ID}/notes`), () => ok([])),
     http.get(api(PATH), () => ok(notes)),
+    http.get(api('ai/summaries'), () => ok([])),
     http.post(api(PATH), async ({ request }) => {
       calls.push(await request.text());
       return ok(voice(9, { status: 'SCANNING' }), 202);
@@ -367,4 +368,124 @@ describe('Voice notes (MVP-195, D-291)', () => {
     },
     SLOW,
   );
+
+  describe('tasks suggested from the transcript (MVP-197, D-299)', () => {
+    const OMAR = '01920000-0000-7000-8000-0000000007a2';
+    const SUMMARY_ID = '01920000-0000-7000-8000-0000000007a1';
+    const done = voice(1, { transcriptStatus: 'DONE' });
+    const suggestions = {
+      id: SUMMARY_ID,
+      sourceType: 'VOICE_NOTE',
+      sourceId: done.id,
+      fileId: ID,
+      versionNumber: null,
+      language: 'EN',
+      summary: 'The client accepted the settlement offer.',
+      keyFacts: [],
+      keyLegalIssues: [],
+      parties: [],
+      dates: [],
+      nextSteps: [
+        { action: 'Prepare the settlement agreement', dueInDays: 7, assigneeHint: 'Omar' },
+        { action: 'Call the client', dueInDays: null, assigneeHint: null },
+      ],
+      riskAssessment: null,
+      provider: 'fake',
+      model: 'fake-1',
+      promptVersion: 'voice-note-tasks.v1',
+      chunks: 1,
+      createdAt: '2026-12-22T08:00:00.000Z',
+    };
+
+    it(
+      'should suggest tasks, let the user edit and pick them, and create only the picked ones',
+      async () => {
+        serve([done]);
+        let stored: unknown[] = [];
+        const asked: unknown[] = [];
+        const created: unknown[] = [];
+        server.use(
+          http.get(api('users/directory'), () =>
+            ok([
+              { id: USER.id, fullName: 'Layla Haddad', role: 'OFFICE_MANAGER' },
+              { id: OMAR, fullName: 'Omar Saleh', role: 'LAWYER' },
+            ]),
+          ),
+          http.get(api('ai/summaries'), () => ok(stored)),
+          http.post(api('ai/summaries'), async ({ request }) => {
+            asked.push(await request.json());
+            stored = [suggestions];
+            return ok(suggestions);
+          }),
+          http.post(api(`ai/summaries/${SUMMARY_ID}/create-tasks`), async ({ request }) => {
+            created.push(await request.json());
+            return ok([], 201);
+          }),
+        );
+        await open();
+        await click(`voice-suggest-${done.id}`);
+        await waitFor(() =>
+          expect(asked).toEqual([{ sourceType: 'VOICE_NOTE', sourceId: done.id, language: 'EN' }]),
+        );
+        const list = await screen.findByTestId(`voice-tasks-${done.id}`);
+        expect(list.textContent).toContain('The client accepted the settlement offer.');
+        expect(list.textContent).toContain('Mentioned: ⁨Omar⁩');
+        expect(within(list).getByTestId('ai-disclaimer')).toBeTruthy();
+        const create = within(list).getByTestId(`voice-tasks-create-${done.id}`);
+        expect(create.closest('button')?.disabled).toBe(true);
+
+        fireEvent.click(within(list).getByTestId('voice-task-pick-0'));
+        const title = within(list).getByTestId('voice-task-title-0');
+        expect((title as HTMLInputElement).value).toBe('Prepare the settlement agreement');
+        // The colleague the note named is preselected; the user can still change it.
+        await waitFor(() =>
+          expect(within(list).getByTestId('voice-task-assignee-0').textContent).toContain(
+            'Omar Saleh',
+          ),
+        );
+        fireEvent.change(title, { target: { value: ' ' } });
+        expect(within(list).getByRole('alert').textContent).toBe(
+          'Each selected task needs a title.',
+        );
+        expect(create.closest('button')?.disabled).toBe(true);
+        fireEvent.change(title, { target: { value: 'Draft the settlement agreement' } });
+        fireEvent.click(within(list).getByTestId('voice-task-pick-1'));
+        fireEvent.click(create);
+        await waitFor(() =>
+          expect(created).toEqual([
+            {
+              selected: [
+                {
+                  index: 0,
+                  title: 'Draft the settlement agreement',
+                  dueDate: '2026-12-29',
+                  assigneeId: OMAR,
+                },
+                { index: 1, title: 'Call the client', dueDate: null },
+              ],
+            },
+          ]),
+        );
+        expect(await within(list).findAllByText('Task created')).toHaveLength(2);
+      },
+      SLOW,
+    );
+
+    it(
+      'should offer nothing on a confidential note or without a transcript, and speak Arabic',
+      async () => {
+        serve([
+          voice(1, { transcriptStatus: 'DONE', isConfidential: true }),
+          voice(2, { transcriptStatus: 'PENDING' }),
+          voice(3, { transcriptStatus: 'DONE' }),
+        ]);
+        await open('ar');
+        const button = await screen.findByTestId(`voice-suggest-${voice(3).id}`);
+        expect(button.textContent).toBe('اقتراح مهام');
+        expect(screen.queryByTestId(`voice-suggest-${voice(1).id}`)).toBeNull();
+        expect(screen.queryByTestId(`voice-suggest-${voice(2).id}`)).toBeNull();
+      },
+      SLOW,
+    );
+  });
 });

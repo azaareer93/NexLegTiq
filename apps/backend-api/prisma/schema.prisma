@@ -346,6 +346,8 @@ enum AiSourceType {
   WITNESS_STATEMENT
   COURT_RULING
   OPPOSING_BRIEF
+  /// A voice note's transcript: tasks suggested from it (MVP-197, D-299).
+  VOICE_NOTE
 }
 
 /// A file's point the lawyer argues (D-281): a claim of the client or a defence against the other side.

@@ -8,12 +8,16 @@ import type {
   AiSummaryListItem,
   AiSummaryQuery,
   CreateAiSummaryRequest,
+  CreateTasksFromSummaryRequest,
+  Task,
 } from '@nexlegtiq/shared-contracts';
 import { ClsService } from 'nestjs-cls';
 
 import { present, SessionSummariesService, SUMMARY_SELECT } from './session-summaries.service';
 import { SUMMARIZE_DOCUMENT_JOB, summaryDedupeKey } from './summary-job';
+import { VoiceNoteSuggestionsService } from './voice-note-suggestions.service';
 import { AuditService } from '../../common/audit/audit.service';
+import type { ClientInfo } from '../../common/context/client-info';
 import type { RequestContext } from '../../common/context/request-context';
 import {
   AppException,
@@ -57,6 +61,7 @@ export class AiSummariesService {
     private readonly uow: UnitOfWork,
     private readonly cls: ClsService<RequestContext>,
     private readonly sessions: SessionSummariesService,
+    private readonly voiceNotes: VoiceNoteSuggestionsService,
   ) {}
 
   async request({
@@ -67,6 +72,9 @@ export class AiSummariesService {
   }: CreateAiSummaryRequest): Promise<SummaryAnswer> {
     await this.access.assertEnabled();
     if (sourceType === 'SESSION') return this.sessions.request(sourceId, language, force === true);
+    if (sourceType === 'VOICE_NOTE') {
+      return this.voiceNotes.request(sourceId, language, force === true);
+    }
     const document = await this.readable(sourceId);
     if (document.status === 'QUARANTINED') {
       throw new AppException('STO-004', 'The document failed its malware scan');
@@ -103,10 +111,33 @@ export class AiSummariesService {
     await this.access.assertEnabled();
     if (query.fileId) return this.listForFile(query.fileId);
     if (query.sourceType === 'SESSION') return this.sessions.list(query.sourceId ?? '');
+    if (query.sourceType === 'VOICE_NOTE') return this.voiceNotes.list(query.sourceId ?? '');
     const sourceId = query.sourceId ?? '';
     const document = await this.readable(sourceId);
     const rows = await this.latest(sourceId, document.currentVersion);
     return rows.map(present);
+  }
+
+  /**
+   * Tasks from the next steps picked on a session (D-179) or voice note (D-299) summary, by the summary's own source; a
+   * document summary has no steps (404, as an unknown id).
+   */
+  async createTasks(
+    summaryId: string,
+    body: CreateTasksFromSummaryRequest,
+    client: ClientInfo,
+  ): Promise<Task[]> {
+    const summary = await this.prisma.db.aiSummary.findFirst({
+      where: { id: summaryId },
+      select: { sourceType: true },
+    });
+    if (summary?.sourceType === 'SESSION') {
+      return this.sessions.createTasks(summaryId, body, client);
+    }
+    if (summary?.sourceType === 'VOICE_NOTE') {
+      return this.voiceNotes.createTasks(summaryId, body, client);
+    }
+    throw new ResourceNotFoundException();
   }
 
   /** The newest summary per document and language, for the current version of every document the caller may see. */

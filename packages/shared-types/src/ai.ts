@@ -5,6 +5,7 @@ export const AI_SOURCE_TYPES = [
   'WITNESS_STATEMENT',
   'COURT_RULING',
   'OPPOSING_BRIEF',
+  'VOICE_NOTE',
 ] as const;
 export type AiSourceType = (typeof AI_SOURCE_TYPES)[number];
 

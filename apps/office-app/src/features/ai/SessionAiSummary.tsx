@@ -1,51 +1,18 @@
 import { RobotOutlined } from '@ant-design/icons';
 import type { AiSummary, Session } from '@nexlegtiq/shared-contracts';
 import { AiDisclaimer, ApiErrorAlert, useCan } from '@nexlegtiq/shared-ui';
-import { useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Checkbox, Flex, List, Tag, Typography } from 'antd';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  aiKeys,
-  useAiJob,
-  useCreateTasksFromSummary,
-  useRequestSessionSummary,
-  useSessionSummaries,
-} from './use-ai';
+import { AiJobPending } from './AiJobPending';
+import { useCreateTasksFromSummary, useRequestSessionSummary, useSessionSummaries } from './use-ai';
 
 /** Minutes longer than this are offered a summary (MVP-87): offered, never run on their own. */
 const OFFER_WORDS = 100;
 const RISK_COLOR = { LOW: 'success', MEDIUM: 'warning', HIGH: 'error' } as const;
 
 const wordCount = (text: string): number => text.trim().split(/\s+/).filter(Boolean).length;
-
-function PendingJob({ jobId, onDone }: { readonly jobId: string; readonly onDone: () => void }) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { data } = useAiJob(jobId);
-  const status = data?.status;
-  useEffect(() => {
-    if (status !== 'SUCCEEDED') return;
-    // The button comes back only once the new summary is loaded.
-    void queryClient.invalidateQueries({ queryKey: aiKeys.summariesAll }).then(onDone);
-  }, [status, queryClient, onDone]);
-  if (status === 'FAILED') {
-    return (
-      <Flex vertical gap={8}>
-        <ApiErrorAlert error={{ code: data?.errorCode ?? 'SYS-001' }} />
-        <Button onClick={onDone} style={{ alignSelf: 'flex-start' }} data-testid="session-ai-retry">
-          {t('aiSummary.failed.dismiss')}
-        </Button>
-      </Flex>
-    );
-  }
-  return (
-    <span role="status" data-testid="session-ai-pending">
-      {t('sessions.ai.pending')}
-    </span>
-  );
-}
 
 /** The summary with its next steps as a checklist; the picked ones become tasks only on the user's click (D-179). */
 function SummaryView({ summary }: { readonly summary: AiSummary }) {
@@ -174,8 +141,16 @@ function SessionAiCard({
   };
   let body: React.ReactNode;
   if (summary) body = <SummaryView key={summary.id} summary={summary} />;
-  else if (jobId) body = <PendingJob jobId={jobId} onDone={clearJob} />;
-  else {
+  else if (jobId) {
+    body = (
+      <AiJobPending
+        jobId={jobId}
+        onDone={clearJob}
+        label={t('sessions.ai.pending')}
+        testId="session-ai"
+      />
+    );
+  } else {
     body = (
       <Flex vertical gap={8}>
         {offer ? <Alert type="info" showIcon title={t('sessions.ai.offer')} /> : null}

@@ -140,6 +140,34 @@ describe('aiApi (D-148)', () => {
     await expect(api().createTasks(SUMMARY.id, { selected: [{ index: 1 }] })).resolves.toEqual([]);
     expect(seen).toEqual([`?sourceType=SESSION&sourceId=${DOC}`, '{"selected":[{"index":1}]}']);
   });
+
+  it("should read a voice note's suggestions, with a hint defaulting to null, and send a cleared date (D-299)", async () => {
+    const seen: string[] = [];
+    const steps = [
+      { action: 'Prepare the agreement', dueInDays: 7, assigneeHint: 'Sarah' },
+      { action: 'Call the client', dueInDays: null },
+    ];
+    server.use(
+      http.get(url('ai/summaries'), ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return ok([{ ...SUMMARY, sourceType: 'VOICE_NOTE', nextSteps: steps }]);
+      }),
+      http.post(url(`ai/summaries/${SUMMARY.id}/create-tasks`), async ({ request }) => {
+        seen.push(await request.text());
+        return ok([], 201);
+      }),
+    );
+    const [suggestions] = await api().byVoiceNote(DOC);
+    expect(suggestions?.nextSteps).toEqual([
+      { action: 'Prepare the agreement', dueInDays: 7, assigneeHint: 'Sarah' },
+      { action: 'Call the client', dueInDays: null, assigneeHint: null },
+    ]);
+    await api().createTasks(SUMMARY.id, { selected: [{ index: 0, dueDate: null }] });
+    expect(seen).toEqual([
+      `?sourceType=VOICE_NOTE&sourceId=${DOC}`,
+      '{"selected":[{"index":0,"dueDate":null}]}',
+    ]);
+  });
 });
 
 describe('aiApi research (D-256)', () => {

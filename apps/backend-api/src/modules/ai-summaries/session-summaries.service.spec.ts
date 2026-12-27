@@ -3,7 +3,7 @@ import type { ClsService } from 'nestjs-cls';
 
 import { AiSummariesController } from './ai-summaries.controller';
 import type { AiSummariesService } from './ai-summaries.service';
-import { addDays, SessionSummariesService } from './session-summaries.service';
+import { addDays, dueOf, SessionSummariesService } from './session-summaries.service';
 import { SessionSummarizer } from './session-summarizer';
 import type { ProductAnalytics } from '../../common/analytics/product-analytics';
 import type { ClientInfo } from '../../common/context/client-info';
@@ -150,6 +150,13 @@ describe('SessionSummariesService (D-179)', () => {
 
   it('should add days to a calendar date across a month end', () => {
     expect(addDays('2026-11-28', 7)).toBe('2026-12-05');
+  });
+
+  it("should date a step from the user's date, none when cleared, else its own deadline (D-299)", () => {
+    expect(dueOf('2026-12-01', 7, '2026-11-28')).toBe('2026-12-01');
+    expect(dueOf(null, 7, '2026-11-28')).toBeUndefined();
+    expect(dueOf(undefined, 7, '2026-11-28')).toBe('2026-12-05');
+    expect(dueOf(undefined, null, '2026-11-28')).toBeUndefined();
   });
 });
 
@@ -307,8 +314,7 @@ describe('session summary wiring (D-179)', () => {
     const createTasks = jest.fn().mockResolvedValue([]);
     const controller = (active: boolean) =>
       new AiSummariesController(
-        {} as AiSummariesService,
-        { createTasks } as unknown as SessionSummariesService,
+        { createTasks } as unknown as AiSummariesService,
         { isActive: () => active, getId: () => 'req-1' } as unknown as ClsService,
       );
     const req = { ip: '127.0.0.1', get: () => undefined } as unknown as Request;
@@ -385,7 +391,6 @@ describe('summaries controller answers (D-148, D-179)', () => {
     };
     const controller = new AiSummariesController(
       summaries as unknown as AiSummariesService,
-      {} as SessionSummariesService,
       { isActive: () => false } as unknown as ClsService,
     );
     const res = { status: jest.fn() };

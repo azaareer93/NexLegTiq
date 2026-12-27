@@ -46,10 +46,16 @@ export type AiJob = z.infer<typeof AiJobSchema>;
 
 const SummaryLanguageSchema = z.enum(['AR', 'EN']);
 
-/** The sources that can be summarised: a document (D-148) or a session's minutes (D-179). */
-const SummarySourceSchema = z.enum(['DOCUMENT', 'SESSION']);
+/**
+ * The sources that can be summarised: a document (D-148), a session's minutes (D-179) or a voice note's
+ * transcript, whose summary is mostly the tasks it suggests (D-299).
+ */
+const SummarySourceSchema = z.enum(['DOCUMENT', 'SESSION', 'VOICE_NOTE']);
 
-/** `POST /ai/summaries` (D-148, D-179): summarise a document or a session's minutes — 202 `{jobId}`, or 200 when stored. */
+/**
+ * `POST /ai/summaries` (D-148, D-179, D-299): summarise a document, a session's minutes or a voice note's transcript —
+ * 202 `{jobId}`, or 200 when stored.
+ */
 export const CreateAiSummarySchema = z.object({
   sourceType: SummarySourceSchema,
   sourceId: z.uuid(),
@@ -91,9 +97,17 @@ export const AiSummarySchema = z.object({
   keyLegalIssues: z.array(z.string()),
   parties: z.array(z.string()),
   dates: z.array(z.object({ date: z.string(), event: z.string() })),
-  /** A session summary's suggested follow-ups (D-179); empty for a document. */
+  /**
+   * Suggested follow-ups of a session (D-179) or a voice note (D-299); empty for a document. `dueInDays` counts
+   * from the day of the hearing's summary (session) or of the recording (voice note); `assigneeHint` is who the voice
+   * note names for the step, as said (null when nobody, and always for a session).
+   */
   nextSteps: z.array(
-    z.object({ action: z.string(), dueInDays: z.number().int().nonnegative().nullable() }),
+    z.object({
+      action: z.string(),
+      dueInDays: z.number().int().nonnegative().nullable(),
+      assigneeHint: z.string().nullable().default(null),
+    }),
   ),
   /** A session summary's risk reading (D-179); null for a document. */
   riskAssessment: z.enum(AI_RISK_LEVELS).nullable(),
@@ -127,8 +141,9 @@ export const AiFeedbackCreatedSchema = z.object({ id: z.uuid() });
 export type AiFeedbackCreated = z.infer<typeof AiFeedbackCreatedSchema>;
 
 /**
- * `POST /ai/summaries/:id/create-tasks` (D-179): the next steps the user picked, by index, each optionally retitled,
- * dated or assigned — tasks are made only from this choice, never from the model alone.
+ * `POST /ai/summaries/:id/create-tasks` (D-179, D-299): the next steps of a session or voice note summary the user
+ * picked, by index, each optionally retitled, dated or assigned — tasks are made only from this choice, never from the
+ * model alone.
  */
 export const CreateTasksFromSummarySchema = z.object({
   selected: z
@@ -136,7 +151,8 @@ export const CreateTasksFromSummarySchema = z.object({
       z.object({
         index: z.number().int().nonnegative(),
         title: plainText(300).optional(),
-        dueDate: z.iso.date().optional(),
+        /** Left out: the step's own deadline (`dueInDays`) if any; null: no due date. */
+        dueDate: z.iso.date().nullable().optional(),
         assigneeId: z.uuid().optional(),
       }),
     )

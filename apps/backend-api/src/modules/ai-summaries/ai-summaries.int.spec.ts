@@ -13,6 +13,7 @@ import request from 'supertest';
 import { DocumentSummarizer } from './document-summarizer';
 import { SessionSummarizer } from './session-summarizer';
 import { PART_CHARS } from './split-text';
+import { VoiceNoteTaskSuggester } from './voice-note-task-suggester';
 import { AppModule } from '../../app/app.module';
 import { configureApp } from '../../app/configure-app';
 import { ProductAnalytics } from '../../common/analytics/product-analytics';
@@ -55,6 +56,13 @@ const SESSION_SUMMARY = {
   riskAssessment: 'MEDIUM',
 };
 const NOTES = { summary: 'Notes on one part.', keyFacts: ['A fact.'], keyLegalIssues: [] };
+const VOICE_TASKS = {
+  summary: 'The client accepted the settlement; the agreement must be drafted.',
+  nextSteps: [
+    { action: 'Prepare the settlement agreement', dueInDays: 7, assigneeHint: '[PARTY_1]' },
+    { action: 'Send the client a copy' },
+  ],
+};
 
 /** D-148 end to end on real PostgreSQL and Redis, with the fake provider (never a real one in CI). */
 describe('Document AI summaries (integration)', () => {
@@ -211,6 +219,14 @@ describe('Document AI summaries (integration)', () => {
       app.get(TimelineService, { strict: false }),
       app.get(ProductAnalytics),
     ).onModuleInit();
+    new VoiceNoteTaskSuggester(
+      app.get(AiExecutor, { strict: false }),
+      app.get(PrismaService),
+      app.get(UnitOfWork),
+      registry,
+      app.get(ClsService),
+      app.get(ProductAnalytics),
+    ).onModuleInit();
     processor = new AiProcessor(
       app.get(TenantRunner),
       app.get(PrismaService),
@@ -227,6 +243,7 @@ describe('Document AI summaries (integration)', () => {
     outsider = await person('EXTERNAL_COLLABORATOR');
     [b1] = await seedOffice('Summary office B');
     providers.fake.define('session-summary', () => SESSION_SUMMARY);
+    providers.fake.define('voice-note-tasks', () => VOICE_TASKS);
     providers.fake.define('document-summary', (req: AiRequest) =>
       req.system.includes('The material is part') ? NOTES : SUMMARY,
     );
@@ -247,6 +264,7 @@ describe('Document AI summaries (integration)', () => {
       'documentVersion',
       'document',
       'session',
+      'voiceNote',
     ] as const) {
       await (raw[table] as unknown as { deleteMany(a: object): Promise<unknown> }).deleteMany({
         where: { officeId: { in: officeIds } },
@@ -631,6 +649,135 @@ describe('Document AI summaries (integration)', () => {
           assignedToId: a2.userId,
           dueDate: null,
         }),
+      ]);
+    });
+  });
+
+  describe('tasks suggested from a voice note transcript (D-299)', () => {
+    async function noteWith(
+      lawyer: Person,
+      transcript: { status: string; text: string | null },
+      isConfidential = false,
+    ) {
+      const file = await raw.legalFile.create({
+        data: {
+          officeId: lawyer.officeId,
+          fileNumber: `VOI-${randomUUID()}`,
+          title: 'Settlement talks',
+          fileType: 'LITIGATION',
+          responsibleLawyerId: lawyer.userId,
+          jurisdiction: 'PALESTINE',
+          currency: 'ILS',
+        },
+      });
+      return raw.voiceNote.create({
+        data: {
+          officeId: lawyer.officeId,
+          fileId: file.id,
+          authorId: lawyer.userId,
+          originalFilename: 'meeting.webm',
+          mimeType: 'audio/webm',
+          sizeBytes: 2048n,
+          checksumSha256: 'b'.repeat(64),
+          storageKey: `${lawyer.officeId}/${file.id}/${randomUUID()}.webm`,
+          status: 'READY',
+          isConfidential,
+          transcriptStatus: transcript.status as never,
+          transcriptText: transcript.text,
+          // Recorded on 20 December in the office's zone (Asia/Hebron): the deadlines count from that day.
+          createdAt: new Date('2026-12-20T10:00:00.000Z'),
+        },
+      });
+    }
+    const DONE = {
+      status: 'DONE',
+      text: 'Layla Haddad must prepare the settlement agreement by next week.',
+    };
+    const createTasks = (person: Person, id: string, body: object) =>
+      request(app.getHttpServer())
+        .post(`/api/v1/ai/summaries/${id}/create-tasks`)
+        .set(bearerFor(jwt, person))
+        .send(body);
+
+    it('should suggest tasks from the redacted transcript, then answer from the stored suggestions', async () => {
+      const note = await noteWith(a2, DONE);
+      const body = { sourceType: 'VOICE_NOTE', sourceId: note.id, language: 'EN' };
+      const queued = await post(a2, body);
+      expect(queued.status).toBe(202);
+      await runQueued(a2, queued.body.data.jobId);
+      const sent = providers.fake.requests.at(-1);
+      expect(sent?.user).not.toContain('Layla Haddad');
+      expect(sent?.system).toContain('recorded on 2026-12-20 (a Sunday)');
+      const listed = await request(app.getHttpServer())
+        .get(`/api/v1/ai/summaries?sourceType=VOICE_NOTE&sourceId=${note.id}`)
+        .set(bearerFor(jwt, a2));
+      expect(listed.status).toBe(200);
+      expect(listed.body.data).toHaveLength(1);
+      expect(listed.body.data[0]).toMatchObject({
+        sourceType: 'VOICE_NOTE',
+        sourceId: note.id,
+        fileId: note.fileId,
+        riskAssessment: null,
+        promptVersion: 'voice-note-tasks.v1',
+        nextSteps: [
+          // The hint is restored to the name the note said; it never assigns anyone by itself.
+          {
+            action: 'Prepare the settlement agreement',
+            dueInDays: 7,
+            assigneeHint: 'Layla Haddad',
+          },
+          { action: 'Send the client a copy', dueInDays: null, assigneeHint: null },
+        ],
+      });
+      expect((await post(a2, body)).status).toBe(200);
+      expect((await post(b1, body)).status).toBe(404);
+      await expect(
+        raw.aiUsage.count({ where: { officeId: a2.officeId, feature: 'voice-note-tasks' } }),
+      ).resolves.toBe(1);
+    });
+
+    it('should refuse a note without a finished transcript and never send a confidential one', async () => {
+      const pending = await noteWith(a2, { status: 'PENDING', text: null });
+      const body = { sourceType: 'VOICE_NOTE', sourceId: pending.id, language: 'AR' };
+      expect((await post(a2, body)).body.error.code).toBe('BIZ-020');
+      const secret = await noteWith(a2, DONE, true);
+      const asked = providers.fake.requests.length;
+      const refused = await post(a1, { ...body, sourceId: secret.id });
+      expect(refused.status).toBe(422);
+      expect(refused.body.error.code).toBe('BIZ-036');
+      expect(providers.fake.requests).toHaveLength(asked);
+    });
+
+    it('should create tasks only for the picked suggestions, dated from the recording day, never across offices', async () => {
+      const note = await noteWith(a2, DONE);
+      await runQueued(
+        a2,
+        (await post(a2, { sourceType: 'VOICE_NOTE', sourceId: note.id, language: 'EN' })).body.data
+          .jobId,
+      );
+      const summary = await raw.aiSummary.findFirstOrThrow({ where: { sourceId: note.id } });
+      expect((await createTasks(b1, summary.id, { selected: [{ index: 0 }] })).status).toBe(404);
+      expect((await createTasks(a2, summary.id, { selected: [{ index: 5 }] })).status).toBe(400);
+      expect(await raw.task.count({ where: { sourceId: summary.id } })).toBe(0);
+
+      const created = await createTasks(a2, summary.id, {
+        selected: [{ index: 0 }, { index: 1, title: 'Email the client the draft' }],
+      });
+      expect(created.status).toBe(201);
+      expect(created.body.data).toHaveLength(2);
+      const tasks = await raw.task.findMany({
+        where: { sourceId: summary.id },
+        orderBy: { title: 'desc' },
+      });
+      expect(tasks).toEqual([
+        expect.objectContaining({
+          title: 'Prepare the settlement agreement',
+          sourceType: 'AI_NEXT_STEP',
+          fileId: note.fileId,
+          assignedToId: a2.userId,
+          dueDate: new Date('2026-12-27T00:00:00.000Z'),
+        }),
+        expect.objectContaining({ title: 'Email the client the draft', dueDate: null }),
       ]);
     });
   });

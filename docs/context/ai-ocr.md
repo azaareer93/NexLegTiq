@@ -34,6 +34,9 @@ flag, the office opt-in `enableVisionOcr` and the monthly page budget `ocrPagesM
 | Evidence suggestions (Phase 2) | manual, `POST cases/:id/evidence-suggestions` | `EvidenceOutputSchema { claims[{claim, evidence[{document, excerpt, strength, rationale}], missing[]}] }` — five claims per call, excerpts checked against the text; one counted operation (D-281) |
 | Case questions (Phase 2) | manual, `POST cases/:id/questions` | `CaseQaOutputSchema { found, answer, citations[{passage, quote}] }` — the 8 nearest chunks of the file's visible documents, citations checked against them, answer kept 24 h; one counted operation (D-290) |
 "Create tasks from next steps" creates Task rows with `sourceType=AI_NEXT_STEP` after the user confirms (never silently).
+Voice note task suggestions (D-299): the same flow on a `VOICE_NOTE` summary of a done transcript (`voice-note-tasks.v1`:
+`{summary, nextSteps[{action, dueInDays from the recording day, assigneeHint}]}`), shared quota, never a confidential note;
+the user picks, edits, dates and assigns before `create-tasks`; the hint only preselects a colleague in the UI.
 
 Implementation (D-130, `apps/backend-api/src/modules/ai`): `AiExecutor.execute` / `BaseAiService`, `AiProviders` (OpenAI and
 Gemini over `fetch`, fake provider for tests), `AiJobs` + `AiJobRegistry` + `AiProcessor` for the `ai` queue, `GET /jobs/:id`,
