@@ -24,6 +24,7 @@ import { clock } from './audio-file';
 import { useVoiceNoteMutations, useVoiceNotes } from './use-voice-notes';
 import { VoiceNoteComposer } from './VoiceNoteComposer';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
+import { VoiceNoteTranscript } from './VoiceNoteTranscript';
 import { useSize } from '../documents/DocumentsTable';
 
 /** READY needs no tag: it has a play button. */
@@ -76,14 +77,17 @@ function VoiceNoteCard({
           <Typography.Text type="secondary">{size(note.sizeBytes)}</Typography.Text>
         </Flex>
         {note.status === 'READY' ? (
-          <VoiceNotePlayer
-            fileId={fileId}
-            note={note}
-            label={t('cases.voiceNotes.of', {
-              name: isolate(note.author.fullName),
-              date: isolate(format.dateTime(note.createdAt)),
-            })}
-          />
+          <>
+            <VoiceNotePlayer
+              fileId={fileId}
+              note={note}
+              label={t('cases.voiceNotes.of', {
+                name: isolate(note.author.fullName),
+                date: isolate(format.dateTime(note.createdAt)),
+              })}
+            />
+            <VoiceNoteTranscript fileId={fileId} note={note} canWrite={canWrite} />
+          </>
         ) : null}
         {note.status === 'QUARANTINED' || note.status === 'FAILED' ? (
           <Typography.Text type="secondary">

@@ -308,6 +308,10 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
         row(manager.officeId, { feature: 'CONTRACT_ANALYSIS' }),
         row(manager.officeId, { feature: 'CASE_QA' }),
         row(manager.officeId, { feature: 'CASE_QA' }),
+        // Transcription counts minutes (D-298): 61 + 50 billed seconds = 2 minutes; a failed one is not counted.
+        row(manager.officeId, { feature: 'TRANSCRIPTION', audioSeconds: 61 }),
+        row(manager.officeId, { feature: 'TRANSCRIPTION', audioSeconds: 50 }),
+        row(manager.officeId, { feature: 'TRANSCRIPTION', audioSeconds: 600, succeeded: false }),
         row(other.officeId),
       ],
     });
@@ -328,6 +332,7 @@ describe('subscriptions and entitlements (HTTP + PostgreSQL)', () => {
       aiThisMonth: 2,
       contractAnalysesThisMonth: 1,
       caseQuestionsThisMonth: 2,
+      transcriptionMinutesThisMonth: 2,
       aiResetsAt: mine.body.data.resetsAt,
     });
   });

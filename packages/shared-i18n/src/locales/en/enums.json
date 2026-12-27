@@ -345,5 +345,11 @@
     "READY": "Ready",
     "QUARANTINED": "Blocked",
     "FAILED": "Check failed"
+  },
+  "transcriptStatus": {
+    "NONE": "Not transcribed",
+    "PENDING": "Transcribing",
+    "DONE": "Transcribed",
+    "FAILED": "Transcription failed"
   }
 }

@@ -3,16 +3,29 @@ import { z } from 'zod';
 
 import { searchText } from './fields.js';
 
-export const SEARCH_TYPES = ['cases', 'clients', 'parties', 'documents', 'tasks'] as const;
+export const SEARCH_TYPES = [
+  'cases',
+  'clients',
+  'parties',
+  'documents',
+  'tasks',
+  'voiceNotes',
+] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
+/** The groups that search text (document text, voice note transcripts): the overlay's second step (D-240, D-298). */
+export const TEXT_SEARCH_TYPES = [
+  'documents',
+  'voiceNotes',
+] as const satisfies readonly SearchType[];
+
 /**
- * `GET /search` (D-167): at least 2 characters; `limit` is per group. `names` is every group but documents — the first
- * step of the overlay, whose document text follows as `type=documents` (D-240).
+ * `GET /search` (D-167): at least 2 characters; `limit` is per group. `names` is every group but the text ones — the
+ * first step of the overlay, whose text follows as `type=text` (documents and voice notes, D-240, D-298).
  */
 export const SearchQuerySchema = z.object({
   q: searchText(200).pipe(z.string().min(2, 'validation.tooShort')),
-  type: z.enum(['all', 'names', ...SEARCH_TYPES]).default('all'),
+  type: z.enum(['all', 'names', 'text', ...SEARCH_TYPES]).default('all'),
   limit: z.coerce.number().int().min(1).max(20).default(5),
 });
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
@@ -58,6 +71,13 @@ export const SearchResultsSchema = z.object({
         dueDate: z.iso.date().nullable(),
         file: FileRefSchema.nullable(),
       }),
+    ),
+    hasMore: z.boolean(),
+  }),
+  /** Voice notes whose transcript matched (D-298), with the matching words. */
+  voiceNotes: z.object({
+    items: z.array(
+      z.object({ id: z.uuid(), file: FileRefSchema, snippet: z.array(SnippetPartSchema) }),
     ),
     hasMore: z.boolean(),
   }),

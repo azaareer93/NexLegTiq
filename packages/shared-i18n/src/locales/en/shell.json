@@ -35,7 +35,8 @@
       "cases": "Cases",
       "clients": "Clients",
       "documents": "Documents",
-      "tasks": "Tasks"
+      "tasks": "Tasks",
+      "voiceNotes": "Voice notes"
     },
     "seeAll": "See all in {{group}}",
     "back": "Back to all results",

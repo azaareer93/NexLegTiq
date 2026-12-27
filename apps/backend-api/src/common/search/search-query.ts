@@ -15,6 +15,8 @@ export const SEARCH_TARGETS = {
   tasks: { table: 'tasks', trigram: 'nlq_normalize_ar(t."title")', recent: true },
   documents: { table: 'document_texts', trigram: null, recent: true },
   statements: { table: 'witness_statements', trigram: null },
+  // Transcripts (D-298): the vectors are null until a note is DONE, so other notes never match.
+  voiceNotes: { table: 'voice_notes', trigram: null },
 } as const;
 export type SearchTarget = keyof typeof SEARCH_TARGETS;
 
@@ -45,7 +47,7 @@ export interface SearchHit {
  * alias `t`, before the limit applies. Word matches rank `1 + ts_rank…` (> 1) and always come before trigram matches,
  * `word_similarity` (≤ 1), which fill the remaining places only (a typo, a partial name). Only the newest
  * `RANKED_CANDIDATES` word matches are ranked — of the newest `RECENT_WINDOW` rows first, for `recent` targets. `documents` returns
- * `document_texts.id` (one row per version), `statements` the statement id.
+ * `document_texts.id` (one row per version), `statements` the statement id, `voiceNotes` the voice note id.
  */
 export function searchQuery(
   target: SearchTarget,

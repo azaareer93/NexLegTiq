@@ -23,6 +23,7 @@ const SETTINGS_ROW = {
   enableAi: true,
   enableOcr: true,
   enableVisionOcr: false,
+  enableTranscription: false,
   enableProductAnalytics: true,
   fileNumberFormat: '{YEAR}-{TYPE}-{SEQ:5}',
   sessionIdleMinutes: 30,

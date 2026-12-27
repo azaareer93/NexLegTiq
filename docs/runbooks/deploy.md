@@ -66,6 +66,13 @@ Never turn on the orange-cloud proxy for a two-level name without an Advanced Ce
    office but the demo one (D-175). For a sales demo, use a **separate demo deployment** with its own database: set
    `SEED_DEMO=true` and `DEMO_PASSWORD`, run `seed-demo`; rebuild it with `demo-reset` using the migration (owner)
    database URL, since the app role may not delete audit rows.
+9. **Voice note transcription** (D-298) — off until the DPA lists Google Speech-to-Text and the beta offices were told
+   (legal-facts.md). Then, in a Google Cloud project: enable the Speech-to-Text API, **leave data logging off** (Speech-to-Text
+   → Data logging: it is off by default; switching it on lets Google keep the audio, which the legal texts rule out), and
+   create an API key restricted to the Speech-to-Text API that may call it in that project. Set `SPEECH_PROVIDER=google`,
+   `GOOGLE_SPEECH_CREDENTIALS`, `GOOGLE_SPEECH_PROJECT`, keep `GOOGLE_SPEECH_ENDPOINT=https://eu-speech.googleapis.com` and
+   `GOOGLE_SPEECH_LOCATION=eu`. The worker image has ffmpeg. Offices still opt in themselves (Settings → Defaults), on a
+   plan with the `transcription` flag and minutes.
 
 ## Normal deploy
 

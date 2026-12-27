@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -6,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Req,
 } from '@nestjs/common';
@@ -17,13 +19,29 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { DownloadLinkSchema, VoiceNoteSchema } from '@nexlegtiq/shared-contracts';
-import type { DownloadLink, VoiceNote } from '@nexlegtiq/shared-contracts';
+import {
+  AiJobAcceptedSchema,
+  DownloadLinkSchema,
+  TranscribeVoiceNoteRequestSchema,
+  UpdateVoiceNoteTranscriptRequestSchema,
+  VoiceNoteSchema,
+  VoiceNoteTranscriptSchema,
+} from '@nexlegtiq/shared-contracts';
+import type {
+  AiJobAccepted,
+  DownloadLink,
+  TranscribeVoiceNoteRequest,
+  UpdateVoiceNoteTranscriptRequest,
+  VoiceNote,
+  VoiceNoteTranscript,
+} from '@nexlegtiq/shared-contracts';
 import type { Request } from 'express';
 
+import { VoiceNoteTranscriptsService } from './transcription/voice-note-transcripts.service';
 import { VoiceNotesService } from './voice-notes.service';
 import { ResourceNotFoundException } from '../../common/errors/app.exception';
-import { ApiZodResponse } from '../../common/openapi/api-zod.decorators';
+import { ZodValidationPipe } from '../../common/http/zod-validation.pipe';
+import { ApiZodBody, ApiZodResponse } from '../../common/openapi/api-zod.decorators';
 import { RequireAnyPermission } from '../../common/rbac/permissions.decorator';
 
 const uuid = new ParseUUIDPipe({ exceptionFactory: () => new ResourceNotFoundException() });
@@ -35,7 +53,10 @@ const EDIT = ['edit:any:case', 'edit:assigned:case'] as const;
 @ApiBearerAuth('JWT')
 @Controller('cases/:id/voice-notes')
 export class VoiceNotesController {
-  constructor(private readonly notes: VoiceNotesService) {}
+  constructor(
+    private readonly notes: VoiceNotesService,
+    private readonly transcripts: VoiceNoteTranscriptsService,
+  ) {}
 
   @Get()
   @RequireAnyPermission(...READ)
@@ -89,6 +110,53 @@ export class VoiceNotesController {
     @Param('noteId', uuid) noteId: string,
   ): Promise<VoiceNote> {
     return this.notes.retry(fileId, noteId);
+  }
+
+  @Post(':noteId/transcript')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequireAnyPermission(...EDIT)
+  // Each request may send audio to the paid speech provider.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary:
+      'Transcribe a voice note (D-298): 202 with the job (the same job while one runs); not READY → 422 BIZ-015, quarantined → 422 STO-004, confidential → 422 BIZ-036, has a transcript → 422 BIZ-035, off for the office → 403 AI-005, plan → 403 AUTH-102/103',
+  })
+  @ApiZodBody(TranscribeVoiceNoteRequestSchema)
+  @ApiZodResponse(HttpStatus.ACCEPTED, AiJobAcceptedSchema)
+  transcribe(
+    @Param('id', uuid) fileId: string,
+    @Param('noteId', uuid) noteId: string,
+    @Body(new ZodValidationPipe(TranscribeVoiceNoteRequestSchema)) body: TranscribeVoiceNoteRequest,
+  ): Promise<AiJobAccepted> {
+    return this.transcripts.request(fileId, noteId, body);
+  }
+
+  @Get(':noteId/transcript')
+  @RequireAnyPermission(...READ)
+  @ApiOperation({ summary: "A voice note's transcript and its status (D-298)" })
+  @ApiZodResponse(HttpStatus.OK, VoiceNoteTranscriptSchema)
+  transcript(
+    @Param('id', uuid) fileId: string,
+    @Param('noteId', uuid) noteId: string,
+  ): Promise<VoiceNoteTranscript> {
+    return this.transcripts.get(fileId, noteId);
+  }
+
+  @Patch(':noteId/transcript')
+  @RequireAnyPermission(...EDIT)
+  @ApiOperation({
+    summary:
+      'Correct a transcript (its author, or OM/SL; audited); no transcript yet → 422 BIZ-035',
+  })
+  @ApiZodBody(UpdateVoiceNoteTranscriptRequestSchema)
+  @ApiZodResponse(HttpStatus.OK, VoiceNoteTranscriptSchema)
+  editTranscript(
+    @Param('id', uuid) fileId: string,
+    @Param('noteId', uuid) noteId: string,
+    @Body(new ZodValidationPipe(UpdateVoiceNoteTranscriptRequestSchema))
+    body: UpdateVoiceNoteTranscriptRequest,
+  ): Promise<VoiceNoteTranscript> {
+    return this.transcripts.update(fileId, noteId, body);
   }
 
   @Delete(':noteId')

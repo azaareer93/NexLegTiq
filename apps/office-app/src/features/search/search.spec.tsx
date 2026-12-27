@@ -49,9 +49,24 @@ const RESULTS: SearchResults = {
     items: [{ id: id(5), title: 'Draft the claim', status: 'TODO', dueDate: null, file: null }],
     hasMore: false,
   },
+  voiceNotes: {
+    items: [
+      {
+        id: id(6),
+        file: FILE,
+        snippet: [
+          { text: 'about the ', match: false },
+          { text: 'claim', match: true },
+        ],
+      },
+    ],
+    hasMore: false,
+  },
 };
 
-/** Answers like the API: `names` leaves documents empty, `documents` answers documents only (D-240). */
+/**
+ * Answers like the API: `names` leaves documents and voice notes empty, `text` answers only them (D-240, D-298).
+ */
 function serve(results: SearchResults = RESULTS) {
   const calls: URLSearchParams[] = [];
   server.use(
@@ -59,14 +74,15 @@ function serve(results: SearchResults = RESULTS) {
       const params = new URL(request.url).searchParams;
       calls.push(params);
       const type = params.get('type');
-      if (type === 'names') return ok({ ...results, documents: EMPTY });
-      if (type === 'documents') {
+      if (type === 'names') return ok({ ...results, documents: EMPTY, voiceNotes: EMPTY });
+      if (type === 'text') {
         return ok({
           cases: EMPTY,
           clients: EMPTY,
           parties: EMPTY,
           documents: results.documents,
           tasks: EMPTY,
+          voiceNotes: results.voiceNotes,
         });
       }
       return ok(results);
@@ -101,21 +117,25 @@ describe('search overlay (D-172)', () => {
       type(input, 'cl');
       type(input, 'claim');
       const list = await screen.findByTestId('search-option-cases-' + FILE.id);
-      // Names first, document text in a second request once typing has paused (D-240).
+      // Names first, document text and transcripts in a second request once typing has paused (D-240).
       expect(calls[0]?.get('type')).toBe('names');
       expect(calls[0]?.get('limit')).toBe('5');
       await screen.findByTestId('search-option-documents-' + id(4));
       expect(calls.map((c) => [c.get('q'), c.get('type')])).toEqual([
         ['claim', 'names'],
-        ['claim', 'documents'],
+        ['claim', 'text'],
       ]);
+      // A transcript's match names its file and shows the words found (D-298).
+      const voice = screen.getByTestId('search-option-voiceNotes-' + id(6));
+      expect(voice.textContent).toContain('2026-LIT-00001');
+      expect(voice.querySelector('mark')?.textContent).toBe('claim');
       expect(screen.queryByTestId('search-documents-pending')).toBeNull();
 
       const results = screen.getByTestId('search-results');
       const titles = within(results)
         .getAllByRole('group')
         .map((g) => g.getAttribute('aria-label'));
-      expect(titles).toEqual(['Cases', 'Clients', 'Documents', 'Tasks']);
+      expect(titles).toEqual(['Cases', 'Clients', 'Documents', 'Voice notes', 'Tasks']);
       expect(within(results).queryByText('Nour Trading')).toBeNull();
       expect(list.querySelector('[dir="ltr"]')?.textContent).toBe('2026-LIT-00001');
       expect(within(results).getByText('claim', { selector: 'mark' })).toBeTruthy();
@@ -197,13 +217,14 @@ describe('search overlay (D-172)', () => {
       const documentsHeld = new Promise<void>((resolve) => (answer = resolve));
       server.use(
         http.get(api('search'), async ({ request }) => {
-          if (new URL(request.url).searchParams.get('type') === 'documents') await documentsHeld;
+          if (new URL(request.url).searchParams.get('type') === 'text') await documentsHeld;
           return ok({
             cases: EMPTY,
             clients: EMPTY,
             parties: EMPTY,
             documents: EMPTY,
             tasks: EMPTY,
+            voiceNotes: EMPTY,
           });
         }),
       );
@@ -261,6 +282,7 @@ describe('search overlay (D-172)', () => {
         parties: EMPTY,
         documents: EMPTY,
         tasks: EMPTY,
+        voiceNotes: EMPTY,
       });
       signedIn({ uiLanguage: 'AR' });
       renderApp('/', 'ar');

@@ -23,10 +23,24 @@ export type AiJobHandler = (
 export class AiJobRegistry {
   private readonly handlers = new Map<string, AiJobHandler>();
   private readonly systemHandlers = new Map<string, SystemJobHandler>();
+  private readonly failureHandlers = new Map<string, AiJobFailureHandler>();
 
-  register(type: string, handler: AiJobHandler): void {
+  /**
+   * `onFailed` runs, in the job's office, after the job's last failed attempt (once the AiJob row is FAILED): for a
+   * feature that keeps the state on its own row too (a voice note's transcript, D-298).
+   */
+  register(
+    type: string,
+    handler: AiJobHandler,
+    options: { readonly onFailed?: AiJobFailureHandler } = {},
+  ): void {
     this.assertFree(type);
     this.handlers.set(type, handler);
+    if (options.onFailed) this.failureHandlers.set(type, options.onFailed);
+  }
+
+  onFailed(type: string): AiJobFailureHandler | undefined {
+    return this.failureHandlers.get(type);
   }
 
   /** Work the system starts on its own (embeddings, D-271): no AiJob row, no creator, nobody is told. */
@@ -51,6 +65,12 @@ export class AiJobRegistry {
     }
   }
 }
+
+/** Told a job's error code after its last failed attempt (D-298). */
+export type AiJobFailureHandler = (
+  data: Record<string, unknown>,
+  errorCode: string,
+) => Promise<void>;
 
 export type SystemJobHandler = (
   data: Record<string, unknown>,

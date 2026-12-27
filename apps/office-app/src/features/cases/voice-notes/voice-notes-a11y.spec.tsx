@@ -51,6 +51,8 @@ it.each(['en', 'ar'] as const)(
             author: { id: CASE_FILE.responsibleLawyer.id, fullName: 'Sami Nasser' },
             canDelete: true,
             canRetry: true,
+            transcriptErrorCode: null,
+            canTranscribe: false,
             createdAt: '2026-12-22T07:00:00.000Z',
           },
         ]),

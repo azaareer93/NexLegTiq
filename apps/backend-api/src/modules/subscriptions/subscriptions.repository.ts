@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { OfficeId } from '@nexlegtiq/shared-types';
 import { DEFAULT_TIME_ZONE } from '@nexlegtiq/shared-utils';
 
-import { OWN_QUOTA_FEATURES } from './entitlements';
+import { MINUTE_QUOTA_FEATURE, SEPARATELY_COUNTED_FEATURES } from './entitlements';
 import type { OwnQuotaFeature, SubscriptionRow } from './entitlements';
 import { PrismaService } from '../../database/prisma.service';
 
@@ -78,9 +78,26 @@ export class SubscriptionsRepository {
         succeeded: true,
         partial: false,
         createdAt: { gte: monthStart },
-        feature: feature ?? { notIn: [...OWN_QUOTA_FEATURES] },
+        feature: feature ?? { notIn: [...SEPARATELY_COUNTED_FEATURES] },
       },
     });
+  }
+
+  /**
+   * Audio seconds transcribed since `monthStart` (D-298): the billed seconds of successful transcriptions. A failed one
+   * was paid for too (its cost is on its row) but is not counted, as failed AI calls (D-144).
+   */
+  async transcribedSecondsSince(monthStart: Date): Promise<number> {
+    const { _sum } = await this.prisma.db.aiUsage.aggregate({
+      where: {
+        feature: MINUTE_QUOTA_FEATURE,
+        cached: false,
+        succeeded: true,
+        createdAt: { gte: monthStart },
+      },
+      _sum: { audioSeconds: true },
+    });
+    return _sum.audioSeconds ?? 0;
   }
 
   /** The office's IANA time zone (D-125), which decides when its month starts. */

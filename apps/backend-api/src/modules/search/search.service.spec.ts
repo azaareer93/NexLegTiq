@@ -44,6 +44,7 @@ const TABLES: [string, string][] = [
   ['FROM "parties" t', 'parties'],
   ['FROM "document_texts" t', 'texts'],
   ['FROM "tasks" t', 'tasks'],
+  ['FROM "voice_notes" t', 'voiceNotes'],
 ];
 
 function build(ctx: Ctx, rows: Partial<Record<string, unknown[]>> = {}) {
@@ -69,6 +70,7 @@ function build(ctx: Ctx, rows: Partial<Record<string, unknown[]>> = {}) {
     documentText: model('texts'),
     document: model('documents'),
     task: model('tasks'),
+    voiceNote: model('voiceNotes'),
   };
   const access = { visibleWhere: () => ({}) };
   const service = new SearchService(
@@ -127,6 +129,43 @@ describe('SearchService (D-167)', () => {
     expect(db.party.findMany).not.toHaveBeenCalled();
     await service.search({ q: 'rent', type: 'tasks', limit: 5 });
     expect(db.legalFile.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('should search document text and voice note transcripts for text, and only them (D-240, D-298)', async () => {
+    const { service, db } = build(ctxOf('LAWYER'), {
+      voiceNotesHits: [hit('v2'), hit('v1')],
+      voiceNotes: [
+        { id: 'v1', file: FILE },
+        { id: 'v2', file: FILE },
+      ],
+      snippets: [{ id: 'v2', headline: `the ${START}rent${STOP} is due` }],
+    });
+    const found = await service.search({ q: 'rent', type: 'text', limit: 5 });
+    const sql = db.$queryRaw.mock.calls.map(([query]) => ('sql' in query ? query.sql : ''));
+    expect(sql.some((s) => s.includes('FROM "voice_notes" t'))).toBe(true);
+    expect(sql.some((s) => s.includes('FROM "document_texts" t'))).toBe(true);
+    expect(sql.some((s) => s.includes('FROM "legal_files" t'))).toBe(false);
+    // Only DONE transcripts, a confidential one only for the file's people (the SQL and the Prisma re-check).
+    const voiceSql = sql.find((s) => s.includes('FROM "voice_notes" t')) ?? '';
+    expect(voiceSql).toContain(`t."transcript_status" = 'DONE'`);
+    expect(voiceSql).toContain('t."is_confidential"');
+    const where = (db.voiceNote.findMany.mock.calls[0] as unknown as [{ where: unknown }])[0].where;
+    expect(JSON.stringify(where)).toContain('"isConfidential":false');
+    expect(found.voiceNotes.items).toEqual([
+      {
+        id: 'v2',
+        file: FILE,
+        snippet: [
+          { text: 'the ', match: false },
+          { text: 'rent', match: true },
+          { text: ' is due', match: false },
+        ],
+      },
+      { id: 'v1', file: FILE, snippet: [] },
+    ]);
+    const names = build(ctxOf('LAWYER'), { voiceNotesHits: [hit('v1')] });
+    await names.service.search({ q: 'rent', type: 'names', limit: 5 });
+    expect(names.db.voiceNote.findMany).not.toHaveBeenCalled();
   });
 
   it('should search every group but document text for names (D-240)', async () => {

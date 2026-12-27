@@ -44,7 +44,7 @@ export interface AiCompletion {
   readonly costUsd?: string;
 }
 
-export type ProviderName = 'openai' | 'gemini' | 'perplexity' | 'fake';
+export type ProviderName = 'openai' | 'gemini' | 'perplexity' | 'google-speech' | 'fake';
 
 export interface AiProvider {
   readonly name: ProviderName;

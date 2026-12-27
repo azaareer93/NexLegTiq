@@ -4,6 +4,8 @@ import type { DownloadLink, VoiceNote } from '@nexlegtiq/shared-contracts';
 import type { Request } from 'express';
 import { ClsService } from 'nestjs-cls';
 
+import { mayTranscribe } from './transcription/transcript-state';
+import { TranscriptionAccess } from './transcription/transcription-access';
 import { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
 import {
@@ -38,6 +40,7 @@ const SELECT = {
   status: true,
   isConfidential: true,
   transcriptStatus: true,
+  transcriptErrorCode: true,
   storageKey: true,
   createdAt: true,
   updatedAt: true,
@@ -68,17 +71,37 @@ export class VoiceNotesService {
     private readonly queues: QueueProducer,
     private readonly audit: AuditService,
     private readonly timeline: TimelineService,
+    private readonly transcription: TranscriptionAccess,
   ) {}
 
   async list(fileId: string): Promise<VoiceNote[]> {
     await this.access.assertFileAccess(fileId, 'read');
-    const rows = await this.prisma.db.voiceNote.findMany({
-      where: await this.visibleWhere(fileId),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: LIMIT,
-      select: SELECT,
+    const [rows, transcribes] = await Promise.all([
+      this.prisma.db.voiceNote.findMany({
+        where: await this.visibleWhere(fileId),
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: LIMIT,
+        select: SELECT,
+      }),
+      this.callerTranscribes(fileId),
+    ]);
+    return rows.map((row) => this.toVoiceNote(row, transcribes));
+  }
+
+  /**
+   * Whether the caller may ask for transcripts on this file at all (D-298): the office, its plan and the deployment
+   * allow it, and the caller may write on the file (an edit permission, the file not archived).
+   */
+  private async callerTranscribes(fileId: string): Promise<boolean> {
+    const permissions = this.cls.get('permissions') ?? [];
+    const writes = permissions.some((p) => p === 'edit:any:case' || p === 'edit:assigned:case');
+    if (!writes || !permissions.includes('use:ai')) return false;
+    const file = await this.prisma.db.legalFile.findFirst({
+      where: { id: fileId },
+      select: { status: true },
     });
-    return rows.map((row) => this.toVoiceNote(row));
+    if (!file || file.status === 'ARCHIVED') return false;
+    return this.transcription.available();
   }
 
   async create(fileId: string, req: Request): Promise<VoiceNote> {
@@ -270,7 +293,7 @@ export class VoiceNotesService {
     return row.author.id === userId || role === 'OFFICE_MANAGER' || role === 'SENIOR_LAWYER';
   }
 
-  private toVoiceNote(row: Row): VoiceNote {
+  private toVoiceNote(row: Row, transcribes = false): VoiceNote {
     const {
       originalFilename,
       storageKey: _key,
@@ -285,6 +308,7 @@ export class VoiceNotesService {
       sizeBytes: Number(sizeBytes),
       canDelete: this.mayDelete(row),
       canRetry: mayRetry(row),
+      canTranscribe: transcribes && mayTranscribe(row),
       createdAt: createdAt.toISOString(),
     };
   }

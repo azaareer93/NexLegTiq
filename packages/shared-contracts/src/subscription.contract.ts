@@ -88,6 +88,8 @@ export const OfficeSubscriptionSchema = z.object({
       aiThisMonth: count,
       contractAnalysesThisMonth: count,
       caseQuestionsThisMonth: count,
+      /** Whole minutes of audio transcribed this month (D-298), against `transcriptionMinutesMonthly`. */
+      transcriptionMinutesThisMonth: count,
       aiResetsAt: z.iso.datetime(),
     })
     .nullable(),

@@ -345,5 +345,11 @@
     "READY": "جاهزة",
     "QUARANTINED": "محجوبة",
     "FAILED": "تعذّر الفحص"
+  },
+  "transcriptStatus": {
+    "NONE": "غير مفرّغة",
+    "PENDING": "قيد التفريغ",
+    "DONE": "مفرّغة",
+    "FAILED": "تعذّر التفريغ"
   }
 }

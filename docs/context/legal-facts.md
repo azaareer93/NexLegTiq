@@ -16,6 +16,7 @@
 | Static web apps (office app, portal, admin panel) are served by **Cloudflare Pages** (a global CDN — static files only, no customer data) | Fact (D-020, `ops-security.md`) |
 | AI text providers (OpenAI, Google Gemini) process redacted text **outside the EU** (their API endpoints are not EU-pinned: `api.openai.com`, `generativelanguage.googleapis.com`) | Fact — the transfer and its safeguard must be disclosed; **pending owner** (see §5) |
 | Google Vision (opt-in OCR) is called on the **EU endpoint** `eu-vision.googleapis.com` **by default**; production only refuses hosts outside `https://*.googleapis.com`, so a global or US endpoint is possible by configuration | Fact (D-142, `GOOGLE_VISION_ENDPOINT`); the text may say "EU endpoint" only while the deployment keeps the default |
+| Google Cloud Speech-to-Text (opt-in voice note transcription) is called on the **EU multi-region** endpoint `eu-speech.googleapis.com`, location `eu`, **by default**; as for Vision, production only refuses hosts outside `https://*.googleapis.com` | Fact (D-298, `GOOGLE_SPEECH_ENDPOINT` / `GOOGLE_SPEECH_LOCATION`); the text may say "processed in the EU" only while the deployment keeps the default |
 
 ## 2. Sub-processors actually used by the code
 
@@ -33,12 +34,14 @@ and must be removed, or named only once it is contracted.
 | **OpenAI** (API) | PII-pseudonymized text of documents/hearings (§3) | only when AI is configured, in the plan and on for the office | Use: Fact (code sends `store: false`). Zero retention: **pending owner** — an account agreement with OpenAI (owner 7A, 2026-11-10) |
 | **Google Gemini** (API, paid account) | the same pseudonymized text, as primary or fallback provider | as above | Use: Fact. Paid account excluding training: **owner commitment** (7A) — nothing in the code enforces it |
 | **Google Cloud Vision** | **unredacted scan images** (scans cannot be redacted) | only offices that switch on `enableVisionOcr` (default off), on a plan with the `googleVisionOcr` flag and a page budget; never documents **the office has marked confidential** (no automatic detection) | Fact (D-142; owner 7A: listed as "only for offices that switch it on") |
+| **Google Cloud Speech-to-Text** (v2, EU) | **unredacted voice note audio** (audio cannot be redacted), in chunks of at most 55 seconds | only offices that switch on `enableTranscription` (default off), on a plan with the `transcription` flag and minutes, when a person asks for a transcript; never voice notes **marked confidential** | Use: Fact (D-298; owner's answers on MVP-196, 2026-12-25). Before enabling: add it to the **DPA** and **notify the beta offices** — **pending owner** (`SPEECH_PROVIDER` stays `none` until then) |
 | **Perplexity** (Agent API, US) | the **redacted** text of a general legal-research question (no case data), for a web search | only when the platform sets `AI_RESEARCH_PROVIDER=perplexity` (default `none`, D-256) and AI is on for the office | Use: Fact (code sends `store: false`). Zero retention, DPA entry with SCCs and FAQ: **pending owner** — the switch stays off until then (owner, 2026-11-27) |
 | Cloudflare Pages | none (static files; visitors' IP addresses in its logs) | always | Fact |
 | Error monitoring (Sentry), uptime monitor, log sink | — | **not integrated yet** (no SDK in the code) | Listed only when the monitoring story ships |
 | Payment processors | — | **none**: payments are recorded by hand with numbered receipts (D-174) | Card/wallet processors are Phase 4 |
 
-Not sub-processors (run inside our own containers): ClamAV (upload scanning), Tesseract (OCR), Chromium (PDFs).
+Not sub-processors (run inside our own containers): ClamAV (upload scanning), Tesseract (OCR), Chromium (PDFs), ffmpeg
+(decoding and cutting voice notes before transcription).
 
 ## 3. AI data handling (D-057, D-131, D-142)
 
@@ -57,6 +60,12 @@ Not sub-processors (run inside our own containers): ClamAV (upload scanning), Te
   (never the redacted values).
 - Google Vision receives the page images themselves (unredacted), only under the opt-in above; the transfer disclosure
   (§1, pending owner) covers Vision as well as the text providers.
+- **Voice note transcription (D-298).** Google Speech-to-Text receives the audio itself (no PII can be removed from audio
+  first), only under the opt-in above. **No retention at the provider:** each chunk is sent inline to the synchronous
+  `recognize` method — no Cloud Storage bucket, no long-running operation — and Speech-to-Text keeps neither audio nor
+  transcript unless *data logging* is switched on for the Google Cloud project. Data logging is off by default and **must
+  stay off** (an ops duty: `deploy.md`; nothing in the code can check it). The transcript is stored with the voice note,
+  editable, and deleted with it; `AiUsage` keeps the billed seconds and cost, never the text.
 
 ## 4. Retention — implemented vs promised
 

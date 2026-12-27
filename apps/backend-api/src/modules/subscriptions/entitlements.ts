@@ -37,6 +37,18 @@ export const OWN_AI_QUOTAS = {
 export type OwnQuotaFeature = keyof typeof OWN_AI_QUOTAS;
 export const OWN_QUOTA_FEATURES = Object.keys(OWN_AI_QUOTAS) as readonly OwnQuotaFeature[];
 
+/**
+ * Transcription (D-298) is counted in audio minutes against `transcriptionMinutesMonthly`: the billed seconds of its
+ * successful AiUsage rows, summed, rounded up to whole minutes.
+ */
+export const MINUTE_QUOTA_FEATURE = 'TRANSCRIPTION' as const satisfies GatedAiFeature;
+
+/** Features counted against a quota of their own, never against the shared `aiQuotaMonthly` (D-297, D-298). */
+export const SEPARATELY_COUNTED_FEATURES: readonly string[] = [
+  ...OWN_QUOTA_FEATURES,
+  MINUTE_QUOTA_FEATURE,
+];
+
 /** The usage feature, if it has a quota of its own (D-297). */
 export function ownQuotaFeature(feature: string | undefined): OwnQuotaFeature | undefined {
   return feature !== undefined && Object.hasOwn(OWN_AI_QUOTAS, feature)

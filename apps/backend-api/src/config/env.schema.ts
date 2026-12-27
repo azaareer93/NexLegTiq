@@ -5,6 +5,7 @@ import { ENCRYPTION_ENV, retiredKeysValid } from './encryption-env';
 import { parseIpEntry } from './ip-entry';
 import { MONITORING_ENV } from './monitoring-env';
 import { RECEIPT_ENV } from './receipt-env';
+import * as speech from './speech-env';
 
 const port = z.coerce.number().int().min(1).max(65_535);
 const csv = z.string().transform((value) =>
@@ -132,6 +133,7 @@ const EnvObject = z.object({
   OCR_VISION_MIN_CONFIDENCE: z.coerce.number().min(0).max(100).default(70),
   // USD per 1,000 pages, for the cost logged per document.
   GOOGLE_VISION_PRICE_PER_1000_PAGES: z.coerce.number().min(0).default(1.5),
+  ...speech.SPEECH_ENV,
   // Headless Chromium that prints invoice PDFs in the worker (D-171): the worker image installs `chromium`.
   PDF_CHROMIUM_PATH: z.string().trim().min(1).default('chromium'),
   ...RECEIPT_ENV,
@@ -222,6 +224,7 @@ const PRODUCTION_RULES: readonly (readonly [keyof RawEnv, (env: RawEnv) => boole
       !new URL(env.GOOGLE_VISION_ENDPOINT).hostname.endsWith('.googleapis.com'),
     'must be an https://*.googleapis.com endpoint in production',
   ],
+  ...speech.SPEECH_PRODUCTION_RULES,
   [
     'SMTP_REQUIRE_TLS',
     (env) => env.SMTP_REQUIRE_TLS === false && !env.SMTP_SECURE,
@@ -243,6 +246,7 @@ const secretsOf = (env: RawEnv): Record<string, string> => ({
   GEMINI_API_KEY: env.GEMINI_API_KEY ?? '',
   PERPLEXITY_API_KEY: env.PERPLEXITY_API_KEY ?? '',
   GOOGLE_VISION_CREDENTIALS: env.GOOGLE_VISION_CREDENTIALS ?? '',
+  GOOGLE_SPEECH_CREDENTIALS: env.GOOGLE_SPEECH_CREDENTIALS ?? '',
 });
 
 /** Every variable the backend reads; `.env.example` must document each of them (asserted in env.schema.spec.ts). */
@@ -285,6 +289,7 @@ export const EnvSchema = EnvObject.refine(
       });
     }
   })
+  .refine(speech.speechCredentialsPresent, speech.SPEECH_CREDENTIALS_ISSUE)
   .refine((env) => env.AI_EMBEDDING_PROVIDER !== 'openai' || env.OPENAI_API_KEY !== undefined, {
     message: 'is required for openai embeddings',
     path: ['OPENAI_API_KEY'],

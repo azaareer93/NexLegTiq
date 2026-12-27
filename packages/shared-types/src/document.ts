@@ -67,7 +67,11 @@ export const VOICE_NOTE_STATUSES = ['SCANNING', 'READY', 'QUARANTINED', 'FAILED'
 export type VoiceNoteStatus = (typeof VOICE_NOTE_STATUSES)[number];
 
 /** A voice note's transcript (D-291): NONE until transcription exists; that story adds its own states. Mirrors the Prisma enum. */
-export const TRANSCRIPT_STATUSES = ['NONE'] as const;
+/**
+ * A voice note's transcript (D-291, D-298): NONE until someone asks; PENDING while the job runs; DONE with the text (editable);
+ * FAILED with the job's error code (it can be asked again). Mirrors the Prisma enum.
+ */
+export const TRANSCRIPT_STATUSES = ['NONE', 'PENDING', 'DONE', 'FAILED'] as const;
 export type TranscriptStatus = (typeof TRANSCRIPT_STATUSES)[number];
 
 /** A portal conversation (D-280): CLOSED is read-only for both sides. Mirrors the Prisma enum. */

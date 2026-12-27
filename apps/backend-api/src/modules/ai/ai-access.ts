@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { AiFinalException, AiProviders } from './ai-providers';
+import { SpeechProviders } from './speech-providers';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../database/prisma.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
@@ -16,10 +17,13 @@ export class AiAccess {
     private readonly providers: AiProviders,
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly speech: SpeechProviders,
   ) {}
 
   /** Everything, before work is queued. `feature`: the usage feature, for its plan flag and quota (D-297). */
-  async assertAvailable(options: { research?: boolean; feature?: string } = {}): Promise<void> {
+  async assertAvailable(
+    options: { research?: boolean; speech?: boolean; feature?: string } = {},
+  ): Promise<void> {
     await this.assertEnabled(options);
     await this.assertQuota(options.feature);
   }
@@ -31,14 +35,23 @@ export class AiAccess {
   async assertEnabled({
     research = false,
     embedding = false,
+    speech = false,
     feature,
-  }: { research?: boolean; embedding?: boolean; feature?: string } = {}): Promise<void> {
-    // Research (D-256) and embeddings (D-271) run on their own providers: the summary chain may be off.
+  }: {
+    research?: boolean;
+    embedding?: boolean;
+    speech?: boolean;
+    feature?: string;
+  } = {}): Promise<void> {
+    // Research (D-256), embeddings (D-271) and transcription (D-298) run on their own providers: the summary chain may
+    // be off.
     const configured = research
       ? this.providers.researchConfigured
       : embedding
         ? this.providers.embeddingModel !== null
-        : this.providers.configured;
+        : speech
+          ? this.speech.configured
+          : this.providers.configured;
     if (!configured) {
       throw new AiFinalException('AI-001', 'No AI provider is configured');
     }

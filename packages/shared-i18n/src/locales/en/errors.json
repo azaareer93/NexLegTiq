@@ -54,6 +54,8 @@
   "BIZ-032": "This conversation is closed, or the client can no longer read it.",
   "BIZ-033": "A conversation is closed with its file and reopened only once the file is open again.",
   "BIZ-034": "This file's documents are not ready for questions yet. Try again later, and contact us if it continues.",
+  "BIZ-035": "This voice note is already being transcribed or has a transcript, or it has no transcript to edit yet.",
+  "BIZ-036": "Confidential voice notes are never sent for transcription.",
   "DB-001": "Something went wrong while saving. Try again.",
   "EXT-001": "The email could not be sent. Try again later.",
   "EXT-002": "Text recognition is unavailable right now. Try again later.",

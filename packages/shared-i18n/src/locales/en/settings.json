@@ -78,7 +78,9 @@
     "enableProductAnalytics": "Product usage statistics",
     "enableProductAnalyticsHint": "Helps us improve NexLegTiq: we count steps such as opening a first case per office, in our own database. Never names, emails, case details or document content, and nothing is shared with third parties.",
     "enableVisionOcr": "Google Vision for hard-to-read scans",
-    "enableVisionOcrHint": "Scans that our own text recognition reads poorly are sent to Google Cloud Vision (EU). Only on plans that include it, within the monthly page allowance. Confidential documents are never sent."
+    "enableVisionOcrHint": "Scans that our own text recognition reads poorly are sent to Google Cloud Vision (EU). Only on plans that include it, within the monthly page allowance. Confidential documents are never sent.",
+    "enableTranscription": "Voice note transcription",
+    "enableTranscriptionHint": "Voice notes are sent to Google Cloud Speech-to-Text (EU) when someone asks for a transcript. Audio cannot have names removed first, and Google does not keep it. Only on plans that include it, within the monthly minutes. Confidential voice notes are never sent."
   },
   "security": {
     "title": "Security",

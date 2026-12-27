@@ -226,6 +226,35 @@ export class AppConfig {
     };
   }
 
+  /** Voice note transcription (D-298); null when off (`SPEECH_PROVIDER=none`). */
+  get speech(): SpeechConfig | null {
+    const env = this.#env;
+    const common = {
+      model: env.GOOGLE_SPEECH_MODEL,
+      languages: { AR: env.GOOGLE_SPEECH_LANGUAGE_AR, EN: env.GOOGLE_SPEECH_LANGUAGE_EN },
+      pricePerMinute: env.GOOGLE_SPEECH_PRICE_PER_MINUTE,
+      maxSeconds: env.TRANSCRIPTION_MAX_SECONDS,
+    };
+    if (env.SPEECH_PROVIDER === 'fake') return { provider: 'fake', ...common };
+    if (
+      env.SPEECH_PROVIDER !== 'google' ||
+      !env.GOOGLE_SPEECH_CREDENTIALS ||
+      !env.GOOGLE_SPEECH_PROJECT
+    ) {
+      return null;
+    }
+    return {
+      provider: 'google',
+      ...common,
+      google: {
+        apiKey: env.GOOGLE_SPEECH_CREDENTIALS,
+        project: env.GOOGLE_SPEECH_PROJECT,
+        endpoint: env.GOOGLE_SPEECH_ENDPOINT.replace(/\/+$/, ''),
+        location: env.GOOGLE_SPEECH_LOCATION,
+      },
+    };
+  }
+
   get clamav(): { readonly host: string; readonly port: number } {
     return { host: this.#env.CLAMAV_HOST, port: this.#env.CLAMAV_PORT };
   }
@@ -275,6 +304,23 @@ export class AppConfig {
 }
 
 export type AiProviderName = Env['AI_PRIMARY_PROVIDER'];
+
+/** The speech provider of voice note transcription (D-298). */
+export interface SpeechConfig {
+  readonly provider: 'google' | 'fake';
+  readonly model: string;
+  /** BCP-47 locale per language a caller may ask for; AUTO sends both. */
+  readonly languages: { readonly AR: string; readonly EN: string };
+  readonly pricePerMinute: number;
+  /** Longer audio is refused (AI-003). */
+  readonly maxSeconds: number;
+  readonly google?: {
+    readonly apiKey: string;
+    readonly project: string;
+    readonly endpoint: string;
+    readonly location: string;
+  };
+}
 
 export interface AiConfig {
   readonly primary: AiProviderName;

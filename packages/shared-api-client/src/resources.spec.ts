@@ -557,6 +557,7 @@ describe('officesApi', () => {
         aiThisMonth: 0,
         contractAnalysesThisMonth: 0,
         caseQuestionsThisMonth: 0,
+        transcriptionMinutesThisMonth: 0,
         aiResetsAt: '2026-10-31T22:00:00.000Z',
       },
     };
@@ -594,6 +595,7 @@ describe('officesApi', () => {
       enableAi: true,
       enableOcr: true,
       enableVisionOcr: false,
+      enableTranscription: false,
       enableProductAnalytics: true,
       fileNumberFormat: '{YEAR}-{TYPE}-{SEQ:5}',
       sessionIdleMinutes: 30,

@@ -48,6 +48,8 @@ import { ReminderProcessor } from '../modules/sessions/workers/reminder.processo
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module';
 import { TaskReminders } from '../modules/tasks/task-reminders';
 import { TimelineModule } from '../modules/timeline/timeline.module';
+import { TranscriptionAccess } from '../modules/voice-notes/transcription/transcription-access';
+import { VoiceNoteTranscriber } from '../modules/voice-notes/transcription/voice-note-transcriber';
 import { VoiceNoteScan } from '../modules/voice-notes/voice-note-scan';
 
 /**
@@ -101,6 +103,8 @@ import { VoiceNoteScan } from '../modules/voice-notes/voice-note-scan';
     DocumentScan,
     ClientUploadScan,
     VoiceNoteScan,
+    TranscriptionAccess,
+    VoiceNoteTranscriber,
     DocumentExtraction,
     ClamavScanner,
     GeneratedDocumentBuilder,

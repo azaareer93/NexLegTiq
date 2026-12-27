@@ -1,5 +1,16 @@
-import { DownloadLinkSchema, VoiceNoteSchema } from '@nexlegtiq/shared-contracts';
-import type { DownloadLink, VoiceNote } from '@nexlegtiq/shared-contracts';
+import {
+  AiJobAcceptedSchema,
+  DownloadLinkSchema,
+  VoiceNoteSchema,
+  VoiceNoteTranscriptSchema,
+} from '@nexlegtiq/shared-contracts';
+import type {
+  AiJobAccepted,
+  DownloadLink,
+  TranscriptionLanguage,
+  VoiceNote,
+  VoiceNoteTranscript,
+} from '@nexlegtiq/shared-contracts';
 
 import type { ApiClient } from './api-client.js';
 
@@ -46,5 +57,22 @@ export function voiceNotesApi(client: ApiClient, fileId: string) {
     retry: (id: string): Promise<VoiceNote> =>
       client.request({ method: 'POST', path: `${path(id)}/retry` }, VoiceNoteSchema),
     remove: (id: string): Promise<void> => client.request({ method: 'DELETE', path: path(id) }),
+    /** Asks for a transcript (D-298): 202 with the job; the note shows PENDING until it is DONE or FAILED. */
+    transcribe: (id: string, language: TranscriptionLanguage): Promise<AiJobAccepted> =>
+      client.request(
+        { method: 'POST', path: `${path(id)}/transcript`, body: { language } },
+        AiJobAcceptedSchema,
+      ),
+    transcript: (id: string, signal?: AbortSignal): Promise<VoiceNoteTranscript> =>
+      client.request(
+        { method: 'GET', path: `${path(id)}/transcript`, signal },
+        VoiceNoteTranscriptSchema,
+      ),
+    /** Its author, OM or SL correct the text (audited); 422 BIZ-035 without a transcript. */
+    updateTranscript: (id: string, text: string): Promise<VoiceNoteTranscript> =>
+      client.request(
+        { method: 'PATCH', path: `${path(id)}/transcript`, body: { text } },
+        VoiceNoteTranscriptSchema,
+      ),
   };
 }

@@ -9,7 +9,7 @@
 - **Office** — name, registrationNumber, taxId, phone, email, address, website, `jurisdiction: Jurisdiction`
   (default PALESTINE), `accountType: SOLO|FIRM|CORPORATE` (signup, D-083), `defaultLanguage: AR|EN|BILINGUAL`, `currency` (ISO), `timezone` (default Asia/Hebron),
   `isActive`. Settings live in **OfficeSettings** 🔒 (typed columns, not key/value): courtReminderDays int[] (7,3,1),
-  taskReminderDays, defaultBillingRate, defaultBillingMethod, taxRatePercent, enableAI, enableOCR, enableVisionOcr (D-142),
+  taskReminderDays, defaultBillingRate, defaultBillingMethod, taxRatePercent, enableAI, enableOCR, enableVisionOcr (D-142), enableTranscription (D-298),
   fileNumberFormat, sessionIdleMinutes, auditRetentionDays (≥365).
 - **Plan** (platform; limits incl. `ocrPagesMonthly`, the Google Vision page budget, D-142) / **Subscription** 🔒 — D-005.
 - **PlatformPayment** 🔒 (a manual payment to the platform with its `RCT-{YEAR}-{SEQ:4}` receipt; voided, never deleted) / **ReceiptNumberSequence** (platform, per year) — D-174.
@@ -53,7 +53,9 @@
 - **FileNumberSequence** 🔒 (officeId, year, typeCode, lastValue) — keyed by what the format shows (D-095).
 - **FileNote** 🔒 — fileId?, clientId?, authorId, body, isConfidential (encrypted when confidential), pinned.
 - **VoiceNote** 🔒 (D-291) — fileId, authorId, originalFilename, mimeType, sizeBytes, durationSeconds? (browser-measured),
-  checksumSha256, storageKey, `status: SCANNING|READY|QUARANTINED|FAILED`, isConfidential, `transcriptStatus: NONE`.
+  checksumSha256, storageKey, `status: SCANNING|READY|QUARANTINED|FAILED`, isConfidential,
+  `transcriptStatus: NONE|PENDING|DONE|FAILED` with transcriptText?, transcriptLanguage?, transcriptErrorCode?,
+  transcriptSeconds?, transcriptJobId?, transcribedAt?, transcriptEditedAt?/ById? and search vectors (D-298).
 - **CaseTimelineEvent** 🔒 — fileId, `eventType` (FILE_OPENED, FILE_CLOSED, FILE_REOPENED, FILE_REASSIGNED,
   SESSION_CREATED, SESSION_UPDATED, DOCUMENT_UPLOADED, DOCUMENT_SHARED, TASK_COMPLETED, PARTY_ADDED,
   WITNESS_STATEMENT_ADDED, SUMMARY_GENERATED, INVOICE_SENT, INVOICE_PAID, …), sourceType, sourceId (uuid),
@@ -128,7 +130,7 @@
   droppedClauses, model, provider, promptVersion, chunks, regeneration, aiJobId?, createdById; append-only (D-282).
 - **AiJob** 🔒 — type, sourceType, sourceId, status QUEUED|RUNNING|SUCCEEDED|FAILED, errorCode, attempts, result (ids only),
   dedupeKey? (one live job per key, D-148), createdById, startedAt, finishedAt; the row id is the queue job id (D-130).
-- **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded
+- **AiUsage** 🔒 — feature, provider, model, inputTokens, outputTokens, costUsd Decimal(10,6), durationMs, cached, succeeded, audioSeconds? (billed seconds for TRANSCRIPTION, D-298)
   (D-144), partial (D-148), redactionStats (D-131), userId.
 - **LocalCourtProcess** (reference, D-037/D-273) — officeId? (null = platform row), jurisdiction, courtType, fileType?
   (code, null = any), nameAr, nameEn, isActive, steps JSON `[{id, nameAr, nameEn, description?, typicalDurationDays}]`.

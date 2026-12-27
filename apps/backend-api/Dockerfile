@@ -4,7 +4,8 @@
 #   docker build -f apps/backend-api/Dockerfile --target worker -t nexlegtiq-backend-api-worker .
 #   docker build -f apps/backend-api/Dockerfile --target migrate -t nexlegtiq-migrate .
 # runtime: the HTTP API (default command).
-# worker: the runtime plus Tesseract (ara+eng) and poppler for OCR (D-139), started with `node --enable-source-maps worker.js`.
+# worker: the runtime plus Tesseract (ara+eng) and poppler for OCR (D-139) and ffmpeg for transcription (D-298), started
+# with `node --enable-source-maps worker.js`.
 # migrate: one-off `prisma migrate deploy` + reference data (plans), run with the migrator role before each rollout.
 ARG NODE_IMAGE=node:22-bookworm-slim
 
@@ -42,11 +43,11 @@ CMD ["node", "--enable-source-maps", "main.js"]
 
 # OCR tools and Chromium only where jobs run, so the API image stays small (D-103). Debian's tesseract-ocr brings eng
 # and osd (the orientation model `--psm 1` uses); ara is added. Chromium prints invoice PDFs (D-171); the template embeds
-# its fonts, so no font packages are needed.
+# its fonts, so no font packages are needed. ffmpeg decodes and cuts voice notes for transcription (D-298).
 FROM runtime AS worker
 USER root
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ara poppler-utils chromium \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ara poppler-utils chromium ffmpeg \
  && rm -rf /var/lib/apt/lists/*
 USER node
 CMD ["node", "--enable-source-maps", "worker.js"]
