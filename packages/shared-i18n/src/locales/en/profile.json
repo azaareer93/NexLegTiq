@@ -1,0 +1,82 @@
+{
+  "title": "My account",
+  "personal": {
+    "title": "Personal details",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "email": "Email",
+    "emailHint": "Your sign-in email is changed by the office manager."
+  },
+  "avatar": {
+    "title": "Picture",
+    "upload": "Upload a picture",
+    "remove": "Remove",
+    "hint": "PNG or JPEG. It is cropped to a square and made smaller before upload.",
+    "uploaded": "Picture updated",
+    "removed": "Picture removed",
+    "alt": "Picture of {{name}}",
+    "unreadable": "This image could not be read."
+  },
+  "preferences": {
+    "title": "Language and display",
+    "language": "Interface language",
+    "timezone": "My time zone",
+    "timezoneOffice": "Office's time zone ({{zone}})",
+    "timezoneHint": "Used for what is sent to you, like hearing reminder emails. Dates on screen stay in the office's time zone so everyone sees the same times.",
+    "digits": "Digits"
+  },
+  "password": {
+    "title": "Password",
+    "current": "Current password",
+    "next": "New password",
+    "confirm": "Confirm new password",
+    "submit": "Change password",
+    "changed": "Password changed. Your other sessions were signed out."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "category": "Notify me about",
+    "inApp": "In the app",
+    "email": "By email",
+    "noEmail": "Not sent by email",
+    "hint": "Turned-off notifications are not shown or sent. Anything important to a file stays on its timeline.",
+    "switchLabel": "{{category}} — {{channel}}"
+  },
+  "myData": {
+    "title": "Your data",
+    "hint": "Download your own data: your profile, tasks, time entries, notes and the record of your actions, as a JSON file.",
+    "download": "Download my data"
+  },
+  "calendar": {
+    "title": "Calendar subscription",
+    "hint": "Add your hearings to Google, Outlook or Apple Calendar with a private link. Your calendar app refreshes it by itself; Google can take up to a day.",
+    "includeTasks": "Include the due dates of my open tasks",
+    "includeClientNames": "Show the client's name in hearing titles",
+    "create": "Create my calendar link",
+    "rotate": "Replace the link",
+    "revoke": "Turn off",
+    "rotateTitle": "Replace the calendar link?",
+    "rotateBody": "The current link stops working at once. Calendars that use it stop updating until you add the new link.",
+    "revokeTitle": "Turn off the calendar link?",
+    "revokeBody": "The link stops working at once and calendars that use it stop updating. Your calendar app may keep the events it already has until it refreshes.",
+    "linkTitle": "Your private calendar link",
+    "linkOnce": "It is shown only now. Anyone who has it can see these hearings, so keep it private. If it gets out, replace it.",
+    "openInApp": "Open in my calendar app",
+    "activeFetched": "Your calendar link is on. A calendar app last read it {{when}}.",
+    "activeNotFetched": "Your calendar link is on. No calendar app has read it yet.",
+    "apps": {
+      "google": {
+        "title": "Google Calendar",
+        "steps": "On a computer, open Google Calendar, then Other calendars, +, From URL. Paste the link and choose Add calendar."
+      },
+      "outlook": {
+        "title": "Outlook",
+        "steps": "In Outlook on the web, open Calendar, then Add calendar, Subscribe from web. Paste the link and choose Import."
+      },
+      "apple": {
+        "title": "Apple Calendar (iPhone and Mac)",
+        "steps": "On the device, choose Open in my calendar app. Or on iPhone open Settings, Calendar, Accounts, Add Account, Other, Add Subscribed Calendar, and paste the link."
+      }
+    }
+  }
+}

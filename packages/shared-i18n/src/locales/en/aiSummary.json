@@ -1,0 +1,72 @@
+{
+  "actions": {
+    "copyToNote": "Copy to note",
+    "regenerate": "Regenerate",
+    "reportIssue": "Report an issue",
+    "switchTo": "Generate in {{language}}"
+  },
+  "ask": {
+    "title": "Ask about this file",
+    "question": "Your question",
+    "hint": "Answered only from this file's documents that you can see. Each question is answered on its own.",
+    "submit": "Ask",
+    "pending": "Searching the file's documents…",
+    "failed": "The answer could not be prepared",
+    "notFound": "The file's documents do not answer this question",
+    "notFoundHint": "Try other words, or check that the document is uploaded and ready.",
+    "partial": "Partially verified answer",
+    "partialHint": "One or more sources were removed because they did not match the documents. Check the answer before relying on it.",
+    "sources": "Sources",
+    "openSource": "Open source {{number}}: {{name}}",
+    "place": "Version {{version}} · passage {{passage}}"
+  },
+  "copy": {
+    "done": "Summary copied to the case notes",
+    "heading": "AI summary of {{name}} ({{language}})"
+  },
+  "disabled": "AI is turned off for this office.",
+  "empty": {
+    "description": "Pick a ready document above to summarise it.",
+    "title": "No summaries yet"
+  },
+  "failed": {
+    "dismiss": "Dismiss",
+    "title": "The summary of {{name}} could not be prepared"
+  },
+  "feedback": {
+    "comment": "Details (optional)",
+    "reason": "What was wrong?",
+    "send": "Send",
+    "sent": "Thank you, your report was sent",
+    "title": "Report an issue with this summary"
+  },
+  "generate": {
+    "document": "Document",
+    "language": "Summary language",
+    "noDocuments": "There are no ready documents to summarise yet.",
+    "submit": "Summarise",
+    "title": "Summarise a document"
+  },
+  "generatedAt": "Generated {{date}}",
+  "language": {
+    "AR": "Arabic",
+    "EN": "English"
+  },
+  "model": "Model: {{model}}",
+  "pending": "Preparing the summary of {{name}}…",
+  "quota": {
+    "badge_one": "{{formatted}} of {{quota}} AI operation used this month",
+    "badge_other": "{{formatted}} of {{quota}} AI operations used this month",
+    "hint": "Your office has used its AI allowance. Contact us to upgrade your plan.",
+    "unlimited_one": "{{formatted}} AI operation used this month",
+    "unlimited_other": "{{formatted}} AI operations used this month"
+  },
+  "summary": {
+    "dates": "Dates",
+    "keyFacts": "Key facts",
+    "legalIssues": "Legal issues",
+    "parties": "Parties",
+    "title": "Summary"
+  },
+  "unnamedDocument": "the document"
+}

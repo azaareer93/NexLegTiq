@@ -1,0 +1,65 @@
+{
+  "title": "Team",
+  "columns": {
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "status": "Status",
+    "openFiles": "Open files",
+    "lastLogin": "Last sign-in",
+    "actions": "Actions"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "you": "You",
+  "never": "Never",
+  "roleOf": "Role of {{name}}",
+  "roleChanged": "Role updated",
+  "reactivate": "Reactivate",
+  "reactivated": "{{name}} can sign in again",
+  "deactivate": {
+    "action": "Deactivate",
+    "title": "Deactivate {{name}}",
+    "intro": "{{name}} will be signed out everywhere and can no longer sign in. Choose a new responsible lawyer for each of their open files.",
+    "noFiles": "{{name}} will be signed out everywhere and can no longer sign in. They are not responsible for any open file.",
+    "applyAll": "Reassign all files to",
+    "newLawyer": "New responsible lawyer for {{file}}",
+    "pickLawyer": "Choose a lawyer",
+    "confirm": "Deactivate",
+    "done": "{{name}} has been deactivated"
+  },
+  "reactivateTitle": "Reactivate {{name}}",
+  "invite": {
+    "action": "Invite",
+    "title": "Invite team members",
+    "email": "Email",
+    "role": "Role",
+    "fullName": "Name (optional)",
+    "message": "Personal note (optional)",
+    "addRow": "Add another person",
+    "removeRow": "Remove row {{row}}",
+    "submit": "Send invitations",
+    "sent_one": "{{count}} invitation sent",
+    "sent_other": "{{count}} invitations sent"
+  },
+  "invitations": {
+    "title": "Pending invitations",
+    "empty": "No pending invitations.",
+    "invitedBy": "Invited by",
+    "expires": "Expires",
+    "status": {
+      "PENDING": "Pending",
+      "EXPIRED": "Expired"
+    },
+    "resend": "Send again",
+    "resendOf": "Send the invitation to {{email}} again",
+    "resent": "Invitation sent again",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke the invitation to {{email}}",
+    "revokeTitle": "Revoke this invitation?",
+    "revokeBody": "The link sent to {{email}} will stop working.",
+    "revoked": "Invitation revoked"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "@nexlegtiq/shared-ui",
+  "version": "0.0.1",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./court-process": {
+      "types": "./src/court-process.ts",
+      "import": "./src/court-process.ts",
+      "default": "./src/court-process.ts"
+    },
+    "./messages": {
+      "types": "./src/messages.ts",
+      "import": "./src/messages.ts",
+      "default": "./src/messages.ts"
+    },
+    "./template-editor": {
+      "types": "./src/template-editor.ts",
+      "import": "./src/template-editor.ts",
+      "default": "./src/template-editor.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@nexlegtiq/shared-i18n": "workspace:*",
+    "@nexlegtiq/shared-types": "workspace:*",
+    "@nexlegtiq/shared-utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "antd": "^6.6.5",
+    "dayjs": "^1.11.23",
+    "i18next": "^26.4.2",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-i18next": "^17.0.15"
+  }
+}

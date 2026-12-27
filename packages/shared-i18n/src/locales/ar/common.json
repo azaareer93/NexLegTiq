@@ -1,0 +1,157 @@
+{
+  "appName": "NexLegTiq",
+  "actions": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "create": "إنشاء",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "close": "إغلاق",
+    "back": "رجوع",
+    "confirm": "تأكيد",
+    "search": "بحث",
+    "retry": "إعادة المحاولة"
+  },
+  "courtProcess": {
+    "courtType": "نوع المحكمة",
+    "fileType": "نوع الملف",
+    "anyType": "كل أنواع الملفات",
+    "nameAr": "الاسم بالعربية",
+    "nameEn": "الاسم بالإنجليزية"
+  },
+  "processSteps": {
+    "title": "المراحل",
+    "step": "المرحلة {{number}}",
+    "nameAr": "اسم المرحلة بالعربية",
+    "nameEn": "اسم المرحلة بالإنجليزية",
+    "days": "المدة المعتادة (أيام)",
+    "description": "ملاحظة (اختياري)",
+    "add": "إضافة مرحلة",
+    "remove": "حذف المرحلة",
+    "moveUp": "نقل للأعلى",
+    "moveDown": "نقل للأسفل",
+    "atLeastOne": "أضف مرحلة واحدة على الأقل."
+  },
+  "language": {
+    "label": "اللغة",
+    "ar": "العربية",
+    "en": "English"
+  },
+  "states": {
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد عناصر بعد",
+    "error": "حدث خطأ ما",
+    "reference": "رقم المرجع",
+    "retryAfter_zero": "يمكنك المحاولة مجددًا الآن.",
+    "retryAfter_one": "يمكنك المحاولة مجددًا بعد ثانية واحدة.",
+    "retryAfter_two": "يمكنك المحاولة مجددًا بعد ثانيتين.",
+    "retryAfter_few": "يمكنك المحاولة مجددًا بعد {{count}} ثوانٍ.",
+    "retryAfter_many": "يمكنك المحاولة مجددًا بعد {{count}} ثانية.",
+    "retryAfter_other": "يمكنك المحاولة مجددًا بعد {{count}} ثانية.",
+    "offline": "لا يوجد اتصال بالإنترنت. يتعذّر حفظ التغييرات إلى أن يعود الاتصال."
+  },
+  "fileCount_zero": "لا توجد ملفات",
+  "fileCount_one": "ملف واحد",
+  "fileCount_two": "ملفان",
+  "fileCount_few": "{{count}} ملفات",
+  "fileCount_many": "{{count}} ملفًا",
+  "fileCount_other": "{{count}} ملف",
+  "ai": {
+    "title": "محتوى مُنشأ بالذكاء الاصطناعي",
+    "disclaimer": "أُنشئ هذا المحتوى بواسطة الذكاء الاصطناعي، وقد يتضمن أخطاءً أو نقصًا. لا يُعدّ استشارة قانونية، ويجب على المحامي مراجعته والتحقق منه قبل الاعتماد عليه."
+  },
+  "feedback": {
+    "saved": "تم الحفظ"
+  },
+  "notifications": {
+    "taskAssigned": "أُسندت إليك مهمة جديدة: {{title}}",
+    "courtReportAdded": "أُضيفت المحكمة التي أبلغت عنها: {{name}}",
+    "courtReportDismissed": "لم يُقبل بلاغك عن محكمة غير مدرجة: {{name}}",
+    "courtReportDismissedReason": "لم يُقبل بلاغك عن محكمة غير مدرجة: {{name}} ({{reason}})"
+  },
+  "templateEditor": {
+    "toolbar": "التنسيق",
+    "bold": "غامق",
+    "italic": "مائل",
+    "underline": "تسطير",
+    "insertUnorderedList": "قائمة نقطية",
+    "insertOrderedList": "قائمة مرقّمة",
+    "block": "نمط الفقرة",
+    "blocks": {
+      "p": "فقرة",
+      "h2": "عنوان",
+      "h3": "عنوان فرعي"
+    },
+    "insertField": "إدراج حقل دمج",
+    "body": "نص القالب",
+    "nameAr": "الاسم بالعربية",
+    "nameEn": "الاسم بالإنجليزية",
+    "category": "التصنيف",
+    "language": "اللغة",
+    "country": "الدولة",
+    "anyCountry": "أي دولة"
+  },
+  "mergeFields": {
+    "today": "تاريخ اليوم",
+    "groups": {
+      "office": "المكتب",
+      "client": "الموكل",
+      "file": "الملف",
+      "user": "معدّ المستند"
+    },
+    "office": {
+      "name": "الاسم",
+      "registrationNumber": "رقم التسجيل",
+      "taxId": "الرقم الضريبي",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان",
+      "website": "الموقع الإلكتروني"
+    },
+    "client": {
+      "displayName": "الاسم المعروض",
+      "fullName": "الاسم الكامل",
+      "companyName": "اسم الجهة",
+      "nationalId": "رقم الهوية",
+      "taxId": "الرقم الضريبي",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان"
+    },
+    "file": {
+      "fileNumber": "رقم الملف",
+      "title": "عنوان الملف",
+      "courtCaseNumber": "رقم الدعوى في المحكمة",
+      "courtName": "المحكمة",
+      "judgeName": "القاضي",
+      "openingDate": "تاريخ الفتح"
+    },
+    "user": {
+      "fullName": "الاسم الكامل",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف"
+    },
+    "party": {
+      "name": "الاسم",
+      "nationalId": "رقم الهوية",
+      "taxId": "الرقم الضريبي",
+      "address": "العنوان",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "legalRepresentative": "الممثّل القانوني"
+    }
+  },
+  "messages": {
+    "label": "المحادثة",
+    "empty": "لا توجد رسائل بعد.",
+    "placeholder": "اكتب رسالة",
+    "send": "إرسال",
+    "sending": "جارٍ الإرسال…",
+    "sent": "أُرسلت",
+    "read": "قُرئت",
+    "failed": "لم تُرسل",
+    "retry": "إعادة المحاولة",
+    "closed": "هذه المحادثة مغلقة. يمكنك قراءتها فقط.",
+    "loadOlder": "عرض الرسائل الأقدم"
+  }
+}

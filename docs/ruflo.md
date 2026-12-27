@@ -6,7 +6,7 @@ multi-agent swarms to Claude Code. In this repo it is the **long-term memory lay
 | Layer | Holds | Canonical? |
 |---|---|---|
 | Notion | product intent, business, design specs | intent |
-| `docs/context/*.md` + `decisions.md` | engineering digest + resolved conflicts | **yes (engineering)** |
+| `docs/context/*.md` + `decisions/D-NNN.md` | engineering digest + resolved conflicts | **yes (engineering)** |
 | `CLAUDE.md`, `.claude/rules`, skills | how Claude must work here | yes |
 | Ruflo memory | searchable copy of the digest + accumulated patterns/lessons | derived + learned |
 | Jira MVP | what to build next, status | yes (work) |
@@ -20,8 +20,8 @@ npx ruflo@latest init upgrade --add-missing     # adds Ruflo helpers/skills/agen
 #     CLAUDE.md and .claude/settings.json, then `git diff` and keep our versions of those two files)
 npx ruflo@latest doctor --fix
 
-# 2) MCP server is already declared in .mcp.json as "claude-flow" — approve it when Claude Code asks,
-#    or register globally: claude mcp add claude-flow -- npx -y ruflo@latest mcp start
+# 2) The MCP server comes from the ruflo-core plugin (tools mcp__plugin_ruflo-core_ruflo__*), not .mcp.json —
+#    `npx -y ruflo@latest` there outran Claude Code's 30s MCP start timeout on Windows (D-189)
 
 # 3) Seed memory from the knowledge base (idempotent; re-run after docs change)
 npx ruflo@latest memory init
@@ -31,6 +31,20 @@ npx ruflo@latest memory search -q "tenant isolation" --build-hnsw
 # 4) Optional: let Ruflo learn codebase patterns once code exists
 npx ruflo@latest hooks pretrain --depth deep
 ```
+### Windows notes
+- Run the seed script with **Claude Code closed**. On Windows Ruflo writes via sql.js (its native SQLite bridge is disabled
+  upstream, ruflo #3024) and refuses to write while another process — usually Claude Code's `claude-flow` MCP server —
+  holds `.swarm/memory.db` open. The script detects this (`memory.db-wal` / `memory.db-shm` present, or a running
+  `ruflo mcp start` process) and exits with code 2. Writing underneath the MCP server leaves its in-memory copy stale and makes
+  it refuse later writes until Claude Code restarts. **Inside a session** use `--export=<file> [--changed-since=<commit>]` and
+  store the entries with the MCP tool `memory_store` (what `/ticket` step 0 does, docs/tooling.md#7).
+- Spec keys are `<file>/<section-slug>` (the MCP tools reject `#`). Entries seeded before 2026-09-30 used `#`; one full
+  re-seed with Claude Code closed adds the `/` keys, and the old `#` entries are harmless duplicates.
+- If those two files remain with nothing running, they are stale: move them aside (`Move-Item .swarm\memory.db-wal .swarm\memory.db-wal.bak`,
+  same for `-shm`) and re-run.
+- Don't set `CLAUDE_FLOW_ENABLE_NATIVE_BRIDGE_ON_WINDOWS=1`; upstream disabled it because it can crash Node.
+- With `npm i -g ruflo` you can call it as `ruflo …`; the seed script finds the global install automatically.
+
 Ruflo writes local state under `.claude-flow/` and `.swarm/` (git-ignored) — memory is per machine. Commit knowledge to
 `docs/context/` and re-seed; don't rely on Ruflo as the only copy of anything important.
 

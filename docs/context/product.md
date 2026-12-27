@@ -1,7 +1,7 @@
 # Product Context
 
 > Distilled from Notion (Root, Roadmap, Business Strategy, Personas, RICE, FAQ, ToS). Conflicts resolved in
-> `decisions.md`. Source links: `00-index.md`.
+> `decisions/`. Source links: `00-index.md`.
 
 ## What NexLegTiq is
 An AI-native, bilingual (Arabic/English, RTL/LTR) workspace for law offices in MENA — case files, court
@@ -35,7 +35,7 @@ Decision D-002: Phase 1 foundation + AI summarization + Client Portal. Target: b
 | 3 | Clients (+contact persons, 360 view) | |
 | 4 | Legal files (cases): CRUD, numbering, parties, conflict-of-interest check, team, timeline, close/reopen/archive, task templates | Heart of the product |
 | 5 | Courts & judges (global reference + office-owned), sessions/hearings, conflict check, reminders 7/3/1 days (email + in-app), calendar | RICE #1 & #3 |
-| 6 | Documents: upload, folders, versions, secure download, OCR (Tesseract ara+eng; Google Vision fallback for Arabic scans/handwriting) | |
+| 6 | Documents: upload, folders, versions, secure download, OCR (Tesseract ara+eng; Google Vision fallback for hard-to-read scans: plan flag + office opt-in + monthly page budget, D-142) | |
 | 7 | Tasks: per file, Kanban, templates, due reminders | |
 | 8 | Global search (Arabic-aware FTS) across files, clients, parties, documents (incl. OCR text), tasks | |
 | 9 | AI: document summarization + session-minutes summary with next steps → tasks; per-case "Ask AI" limited to summaries in MVP; quotas per plan; disclaimers; PII redaction | `ai-ocr.md` |
@@ -60,7 +60,9 @@ IS in MVP), mobile apps, multi-office login.
 ## Pricing (data, not code — D-005)
 Palestine: Free 6 months (≤5 users, AI 5/mo) → Starter $29 (5 users, AI 50/mo) → Professional $69 (10 users,
 AI unlimited) → Enterprise $129+. Global: Solo $49 (1), Small Firm $99 (3), Professional $199 (10), Enterprise custom;
-30-day trial. Annual −20%. Discounts: non-profit 15%, education 20%, founder 10% (first 50), referral 10%.
+30-day trial. Phase 2 AI (contract analysis, evidence, case questions, transcription, D-297): none on Free; every paid
+tier, with monthly quotas set from the middle tier (PS Professional, Global Small Firm: 20 contract analyses, 200 case
+questions, 120 transcription minutes) and scaled ×0.5 / ×2 / ×4. Annual −20%. Discounts: non-profit 15%, education 20%, founder 10% (first 50), referral 10%.
 Payments at MVP: manual (cash / bank transfer) recorded in admin panel.
 
 ## Roadmap after MVP
@@ -77,6 +79,7 @@ Payments at MVP: manual (cash / bank transfer) recorded in admin panel.
 ## Legal/compliance promises we must honor in product
 - Show ToS + Privacy acceptance at signup; store accepted versions (D-038).
 - AI outputs "as is" with visible disclaimers; human oversight; customer data never used for training.
-- Data export on request/cancellation; account deletion after 30-day grace; closed cases retained 5 years.
-- Sub-processors listed in DPA must match what we actually use (update before launch — D-021).
+- Data export on request/cancellation; account deletion after 30-day grace; closed cases retained 5 years
+  (targets, not implemented yet — `legal-facts.md` §4).
+- Sub-processors listed in DPA must match what we actually use, data in the EU (D-021); the register is `legal-facts.md` (D-220).
 - 18+ users; breach notification ≤ 72h.
