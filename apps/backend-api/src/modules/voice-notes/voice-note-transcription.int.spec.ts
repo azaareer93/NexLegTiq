@@ -252,6 +252,10 @@ describe('voice note transcription (integration)', () => {
     await transcribe(o.lawyer, o.fileId, id).expect(422);
 
     const other = await o.user('LAWYER');
+    // A teammate on the file who neither recorded the note nor manages: may read it, not edit it.
+    await raw.fileTeamMember.create({
+      data: { officeId: o.officeId, fileId: o.fileId, userId: other.userId, role: 'MEMBER' },
+    });
     await http()
       .patch(base(o.fileId, id))
       .set(bearerFor(jwt, other))
