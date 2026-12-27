@@ -166,6 +166,9 @@ describe('parseEnv', () => {
     ['OFFICE_APP_URL', 'http://app.nexlegtiq.test'],
     ['RESEND_API_KEY', 'ci-only-resend-key'],
     ['ENCRYPTION_KEY', '0'.repeat(64)],
+    ['SPEECH_PROVIDER', 'fake'],
+    ['GOOGLE_SPEECH_ENDPOINT', 'http://eu-speech.googleapis.com'],
+    ['GOOGLE_SPEECH_ENDPOINT', 'https://speech.example.com'],
   ])('should reject %s=%s in production (plaintext transport or dev credential)', (key, value) => {
     expect(() => parseEnv(testEnv({ NODE_ENV: 'production', [key]: value }))).toThrow(
       new RegExp(key),

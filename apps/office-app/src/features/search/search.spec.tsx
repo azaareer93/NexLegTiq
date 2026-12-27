@@ -138,10 +138,11 @@ describe('search overlay (D-172)', () => {
       expect(titles).toEqual(['Cases', 'Clients', 'Documents', 'Voice notes', 'Tasks']);
       expect(within(results).queryByText('Nour Trading')).toBeNull();
       expect(list.querySelector('[dir="ltr"]')?.textContent).toBe('2026-LIT-00001');
-      expect(within(results).getByText('claim', { selector: 'mark' })).toBeTruthy();
+      // The document's snippet and the voice note's transcript both mark the words found.
+      expect(within(results).getAllByText('claim', { selector: 'mark' })).toHaveLength(2);
       expect(within(results).getByText('Personal task')).toBeTruthy();
       await waitFor(() =>
-        expect(screen.getByTestId('search-status').textContent).toBe('4 results'),
+        expect(screen.getByTestId('search-status').textContent).toBe('5 results'),
       );
 
       expect(input.getAttribute('aria-activedescendant')).toContain('cases-');

@@ -340,16 +340,16 @@
     "VOICE_NOTE_ADDED": "إضافة ملاحظة صوتية",
     "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية"
   },
-  "voiceNoteStatus": {
-    "SCANNING": "قيد الفحص",
-    "READY": "جاهزة",
-    "QUARANTINED": "محجوبة",
-    "FAILED": "تعذّر الفحص"
-  },
   "transcriptStatus": {
     "NONE": "غير مفرّغة",
     "PENDING": "قيد التفريغ",
     "DONE": "مفرّغة",
     "FAILED": "تعذّر التفريغ"
+  },
+  "voiceNoteStatus": {
+    "SCANNING": "قيد الفحص",
+    "READY": "جاهزة",
+    "QUARANTINED": "محجوبة",
+    "FAILED": "تعذّر الفحص"
   }
 }

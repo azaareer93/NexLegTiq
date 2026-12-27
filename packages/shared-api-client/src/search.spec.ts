@@ -7,7 +7,14 @@ import { searchApi } from './search.js';
 const ORIGIN = 'http://api.test';
 const meta = { timestamp: '2026-11-14T10:00:00.000Z', requestId: 'req-12345678' };
 const EMPTY = { items: [], hasMore: false };
-const RESULTS = { cases: EMPTY, clients: EMPTY, parties: EMPTY, documents: EMPTY, tasks: EMPTY };
+const RESULTS = {
+  cases: EMPTY,
+  clients: EMPTY,
+  parties: EMPTY,
+  documents: EMPTY,
+  voiceNotes: EMPTY,
+  tasks: EMPTY,
+};
 
 const server = setupServer();
 beforeAll(() => server.listen());

@@ -340,16 +340,16 @@
     "VOICE_NOTE_ADDED": "Voice note added",
     "VOICE_NOTE_DELETED": "Voice note deleted"
   },
-  "voiceNoteStatus": {
-    "SCANNING": "Being checked",
-    "READY": "Ready",
-    "QUARANTINED": "Blocked",
-    "FAILED": "Check failed"
-  },
   "transcriptStatus": {
     "NONE": "Not transcribed",
     "PENDING": "Transcribing",
     "DONE": "Transcribed",
     "FAILED": "Transcription failed"
+  },
+  "voiceNoteStatus": {
+    "SCANNING": "Being checked",
+    "READY": "Ready",
+    "QUARANTINED": "Blocked",
+    "FAILED": "Check failed"
   }
 }
