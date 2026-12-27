@@ -8,8 +8,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useVoiceNoteMutations } from './use-voice-notes';
-import { VoiceNoteTaskSuggestions } from '../../ai/VoiceNoteTaskSuggestions';
 import { VoiceNoteTranscriptText } from './VoiceNoteTranscriptText';
+import { VoiceNoteTaskSuggestions } from '../../ai/VoiceNoteTaskSuggestions';
 
 /** What the transcription is doing: running, or why it failed (the job's error code, in words). */
 function TranscriptState({ note }: { readonly note: VoiceNote }) {
