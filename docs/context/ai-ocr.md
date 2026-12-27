@@ -64,7 +64,8 @@ Architecture (`modules/ai`):
   (`contractAnalysis`, `evidence`, `caseQa`, `transcription`; off unless set, AUTH-102); contract analyses
   (`contractAnalysesMonthly`) and case questions (`caseQuestionsMonthly`) count against their own monthly quota and not
   `aiQuotaMonthly` (refusal detail adds `feature`); evidence counts against `aiQuotaMonthly`; transcription minutes
-  (`transcriptionMinutesMonthly`) are counted by transcription (MVP-196); embeddings are never counted.
+  (`transcriptionMinutesMonthly`) are the billed audio seconds of successful transcriptions, rounded up to whole minutes
+  (D-298); embeddings are never counted.
 - Cache keys: summaries are stored (`AiSummary`, one per version + language + prompt version) and served from the table, not Redis; a new version or prompt version needs a new summary (D-148). Each map step's notes are cached in Redis so a retried job does not pay for them again.
 - Config (Zod env): `AI_PRIMARY_PROVIDER`, `AI_FALLBACK_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `GEMINI_API_KEY`, `GEMINI_MODEL`,
   `ANTHROPIC_API_KEY?`, `AI_MAX_OUTPUT_TOKENS=4096`, `AI_TEMPERATURE=0.2`, `AI_CACHE_TTL=86400`, `AI_COST_ALERT_THRESHOLD_USD` + `AI_COST_ALERT_EMAIL` (both or neither, no default; D-144).
@@ -86,5 +87,9 @@ Contract analysis vs the file's jurisdiction (D-282): `analyze-contract` job, `c
 against the text; the UI is a tab of the document drawer whose recommendations become tasks after a confirm (D-285).
 Similar cases (D-289): `GET cases/:id/similar`, exact cosine over the profile vectors of the office's files the caller may
 see, no provider call; a card on the file's AI tab.
-Case questions with cited sources (D-290). Later: drafting from templates, voice transcription (Google STT), email ingestion,
-hallucination/bias detectors.
+Case questions with cited sources (D-290).
+Voice note transcription (D-298): `SpeechProviders` → Google Cloud Speech-to-Text v2 (`chirp_3`, EU multi-region), the
+note decoded and cut into 55-second FLAC chunks by ffmpeg in the worker and sent inline (nothing kept at Google);
+`transcribe-voice-note` on the `ai` queue; the transcript on the note (editable, searchable); minutes from billed seconds;
+office opt-in `enableTranscription`; confidential notes never sent.
+Later: drafting from templates, email ingestion, hallucination/bias detectors.

@@ -6,7 +6,13 @@ import { wallClock, zonedDateTime } from '@nexlegtiq/shared-utils';
 import { ClsService } from 'nestjs-cls';
 import { PinoLogger } from 'nestjs-pino';
 
-import { aiFeatureFlag, OWN_AI_QUOTAS, ownQuotaFeature, resolveEntitlements } from './entitlements';
+import {
+  aiFeatureFlag,
+  MINUTE_QUOTA_FEATURE,
+  OWN_AI_QUOTAS,
+  ownQuotaFeature,
+  resolveEntitlements,
+} from './entitlements';
 import type { Entitlements, OwnQuotaFeature } from './entitlements';
 import { StorageUsageService } from './storage-usage.service';
 import { SubscriptionsRepository } from './subscriptions.repository';
@@ -159,6 +165,8 @@ export class EntitlementsService {
    * app can tell the user.
    */
   async assertAiQuota(feature?: string): Promise<void> {
+    // Transcription is counted in minutes, not operations (D-298).
+    if (feature === MINUTE_QUOTA_FEATURE) return this.assertTranscriptionSeconds(1);
     const own = ownQuotaFeature(feature);
     if (this.quotaOf(await this.current(), own) === null) return; // unlimited: nothing to count
     const usage = await this.aiUsage(new Date(), own);
@@ -190,6 +198,50 @@ export class EntitlementsService {
       remaining: quota === null ? null : Math.max(0, quota - used),
       resetsAt: month.resetsAt.toISOString(),
     };
+  }
+
+  /**
+   * This month's transcription against `transcriptionMinutesMonthly` (D-298), in whole minutes: the billed seconds summed
+   * and rounded up. `quota`/`remaining` null = unlimited; 0 = none.
+   */
+  async transcriptionUsage(now = new Date()): Promise<AiUsageSummary> {
+    const [{ transcriptionMinutesMonthly: quota }, month] = await Promise.all([
+      this.current(),
+      this.aiMonth(now),
+    ]);
+    const seconds = await this.subscriptions.transcribedSecondsSince(month.start);
+    const used = Math.ceil(seconds / 60);
+    return {
+      used,
+      quota,
+      remaining: quota === null ? null : Math.max(0, quota - used),
+      resetsAt: month.resetsAt.toISOString(),
+    };
+  }
+
+  /**
+   * 403 AUTH-103 unless `seconds` more of audio fit this month's transcription minutes (D-298); the detail is the shared
+   * quota's, with `feature: TRANSCRIPTION` and the minutes left, so the app can tell the user.
+   */
+  async assertTranscriptionSeconds(seconds: number, now = new Date()): Promise<void> {
+    const { transcriptionMinutesMonthly: quota } = await this.current();
+    if (quota === null) return;
+    const month = await this.aiMonth(now);
+    const used = await this.subscriptions.transcribedSecondsSince(month.start);
+    const leftSeconds = Math.max(0, quota * 60 - used);
+    if (seconds <= leftSeconds) return;
+    throw new AppException('AUTH-103', 'Monthly transcription minutes of the plan reached', [
+      {
+        field: 'aiQuota',
+        message: 'validation.aiQuotaReached',
+        params: {
+          remaining: String(Math.floor(leftSeconds / 60)),
+          quota: String(quota),
+          resetsAt: month.resetsAt.toISOString(),
+          feature: MINUTE_QUOTA_FEATURE,
+        },
+      },
+    ]);
   }
 
   private quotaOf(entitlements: Entitlements, feature: OwnQuotaFeature | undefined): number | null {

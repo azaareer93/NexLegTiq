@@ -17,6 +17,7 @@ const DEFAULTS = [
   'enableAi',
   'enableOcr',
   'enableVisionOcr',
+  'enableTranscription',
   'enableProductAnalytics',
 ];
 const SECURITY = ['sessionIdleMinutes', 'auditRetentionDays'];
@@ -113,6 +114,14 @@ export function DefaultsSection({ settings, onDirtyChange }: SectionProps): Reac
         valuePropName="checked"
       >
         <Switch data-testid="settings-enable-vision-ocr" />
+      </Form.Item>
+      <Form.Item
+        name="enableTranscription"
+        label={t('settings.defaults.enableTranscription')}
+        extra={t('settings.defaults.enableTranscriptionHint')}
+        valuePropName="checked"
+      >
+        <Switch data-testid="settings-enable-transcription" />
       </Form.Item>
       <Form.Item
         name="enableProductAnalytics"

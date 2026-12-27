@@ -15,12 +15,13 @@ export const MIN_QUERY = 2;
 const GROUP_LIMIT = 5;
 const ALL_LIMIT = 20;
 
-/** Document text, the expensive half, waits for this much more pause than names do (D-240). */
+/** Document text and transcripts, the expensive half, wait for this much more pause than names do (D-240, D-298). */
 export const DOCUMENTS_PAUSE_MS = 600;
 
 /**
- * Two steps (D-240): names and titles at once, then document text once typing has paused; `see all` asks one type only.
- * `documentsPending` is true until the document step of the current query has answered.
+ * Two steps (D-240): names and titles at once, then document text and voice note transcripts (`type=text`, D-298) once
+ * typing has paused; `see all` asks one type only. `documentsPending` is true until the text step of the current query
+ * has answered.
  */
 export function useSearch(q: string, expanded: SearchType | null) {
   const settled = useDebounced(q, DOCUMENTS_PAUSE_MS);
@@ -38,9 +39,9 @@ export function useSearch(q: string, expanded: SearchType | null) {
   });
   const wantDocuments = expanded === null && q.length >= MIN_QUERY;
   const documents = useQuery({
-    queryKey: ['search', { q: settled, type: 'documents' }],
+    queryKey: ['search', { q: settled, type: 'text' }],
     queryFn: ({ signal }) =>
-      search.search({ q: settled, type: 'documents', limit: GROUP_LIMIT }, signal),
+      search.search({ q: settled, type: 'text', limit: GROUP_LIMIT }, signal),
     enabled: wantDocuments && settled === q,
   });
   // Names kept from the previous query (placeholder) never merge with the new query's documents.
@@ -48,7 +49,11 @@ export function useSearch(q: string, expanded: SearchType | null) {
   const data = useMemo(
     () =>
       names.data && wantDocuments && documentsReady && documents.data
-        ? { ...names.data, documents: documents.data.documents }
+        ? {
+            ...names.data,
+            documents: documents.data.documents,
+            voiceNotes: documents.data.voiceNotes,
+          }
         : names.data,
     [names.data, documents.data, wantDocuments, documentsReady],
   );

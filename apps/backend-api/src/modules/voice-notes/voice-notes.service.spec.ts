@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { ClsService } from 'nestjs-cls';
 
+import type { TranscriptionAccess } from './transcription/transcription-access';
 import { VoiceNotesService } from './voice-notes.service';
 import type { AuditService } from '../../common/audit/audit.service';
 import type { RequestContext } from '../../common/context/request-context';
@@ -25,6 +26,7 @@ const row = (extra: object = {}) => ({
   status: 'READY',
   isConfidential: false,
   transcriptStatus: 'NONE',
+  transcriptErrorCode: null,
   storageKey: 'o1/f1/v1/x.webm',
   createdAt: new Date('2026-12-23T10:00:00Z'),
   updatedAt: new Date(),
@@ -38,6 +40,7 @@ function setup({
   assigned = 1,
   note = row() as object | null,
   fields = {} as object,
+  permissions = undefined as readonly string[] | undefined,
 } = {}) {
   const voiceNote = {
     findMany: jest.fn().mockResolvedValue(note ? [note] : []),
@@ -48,7 +51,10 @@ function setup({
   };
   const db = {
     voiceNote,
-    legalFile: { count: jest.fn().mockResolvedValue(assigned) },
+    legalFile: {
+      count: jest.fn().mockResolvedValue(assigned),
+      findFirst: jest.fn().mockResolvedValue({ status: 'OPEN' }),
+    },
     $queryRaw: jest.fn().mockResolvedValue([{ status: 'OPEN', deleted: false }]),
   };
   const uow = {
@@ -76,7 +82,13 @@ function setup({
   const queues = { enqueue: jest.fn() };
   const audit = { log: jest.fn() };
   const timeline = { record: jest.fn() };
-  const context: Partial<Record<keyof RequestContext, unknown>> = { officeId: 'o1', role, userId };
+  const context: Partial<Record<keyof RequestContext, unknown>> = {
+    officeId: 'o1',
+    role,
+    userId,
+    permissions,
+  };
+  const transcription = { available: jest.fn().mockResolvedValue(true) };
   jest.mocked(readUpload).mockResolvedValue({ fields, file: { filename: 'note.webm' } } as never);
   const service = new VoiceNotesService(
     { get: (key: keyof RequestContext) => context[key] } as unknown as ClsService<RequestContext>,
@@ -88,8 +100,9 @@ function setup({
     queues as unknown as QueueProducer,
     audit as unknown as AuditService,
     timeline as unknown as TimelineService,
+    transcription as unknown as TranscriptionAccess,
   );
-  return { service, voiceNote, intake, storage, queues, audit, timeline };
+  return { service, db, voiceNote, intake, storage, queues, audit, timeline, transcription };
 }
 const req = {} as Request;
 
@@ -223,5 +236,43 @@ describe('VoiceNotesService (D-291)', () => {
     const other = setup({ role: 'LAWYER', userId: 'u2' });
     await expect(other.service.remove('f1', 'v1')).rejects.toMatchObject({ code: 'AUTH-100' });
     expect(other.voiceNote.delete).not.toHaveBeenCalled();
+  });
+
+  it('should offer a transcript only where the office, the caller and the note allow it (D-298)', async () => {
+    const writer = ['view:all:cases', 'edit:any:case', 'use:ai'] as const;
+    const yes = setup({ permissions: writer });
+    expect((await yes.service.list('f1'))[0]).toMatchObject({
+      canTranscribe: true,
+      transcriptErrorCode: null,
+    });
+    // The office or plan has it off, the caller may not write or use AI, the file is archived.
+    const none = (): void => undefined;
+    const cases: [Parameters<typeof setup>[0], (s: ReturnType<typeof setup>) => void][] = [
+      [{ permissions: writer }, (s) => s.transcription.available.mockResolvedValue(false)],
+      [{ permissions: ['view:all:cases', 'use:ai'] }, none],
+      [{ permissions: ['view:all:cases', 'edit:any:case'] }, none],
+      [
+        { permissions: writer },
+        (s) => s.db.legalFile.findFirst.mockResolvedValue({ status: 'ARCHIVED' }),
+      ],
+    ];
+    for (const [options, tweak] of cases) {
+      const off = setup(options);
+      tweak(off);
+      expect((await off.service.list('f1'))[0]?.canTranscribe).toBe(false);
+    }
+    // The note: not scanned clean, confidential, already transcribed or running; a failed or lost one may be asked again.
+    const old = new Date(Date.now() - 61 * 60_000);
+    for (const [extra, expected] of [
+      [{ status: 'SCANNING' }, false],
+      [{ isConfidential: true }, false],
+      [{ transcriptStatus: 'DONE' }, false],
+      [{ transcriptStatus: 'PENDING' }, false],
+      [{ transcriptStatus: 'PENDING', updatedAt: old }, true],
+      [{ transcriptStatus: 'FAILED', transcriptErrorCode: 'AI-001' }, true],
+    ] as const) {
+      const note = setup({ permissions: writer, note: row(extra) });
+      expect((await note.service.list('f1'))[0]?.canTranscribe).toBe(expected);
+    }
   });
 });

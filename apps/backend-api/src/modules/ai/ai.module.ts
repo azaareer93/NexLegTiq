@@ -12,6 +12,7 @@ import { AiUsageRecorder } from './ai-usage';
 import { AiUsageController } from './ai-usage.controller';
 import { PiiRedactor } from './pii-redactor';
 import { AI_REDACTOR } from './redaction';
+import { SpeechProviders } from './speech-providers';
 
 /**
  * The AI foundation (ai-ocr.md, D-130): providers with fallback, the executor every feature calls, jobs and their
@@ -29,10 +30,23 @@ import { AI_REDACTOR } from './redaction';
     AiJobs,
     AiJobRegistry,
     AiCostAlert,
+    SpeechProviders,
     { provide: AI_REDACTOR, useClass: PiiRedactor },
   ],
   // AiProviders stays inside: features reach a model only through AiExecutor (redaction, quota, usage).
   // AiCache and AI_REDACTOR: legal research keeps its answers there and audits the redacted question (D-256).
-  exports: [AiExecutor, AiJobs, AiJobRegistry, AiAccess, AiCostAlert, AiCache, AI_REDACTOR],
+  // SpeechProviders and AiUsageRecorder: voice note transcription calls its provider directly (audio cannot be
+  // redacted, D-298) and records its usage itself.
+  exports: [
+    AiExecutor,
+    AiJobs,
+    AiJobRegistry,
+    AiAccess,
+    AiCostAlert,
+    AiCache,
+    AI_REDACTOR,
+    SpeechProviders,
+    AiUsageRecorder,
+  ],
 })
 export class AiModule {}

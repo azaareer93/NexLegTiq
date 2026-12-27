@@ -37,6 +37,8 @@ const voice = (n: number, extra: Partial<VoiceNote> = {}): VoiceNote => ({
   author: { id: USER.id, fullName: 'Layla Haddad' },
   canDelete: true,
   canRetry: false,
+  transcriptErrorCode: null,
+  canTranscribe: false,
   createdAt: '2026-12-22T07:00:00.000Z',
   ...extra,
 });
@@ -270,6 +272,86 @@ describe('Voice notes (MVP-195, D-291)', () => {
       expect(screen.queryByTestId('voice-composer')).toBeNull();
       expect(screen.queryByTestId(`voice-retry-${voice(1).id}`)).toBeNull();
       expect(screen.queryByTestId(`voice-delete-${voice(1).id}`)).toBeNull();
+    },
+    SLOW,
+  );
+
+  it(
+    'should ask for a transcript in a language, then show it with the AI notice and correct it (D-298)',
+    async () => {
+      const calls = serve([voice(1, { canTranscribe: true })]);
+      let note = voice(1, { canTranscribe: true });
+      const transcript = {
+        voiceNoteId: voice(1).id,
+        status: 'DONE',
+        text: 'The hearing moved to Sunday.',
+        language: 'en-US',
+        seconds: 65,
+        errorCode: null,
+        transcribedAt: '2026-12-27T07:00:00.000Z',
+        editedAt: null as string | null,
+        editedBy: null as { id: string; fullName: string } | null,
+        canEdit: true,
+      };
+      server.use(
+        http.get(api(PATH), () => ok([note])),
+        http.post(api(`${PATH}/:id/transcript`), async ({ request }) => {
+          calls.push(`transcribe ${JSON.stringify(await request.json())}`);
+          note = voice(1, { transcriptStatus: 'DONE' });
+          return ok({ jobId: voice(7).id, status: 'QUEUED' }, 202);
+        }),
+        http.get(api(`${PATH}/:id/transcript`), () => ok(transcript)),
+        http.patch(api(`${PATH}/:id/transcript`), async ({ request }) => {
+          const body = (await request.json()) as { text: string };
+          calls.push(`edit ${body.text}`);
+          return ok({
+            ...transcript,
+            text: body.text,
+            editedAt: '2026-12-27T08:00:00.000Z',
+            editedBy: { id: USER.id, fullName: 'Layla Haddad' },
+          });
+        }),
+      );
+      await open();
+      const language = await screen.findByTestId(`voice-transcribe-language-${voice(1).id}`);
+      fireEvent.mouseDown(within(language).getByRole('combobox'));
+      fireEvent.click(await screen.findByTitle('English'));
+      await click(`voice-transcribe-${voice(1).id}`);
+      await waitFor(() => expect(calls).toContain('transcribe {"language":"EN"}'));
+      await click(`voice-transcript-toggle-${voice(1).id}`);
+      expect((await screen.findByTestId(`voice-transcript-text-${voice(1).id}`)).textContent).toBe(
+        'The hearing moved to Sunday.',
+      );
+      expect(screen.getByTestId('ai-disclaimer')).toBeTruthy();
+      await click(`voice-transcript-edit-${voice(1).id}`);
+      fireEvent.change(screen.getByTestId(`voice-transcript-input-${voice(1).id}`), {
+        target: { value: 'The hearing moved to Monday.' },
+      });
+      await click(`voice-transcript-save-${voice(1).id}`);
+      await waitFor(() => expect(calls).toContain('edit The hearing moved to Monday.'));
+      expect(await screen.findByText(/^Corrected by/)).toBeTruthy();
+    },
+    SLOW,
+  );
+
+  it(
+    'should say a transcription is running, or why it failed, and offer none without the right',
+    async () => {
+      serve([
+        voice(1, { transcriptStatus: 'PENDING' }),
+        voice(2, { transcriptStatus: 'FAILED', transcriptErrorCode: 'AUTH-103' }),
+        voice(3),
+      ]);
+      await open();
+      expect(
+        await within(await screen.findByTestId(`voice-${voice(1).id}`)).findByText(
+          'Transcribing. The text appears here when it is ready.',
+        ),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId(`voice-${voice(2).id}`)).getByText(/did not finish.*plan limit/),
+      ).toBeTruthy();
+      expect(screen.queryByTestId(`voice-transcribe-${voice(3).id}`)).toBeNull();
     },
     SLOW,
   );

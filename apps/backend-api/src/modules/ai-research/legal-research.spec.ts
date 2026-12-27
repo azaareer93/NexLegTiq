@@ -26,6 +26,7 @@ import { AiProviders } from '../ai/ai-providers';
 import type { AiUsageRecorder } from '../ai/ai-usage';
 import { PiiRedactor } from '../ai/pii-redactor';
 import { LEGAL_RESEARCH_V1 } from '../ai/prompts/legal-research.v1';
+import type { SpeechProviders } from '../ai/speech-providers';
 import type { EntitlementsService } from '../subscriptions/entitlements.service';
 
 const OFFICE = '01900000-0000-7000-8000-0000000000aa';
@@ -75,6 +76,7 @@ function setup(research = 'fake') {
     providers,
     prisma as unknown as PrismaService,
     entitlements as unknown as EntitlementsService,
+    { configured: false } as SpeechProviders,
   );
   const cache = { get: jest.fn().mockResolvedValue(null), set: jest.fn() };
   const usage = { record: jest.fn(), cost: jest.fn(() => new Decimal(0)) };

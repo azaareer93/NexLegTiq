@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
+import { TEXT_SEARCH_TYPES } from '@nexlegtiq/shared-contracts';
 import type {
   SearchQuery,
   SearchResults,
   SearchType,
   SnippetPart,
 } from '@nexlegtiq/shared-contracts';
-import type { Permission, Role } from '@nexlegtiq/shared-types';
+import type { Permission, Role, UserId } from '@nexlegtiq/shared-types';
 import { ClsService } from 'nestjs-cls';
 
 import type { RequestContext } from '../../common/context/request-context';
+import { assignedFilesWhere } from '../../common/rbac/case-scope';
 import { searchQuery } from '../../common/search/search-query';
 import type { SearchHit, SearchTarget } from '../../common/search/search-query';
 import { PrismaService } from '../../database/prisma.service';
@@ -50,8 +52,13 @@ export class SearchService {
   async search({ q, type, limit }: SearchQuery): Promise<SearchResults> {
     const caller = this.caller();
     const may = (...wanted: Permission[]) => wanted.some((p) => caller.permissions.includes(p));
+    const text = (t: SearchType) => (TEXT_SEARCH_TYPES as readonly SearchType[]).includes(t);
     const run = <T>(t: SearchType, allowed: boolean, find: () => Promise<T[]>): Promise<T[]> =>
-      (type === 'all' || type === t || (type === 'names' && t !== 'documents')) && allowed
+      (type === 'all' ||
+        type === t ||
+        (type === 'names' && !text(t)) ||
+        (type === 'text' && text(t))) &&
+      allowed
         ? find()
         : Promise.resolve([]);
     const hits = (target: SearchTarget, where: Prisma.Sql) =>
@@ -64,7 +71,7 @@ export class SearchService {
       hasMore: items.length > limit,
     });
 
-    const [cases, clients, parties, documents, tasks] = await Promise.all([
+    const [cases, clients, parties, documents, tasks, voiceNotes] = await Promise.all([
       run('cases', true, async () => this.cases(await hits('files', fileVisibleSql('t', caller)))),
       run('clients', may('manage:clients'), async () =>
         this.clients(await hits('clients', Prisma.sql`t."deleted_at" IS NULL`)),
@@ -81,6 +88,13 @@ export class SearchService {
         ),
       ),
       run('tasks', true, async () => this.taskHits(await hits('tasks', taskVisibleSql(caller)))),
+      run('voiceNotes', true, async () =>
+        this.voiceNoteHits(
+          caller.officeId,
+          q,
+          await hits('voiceNotes', voiceNoteVisibleSql(caller)),
+        ),
+      ),
     ]);
     return {
       cases: page(cases),
@@ -88,6 +102,7 @@ export class SearchService {
       parties: page(parties),
       documents: page(documents),
       tasks: page(tasks),
+      voiceNotes: page(voiceNotes),
     };
   }
 
@@ -167,6 +182,50 @@ export class SearchService {
     }));
   }
 
+  /**
+   * Voice notes whose transcript matched (D-298), re-read through the notes' own rule (D-291: confidential ones for the
+   * OM and the file's people) and the file's visibility, with a snippet of the transcript as document hits have.
+   */
+  private async voiceNoteHits(officeId: string, q: string, found: SearchHit[]) {
+    const ids = found.map((h) => h.id);
+    if (ids.length === 0) return [];
+    const caller = this.caller();
+    const rows = await this.prisma.db.voiceNote.findMany({
+      where: {
+        AND: [
+          { id: { in: ids } },
+          { transcriptStatus: 'DONE' },
+          { file: this.files.visibleWhere() },
+          caller.role === 'OFFICE_MANAGER'
+            ? {}
+            : {
+                OR: [
+                  { isConfidential: false },
+                  { file: assignedFilesWhere(caller.userId as UserId) },
+                ],
+              },
+        ],
+      },
+      select: { id: true, file: { select: FILE_REF } },
+    });
+    const visible = inOrder(ids, rows);
+    if (visible.length === 0) return [];
+    const snippets = await this.prisma.db.$queryRaw<{ id: string; headline: string }[]>`
+      SELECT s."id", CASE WHEN position(${START} in s.raw) > 0 THEN s.raw ELSE
+               ts_headline('simple', nlq_normalize_ar(s.src),
+                           websearch_to_tsquery('simple', nlq_normalize_ar(unaccent(${q}::text))), ${HEADLINE_OPTIONS})
+             END AS headline
+      FROM (
+        SELECT x."id"::text AS "id", x.src,
+               ts_headline('simple', x.src, websearch_to_tsquery('simple', unaccent(${q}::text)), ${HEADLINE_OPTIONS}) AS raw
+        FROM (SELECT v."id", translate(left(v."transcript_text", ${SNIPPET_SOURCE_CHARS}), ${START + STOP}, '') AS src
+              FROM "voice_notes" v
+              WHERE v."office_id" = ${officeId}::uuid AND v."id" = ANY(${visible.map((v) => v.id)}::uuid[])) x
+      ) s`;
+    const headlines = new Map(snippets.map((s) => [s.id, s.headline]));
+    return visible.map((v) => ({ ...v, snippet: snippetParts(headlines.get(v.id) ?? '') }));
+  }
+
   private async taskHits(found: SearchHit[]) {
     const ids = found.map((h) => h.id);
     const rows = await this.prisma.db.task.findMany({
@@ -239,6 +298,20 @@ function documentTextVisibleSql(c: SearchCaller): Prisma.Sql {
     WHERE d."id" = t."document_id" AND d."office_id" = t."office_id" AND d."deleted_at" IS NULL
       AND d."status" = 'READY' AND d."current_version" = t."version_number"
       AND ${fileVisibleSql('f', c)} ${confidential})`;
+}
+
+/**
+ * A DONE transcript of a voice note on a visible file, confidential ones only for the OM and the file's people
+ * (`seesConfidentialNotes`, D-291, D-298).
+ */
+function voiceNoteVisibleSql(c: SearchCaller): Prisma.Sql {
+  const confidential =
+    c.role === 'OFFICE_MANAGER'
+      ? Prisma.empty
+      : Prisma.sql`AND (NOT t."is_confidential" OR ${assignedSql('f', c.userId)})`;
+  return Prisma.sql`t."transcript_status" = 'DONE' AND EXISTS (
+    SELECT 1 FROM "legal_files" f
+    WHERE f."id" = t."file_id" AND f."office_id" = t."office_id" AND ${fileVisibleSql('f', c)} ${confidential})`;
 }
 
 /**

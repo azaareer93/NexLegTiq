@@ -133,10 +133,13 @@ export class AiProcessor
     const fields = AiJobDataSchema.safeParse(job.data);
     const aiJobId = fields.success ? fields.data.aiJobId : undefined;
     if (!final || !tenant || !aiJobId) return;
+    const code = errorCodeOf(error);
+    const onFailed = this.registry.onFailed(job.name);
     try {
-      await this.tenant.run({ officeId: tenant.officeId }, () =>
-        this.jobs.fail(aiJobId, errorCodeOf(error)),
-      );
+      await this.tenant.run({ officeId: tenant.officeId }, async () => {
+        await this.jobs.fail(aiJobId, code);
+        await onFailed?.({ ...(job.data as Record<string, unknown>) }, code);
+      });
     } catch (markError) {
       this.logger.error({ err: markError, aiJobId }, 'AI job not marked FAILED');
     }

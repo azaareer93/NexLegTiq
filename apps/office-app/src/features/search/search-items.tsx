@@ -1,4 +1,5 @@
 import {
+  AudioOutlined,
   CheckSquareOutlined,
   FileTextOutlined,
   FolderOutlined,
@@ -30,6 +31,7 @@ export const GROUP_ORDER = [
   'cases',
   'clients',
   'documents',
+  'voiceNotes',
   'tasks',
 ] as const satisfies readonly SearchType[];
 type ShownType = (typeof GROUP_ORDER)[number];
@@ -98,6 +100,19 @@ const ITEMS: {
         <>
           <Bdi>{document.name}</Bdi> <Secondary>{fileRef(document.file)}</Secondary>
           {document.snippet.length > 0 ? <Snippet parts={document.snippet} /> : null}
+        </>
+      ),
+    })),
+  voiceNotes: (results, t) =>
+    results.voiceNotes.items.map((note) => ({
+      key: `voiceNotes-${note.id}`,
+      href: `/cases/${note.file.id}?tab=notes`,
+      icon: <AudioOutlined />,
+      content: (
+        <>
+          <Bdi>{t('shell.search.groups.voiceNotes')}</Bdi>{' '}
+          <Secondary>{fileRef(note.file)}</Secondary>
+          {note.snippet.length > 0 ? <Snippet parts={note.snippet} /> : null}
         </>
       ),
     })),

@@ -40,6 +40,7 @@ const ENUM_LABELS = {
   FOLDER_SYSTEM_KEYS: 'folderSystemKey',
   CLIENT_UPLOAD_STATUSES: 'clientUploadStatus',
   VOICE_NOTE_STATUSES: 'voiceNoteStatus',
+  TRANSCRIPT_STATUSES: 'transcriptStatus',
   REMINDER_STATUSES: 'reminderStatus',
   SUBSCRIPTION_STATUSES: 'subscriptionStatus',
   PLATFORM_PAYMENT_METHODS: 'platformPaymentMethod',
@@ -76,8 +77,6 @@ const LABELLED_ELSEWHERE = [
   // The wizard's steps are labelled `onboarding.steps.*`; its statuses are never shown (D-181).
   'ONBOARDING_STEPS',
   'ONBOARDING_STATUSES',
-  // Never shown while NONE is its only value (D-291).
-  'TRANSCRIPT_STATUSES',
   // Funnel steps are labelled `admin.analytics.events.*` (admin panel only, D-215).
   'PRODUCT_EVENT_TYPES',
 ];

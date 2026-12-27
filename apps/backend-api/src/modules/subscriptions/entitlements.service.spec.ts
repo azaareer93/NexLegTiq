@@ -84,6 +84,7 @@ function setup({
       feature === undefined ? aiCalls : (featureCalls[feature] ?? 0),
     ),
     officeTimeZone: jest.fn().mockResolvedValue(timeZone),
+    transcribedSecondsSince: jest.fn().mockResolvedValue(0),
   } as unknown as SubscriptionsRepository;
   const context: Record<string, unknown> = { officeId: OFFICE, permissions };
   const cls = {
@@ -237,6 +238,7 @@ describe('EntitlementsService (D-122)', () => {
         aiThisMonth: 0,
         contractAnalysesThisMonth: 0,
         caseQuestionsThisMonth: 0,
+        transcriptionMinutesThisMonth: 0,
         aiResetsAt: expect.any(String),
       },
     });
@@ -382,6 +384,62 @@ describe('EntitlementsService (D-122)', () => {
         remaining: 13,
         resetsAt: '2026-10-31T22:00:00.000Z',
       });
+    });
+  });
+
+  describe('transcription minutes (D-298)', () => {
+    const at = new Date('2026-10-20T10:00:00Z');
+    /** `setup` with this many seconds already transcribed this month. */
+    const transcribed = (seconds: number, options: Parameters<typeof setup>[0] = {}) => {
+      const office = setup(options);
+      jest.mocked(office.repository.transcribedSecondsSince).mockResolvedValue(seconds);
+      return office;
+    };
+
+    it('should count billed seconds in whole minutes, rounded up', async () => {
+      await expect(
+        transcribed(61, {
+          planOverrides: { transcriptionMinutesMonthly: 120 },
+        }).service.transcriptionUsage(at),
+      ).resolves.toEqual({
+        used: 2,
+        quota: 120,
+        remaining: 118,
+        resetsAt: '2026-10-31T22:00:00.000Z',
+      });
+      await expect(
+        setup({ planOverrides: { transcriptionMinutesMonthly: null } }).service.transcriptionUsage(
+          at,
+        ),
+      ).resolves.toMatchObject({ quota: null, remaining: null });
+    });
+
+    it('should refuse audio that does not fit the minutes left, and never use the shared allowance', async () => {
+      const nearly = transcribed(90, {
+        planOverrides: { transcriptionMinutesMonthly: 2 },
+        aiCalls: 99,
+      });
+      await expect(nearly.service.assertTranscriptionSeconds(30, at)).resolves.toBeUndefined();
+      await expect(nearly.service.assertTranscriptionSeconds(31, at)).rejects.toMatchObject({
+        code: 'AUTH-103',
+        details: [
+          {
+            field: 'aiQuota',
+            params: { remaining: '0', quota: '2', feature: 'TRANSCRIPTION' },
+          },
+        ],
+      });
+      // Before queueing: at least a second left (the real length is checked by the worker).
+      await expect(nearly.service.assertAiQuota('TRANSCRIPTION')).resolves.toBeUndefined();
+      await expect(setup().service.assertAiQuota('TRANSCRIPTION')).rejects.toMatchObject({
+        code: 'AUTH-103',
+      });
+      await expect(
+        transcribed(999_999, {
+          planOverrides: { transcriptionMinutesMonthly: null },
+        }).service.assertTranscriptionSeconds(3600, at),
+      ).resolves.toBeUndefined();
+      expect(nearly.repository.aiCallsSince).not.toHaveBeenCalled();
     });
   });
 });

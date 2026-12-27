@@ -501,6 +501,8 @@ model OfficeSettings {
   enableOcr              Boolean       @default(true) @map("enable_ocr")
   /// Google Vision for hard-to-read scans (D-142): the office's opt-in, also gated by the plan flag `googleVisionOcr`.
   enableVisionOcr        Boolean       @default(false) @map("enable_vision_ocr")
+  /// Voice note transcription (D-298): off until the office opts in; also needs the plan flag `transcription`.
+  enableTranscription    Boolean       @default(false) @map("enable_transcription")
   /// First-party product analytics (D-215): false = the office opted out.
   enableProductAnalytics Boolean       @default(true) @map("enable_product_analytics")
   fileNumberFormat       String        @default("{YEAR}-{TYPE}-{SEQ:5}") @map("file_number_format")
@@ -566,7 +568,8 @@ model User {
   resolvedConflicts     ConflictOfInterest[]
   timelineEvents        CaseTimelineEvent[]
   fileNotes             FileNote[]
-  voiceNotes            VoiceNote[]
+  voiceNotes            VoiceNote[]              @relation("VoiceNoteAuthor")
+  editedTranscripts     VoiceNote[]              @relation("VoiceNoteTranscriptEditor")
   recordedStatements    WitnessStatement[]
   assignedTasks         Task[]                   @relation("TaskAssignee")
   timeEntries           TimeEntry[]
@@ -826,7 +829,7 @@ model Plan {
   /// Phase 2 AI quotas per office and month (D-297): 0 = none, null = unlimited; the plan's flag must be on too.
   contractAnalysesMonthly     Int? @default(0) @map("contract_analyses_monthly")
   caseQuestionsMonthly        Int? @default(0) @map("case_questions_monthly")
-  /// Counted once transcription ships (MVP-196).
+  /// Audio minutes a month, counted by voice note transcription (D-298).
   transcriptionMinutesMonthly Int? @default(0) @map("transcription_minutes_monthly")
   storageQuotaMb  Int        @map("storage_quota_mb")
   /// Free/trial length in days for plans that start in TRIALING (e.g. 180 for the Palestine freemium, 30 globally).
@@ -1283,6 +1286,9 @@ enum VoiceNoteStatus {
 /// NONE until voice notes are transcribed; that story adds its states.
 enum TranscriptStatus {
   NONE
+  PENDING
+  DONE
+  FAILED
 }
 
 /// Audio recorded or uploaded on a file (MVP-195, D-291); internal to the office, never on the client portal. Hard
@@ -1303,14 +1309,33 @@ model VoiceNote {
   status           VoiceNoteStatus  @default(SCANNING)
   isConfidential   Boolean          @default(false) @map("is_confidential")
   transcriptStatus TranscriptStatus @default(NONE) @map("transcript_status")
+  /// The transcript (D-298): what the speech provider heard, then as people edited it; null until DONE.
+  transcriptText   String?          @map("transcript_text")
+  /// BCP-47 tag the provider detected (e.g. ar-PS); null until DONE.
+  transcriptLanguage String?        @map("transcript_language")
+  /// AI-* / AUTH-103 code of the last FAILED transcription.
+  transcriptErrorCode String?       @map("transcript_error_code")
+  /// Audio length the provider billed, in seconds (the minutes quota counts AiUsage, not this).
+  transcriptSeconds Int?            @map("transcript_seconds")
+  /// The AiJob of the running or last transcription.
+  transcriptJobId  String?          @map("transcript_job_id") @db.Uuid
+  transcribedAt    DateTime?        @map("transcribed_at") @db.Timestamptz(3)
+  transcriptEditedAt DateTime?      @map("transcript_edited_at") @db.Timestamptz(3)
+  transcriptEditedById String?      @map("transcript_edited_by_id") @db.Uuid
+  /// Filled by trigger from `transcript_text` (D-298, as witness statements): global search.
+  searchVectorSimple  Unsupported("tsvector")? @map("search_vector_simple")
+  searchVectorEnglish Unsupported("tsvector")? @map("search_vector_english")
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   office Office    @relation(fields: [officeId], references: [id])
   file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
-  author User      @relation(fields: [authorId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  author User      @relation("VoiceNoteAuthor", fields: [authorId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  transcriptEditedBy User? @relation("VoiceNoteTranscriptEditor", fields: [transcriptEditedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([officeId, fileId, createdAt(sort: Desc)])
+  @@index([searchVectorSimple], map: "voice_notes_search_simple_idx", type: Gin)
+  @@index([searchVectorEnglish], map: "voice_notes_search_english_idx", type: Gin)
   @@map("voice_notes")
 }
 
@@ -2363,6 +2388,8 @@ model AiUsage {
   /// A map step of a larger request (a chunk of a long document, D-148): paid and recorded, but only the request's final
   /// call counts against the quota.
   partial        Boolean  @default(false)
+  /// Audio seconds the provider billed (transcription, D-298): the minutes quota sums them; null for text features.
+  audioSeconds   Int?     @map("audio_seconds")
   /// How many values of each kind the PII redactor replaced, e.g. {"PARTY":3,"PHONE":1} (D-131) — counts, never values.
   redactionStats Json     @default("{}") @map("redaction_stats")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

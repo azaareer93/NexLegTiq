@@ -11,6 +11,7 @@ import { AiJobRegistry } from './ai-job-registry';
 import { AiJobs } from './ai-jobs';
 import type { AiProviders } from './ai-providers';
 import { AiUsageRecorder } from './ai-usage';
+import type { SpeechProviders } from './speech-providers';
 import { AiProcessor, errorCodeOf } from './workers/ai.processor';
 import type { RequestContext } from '../../common/context/request-context';
 import { AppException } from '../../common/errors/app.exception';
@@ -71,7 +72,11 @@ describe('AiCache', () => {
 });
 
 describe('AiAccess', () => {
-  function access({ configured = true, enableAi = true as boolean | undefined } = {}) {
+  function access({
+    configured = true,
+    enableAi = true as boolean | undefined,
+    speech = false,
+  } = {}) {
     const entitlements = {
       assertFeature: jest.fn(),
       assertAiFeature: jest.fn(),
@@ -89,6 +94,7 @@ describe('AiAccess', () => {
         { configured } as AiProviders,
         prisma as unknown as PrismaService,
         entitlements as unknown as EntitlementsService,
+        { configured: speech } as SpeechProviders,
       ),
       entitlements,
     };
@@ -121,6 +127,19 @@ describe('AiAccess', () => {
       code: 'AUTH-102',
     });
     expect(refused.entitlements.assertAiQuota).not.toHaveBeenCalled();
+  });
+
+  it('should need the speech provider, not the summary chain, for transcription (D-298)', async () => {
+    await expect(
+      access({ configured: true, speech: false }).check.assertAvailable({
+        speech: true,
+        feature: 'TRANSCRIPTION',
+      }),
+    ).rejects.toMatchObject({ code: 'AI-001' });
+    const { check, entitlements } = access({ configured: false, speech: true });
+    await check.assertAvailable({ speech: true, feature: 'TRANSCRIPTION' });
+    expect(entitlements.assertAiFeature).toHaveBeenCalledWith('TRANSCRIPTION');
+    expect(entitlements.assertAiQuota).toHaveBeenCalledWith('TRANSCRIPTION');
   });
 });
 

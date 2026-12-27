@@ -262,7 +262,26 @@
     "ready": "The voice note is ready. Listen to it before saving.",
     "interrupted": "Playback was interrupted. Check your connection, then play it again.",
     "retryNamed": "Check again: {{name}}",
-    "deleteNamed": "Delete: {{name}}"
+    "deleteNamed": "Delete: {{name}}",
+    "transcribe": "Transcribe",
+    "transcribeNamed": "Transcribe: {{name}}",
+    "transcribeLanguage": "Language of the voice note",
+    "languages": {
+      "AUTO": "Detect",
+      "AR": "Arabic",
+      "EN": "English"
+    },
+    "transcribing": "Transcribing. The text appears here when it is ready.",
+    "transcriptFailed": "The transcription did not finish. You can try again.",
+    "showTranscript": "Show transcript",
+    "hideTranscript": "Hide transcript",
+    "transcriptOf": "Transcript of {{name}}",
+    "transcriptEmpty": "No speech was heard in this recording.",
+    "transcriptEdited": "Corrected by {{name}}, {{date}}",
+    "transcriptHint": "Transcribed automatically. Check names, dates and amounts against the recording.",
+    "editTranscript": "Correct the transcript",
+    "transcriptSaved": "Transcript saved.",
+    "confidentialNoTranscript": "Confidential voice notes are never sent for transcription."
   },
   "messages": {
     "empty": "No client has written on this file yet",

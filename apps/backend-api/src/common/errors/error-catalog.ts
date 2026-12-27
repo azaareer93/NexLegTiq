@@ -64,6 +64,8 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, HttpStatus>> = {
   'BIZ-032': HttpStatus.UNPROCESSABLE_ENTITY,
   'BIZ-033': HttpStatus.UNPROCESSABLE_ENTITY,
   'BIZ-034': HttpStatus.UNPROCESSABLE_ENTITY,
+  'BIZ-035': HttpStatus.UNPROCESSABLE_ENTITY,
+  'BIZ-036': HttpStatus.UNPROCESSABLE_ENTITY,
   'AI-001': HttpStatus.SERVICE_UNAVAILABLE,
   'AI-002': HttpStatus.TOO_MANY_REQUESTS,
   'AI-003': HttpStatus.PAYLOAD_TOO_LARGE,
