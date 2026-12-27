@@ -172,7 +172,6 @@ describe('voice note transcription (integration)', () => {
     jwt = app.get(JwtService);
     const registry = app.get(AiJobRegistry, { strict: false });
     const prisma = app.get(PrismaService);
-    const logger = await app.resolve(PinoLogger);
     // The worker provides these; this app is the API, so the test builds them the same way.
     new VoiceNoteTranscriber(
       registry,
@@ -182,12 +181,12 @@ describe('voice note transcription (integration)', () => {
       app.get(StorageService),
       prisma,
       app.get(AiUsageRecorder, { strict: false }),
-      logger,
+      await app.resolve(PinoLogger),
     ).onModuleInit();
     processor = new AiProcessor(
       app.get(TenantRunner),
       prisma,
-      logger,
+      await app.resolve(PinoLogger),
       registry,
       app.get(AiJobs, { strict: false }),
       app.get(AiCostAlert, { strict: false }),

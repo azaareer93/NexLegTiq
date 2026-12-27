@@ -30,8 +30,7 @@ export const SPEECH_ENV = {
   TRANSCRIPTION_MAX_SECONDS: z.coerce.number().int().min(60).max(7200).default(1800),
 };
 
-const SpeechObject = z.object(SPEECH_ENV);
-type SpeechEnv = z.output<typeof SpeechObject>;
+type SpeechEnv = z.output<z.ZodObject<typeof SPEECH_ENV>>;
 
 /** Production checks for the speech variables, merged into `PRODUCTION_RULES` in `env.schema.ts`. */
 export const SPEECH_PRODUCTION_RULES: readonly (readonly [

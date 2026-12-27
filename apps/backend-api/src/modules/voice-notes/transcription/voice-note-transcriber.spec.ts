@@ -10,6 +10,7 @@ import type { StorageService } from '../../../common/storage/storage.service';
 import type { PrismaService } from '../../../database/prisma.service';
 import { AiJobRegistry } from '../../ai/ai-job-registry';
 import type { AiUsageRecorder } from '../../ai/ai-usage';
+import type { SpeechResult } from '../../ai/providers/speech-provider';
 import type { SpeechProviders } from '../../ai/speech-providers';
 import type { EntitlementsService } from '../../subscriptions/entitlements.service';
 
@@ -44,7 +45,7 @@ function setup({
     config: { maxSeconds, pricePerMinute: 0.016 },
     provider: { name: 'fake', model: 'fake-speech' },
     languageCodes: jest.fn(() => ['ar-PS', 'en-US']),
-    transcribe: jest.fn(async (chunk: { flac: Buffer }) => {
+    transcribe: jest.fn(async (chunk: { flac: Buffer }): Promise<SpeechResult> => {
       const index = Number(chunk.flac.toString().slice(1));
       return {
         text: index === 1 ? 'and the report' : `جلسة ${index}`,

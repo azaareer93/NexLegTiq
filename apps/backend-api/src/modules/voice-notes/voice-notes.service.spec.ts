@@ -41,8 +41,6 @@ function setup({
   note = row() as object | null,
   fields = {} as object,
   permissions = undefined as readonly string[] | undefined,
-  transcribes = true,
-  fileStatus = 'OPEN',
 } = {}) {
   const voiceNote = {
     findMany: jest.fn().mockResolvedValue(note ? [note] : []),
@@ -55,7 +53,7 @@ function setup({
     voiceNote,
     legalFile: {
       count: jest.fn().mockResolvedValue(assigned),
-      findFirst: jest.fn().mockResolvedValue({ status: fileStatus }),
+      findFirst: jest.fn().mockResolvedValue({ status: 'OPEN' }),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ status: 'OPEN', deleted: false }]),
   };
@@ -90,7 +88,7 @@ function setup({
     userId,
     permissions,
   };
-  const transcription = { available: jest.fn().mockResolvedValue(transcribes) };
+  const transcription = { available: jest.fn().mockResolvedValue(true) };
   jest.mocked(readUpload).mockResolvedValue({ fields, file: { filename: 'note.webm' } } as never);
   const service = new VoiceNotesService(
     { get: (key: keyof RequestContext) => context[key] } as unknown as ClsService<RequestContext>,
@@ -104,7 +102,7 @@ function setup({
     timeline as unknown as TimelineService,
     transcription as unknown as TranscriptionAccess,
   );
-  return { service, voiceNote, intake, storage, queues, audit, timeline, transcription };
+  return { service, db, voiceNote, intake, storage, queues, audit, timeline, transcription };
 }
 const req = {} as Request;
 
@@ -248,13 +246,20 @@ describe('VoiceNotesService (D-291)', () => {
       transcriptErrorCode: null,
     });
     // The office or plan has it off, the caller may not write or use AI, the file is archived.
-    for (const options of [
-      { permissions: writer, transcribes: false },
-      { permissions: ['view:all:cases', 'use:ai'] },
-      { permissions: ['view:all:cases', 'edit:any:case'] },
-      { permissions: writer, fileStatus: 'ARCHIVED' },
-    ]) {
-      expect((await setup(options).service.list('f1'))[0]?.canTranscribe).toBe(false);
+    const none = (): void => undefined;
+    const cases: [Parameters<typeof setup>[0], (s: ReturnType<typeof setup>) => void][] = [
+      [{ permissions: writer }, (s) => s.transcription.available.mockResolvedValue(false)],
+      [{ permissions: ['view:all:cases', 'use:ai'] }, none],
+      [{ permissions: ['view:all:cases', 'edit:any:case'] }, none],
+      [
+        { permissions: writer },
+        (s) => s.db.legalFile.findFirst.mockResolvedValue({ status: 'ARCHIVED' }),
+      ],
+    ];
+    for (const [options, tweak] of cases) {
+      const off = setup(options);
+      tweak(off);
+      expect((await off.service.list('f1'))[0]?.canTranscribe).toBe(false);
     }
     // The note: not scanned clean, confidential, already transcribed or running; a failed or lost one may be asked again.
     const old = new Date(Date.now() - 61 * 60_000);
