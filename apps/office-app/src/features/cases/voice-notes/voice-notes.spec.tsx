@@ -444,9 +444,10 @@ describe('Voice notes (MVP-195, D-291)', () => {
           ),
         );
         fireEvent.change(title, { target: { value: ' ' } });
-        expect(within(list).getByRole('alert').textContent).toBe(
-          'Each selected task needs a title.',
-        );
+        // Announced (the AI disclaimer is an alert too, so the message is found by its text).
+        expect(
+          within(list).getByText('Each selected task needs a title.').getAttribute('role'),
+        ).toBe('alert');
         expect(create.closest('button')?.disabled).toBe(true);
         fireEvent.change(title, { target: { value: 'Draft the settlement agreement' } });
         fireEvent.click(within(list).getByTestId('voice-task-pick-1'));
