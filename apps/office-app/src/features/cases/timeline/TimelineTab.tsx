@@ -7,6 +7,7 @@ import {
   DollarOutlined,
   FileTextOutlined,
   FolderOpenOutlined,
+  MailOutlined,
   MessageOutlined,
   RobotOutlined,
   RollbackOutlined,
@@ -63,6 +64,7 @@ const ICONS: Readonly<Record<string, React.ReactNode>> = {
   CLIENT_MESSAGE: <MessageOutlined />,
   VOICE_NOTE_ADDED: <AudioOutlined />,
   VOICE_NOTE_DELETED: <AudioOutlined />,
+  EMAIL_RECEIVED: <MailOutlined />,
 };
 
 /** Where an event's "open" goes: a hearing opens its drawer, documents and tasks their tab of the file. */
@@ -76,6 +78,7 @@ function sourceAction(event: TimelineEvent, open: Opener): (() => void) | null {
   if (event.sourceType === 'Document') return () => open.tab('documents');
   if (event.sourceType === 'Task') return () => open.tab('tasks');
   if (event.eventType === 'VOICE_NOTE_ADDED') return () => open.tab('notes');
+  if (event.eventType === 'EMAIL_RECEIVED') return () => open.tab('correspondence');
   return null;
 }
 

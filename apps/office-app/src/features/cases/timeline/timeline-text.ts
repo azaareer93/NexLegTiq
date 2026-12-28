@@ -57,6 +57,8 @@ const SENTENCES: Readonly<Record<string, (r: Reader) => [string, Params]>> = {
       ? ['DOCUMENT_SHARED.named', { name: r.value('name') }]
       : ['DOCUMENT_SHARED.confidential', {}],
   TASK_COMPLETED: (r) => ['TASK_COMPLETED', { title: r.value('title') }],
+  // Sender and subject as the email had them (D-300): user text, isolated.
+  EMAIL_RECEIVED: (r) => ['EMAIL_RECEIVED', { from: r.value('from'), subject: r.value('subject') }],
   PARTY_ADDED: (r) => [
     'PARTY_ADDED',
     { name: r.value('name'), partyType: r.label('partyType', 'partyType') },

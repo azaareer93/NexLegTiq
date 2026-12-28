@@ -52,7 +52,8 @@
     "PROCESS_STEP_UNDONE": "إلغاء إنجاز المرحلة القضائية: {{stepAr}}",
     "CLIENT_MESSAGE": "استلام رسالة من الموكل",
     "VOICE_NOTE_ADDED": "إضافة ملاحظة صوتية",
-    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية"
+    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية",
+    "EMAIL_RECEIVED": "استلام بريد إلكتروني من {{from}}: {{subject}}"
   },
   "separator": " · ",
   "unknownPerson": "زميل",

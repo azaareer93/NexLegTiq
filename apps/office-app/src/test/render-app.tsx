@@ -93,6 +93,12 @@ const SHELL_DEFAULTS = [
   http.get(api('cases/:id/process'), () => ok({ tracker: null, suggestions: [] })),
   // Settings → Court processes (D-273): an empty library.
   http.get(api('court-processes'), () => ok([])),
+  // Email intake (D-300): switched off, nothing held, no correspondence.
+  http.get(api('cases/:id/email-address'), () =>
+    ok({ enabled: false, address: null, rotatedAt: null, canRotate: false }),
+  ),
+  http.get(api('cases/:id/emails'), () => ok([])),
+  http.get(api('ingested-emails/quarantine'), () => ok([])),
 ];
 
 export const server = setupServer(...SHELL_DEFAULTS);

@@ -178,5 +178,23 @@
     "deleteBody": "Documents already generated from it stay in their files.",
     "empty": "No templates match.",
     "deleted": "Template deleted."
+  },
+  "emailQuarantine": {
+    "title": "Held emails",
+    "hint": "Emails sent to a file address by someone who is not an office user wait here until you accept or drop them.",
+    "open": "Review held emails",
+    "empty": "No emails are waiting for review.",
+    "file": "File",
+    "reason": "Why it was held",
+    "accept": "Accept into file",
+    "drop": "Drop",
+    "accepted": "The email is now in the file. Its attachments are being scanned.",
+    "dropped": "The email was dropped.",
+    "dropTitle": "Drop this email?",
+    "dropBody": "Its content and attachments are deleted. The sender and subject stay in the record.",
+    "verified": "Sender domain verified",
+    "notVerified": "Sender domain not verified",
+    "spam": "Flagged as spam",
+    "read": "Read"
   }
 }
