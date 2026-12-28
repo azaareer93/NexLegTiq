@@ -29,7 +29,7 @@ const DEFAULT_BODY = 'The hearing moved to Monday.\nBest,\nLayla';
 
 /** `message-headers` as Mailgun sends them, with its DKIM and spam verdicts. */
 function headersOf(message: SampleMessage): [string, string][] {
-  const domain = message.from.slice(message.from.lastIndexOf('@') + 1);
+  const domain = message.from.slice(message.from.lastIndexOf('@') + 1).replace(/>.*$/, '');
   const dkim: [string, string][] = [
     ['DKIM-Signature', `v=1; a=rsa-sha256; d=${domain}; s=s1; b=abc`],
     ['X-Mailgun-Dkim-Check-Result', 'Pass'],

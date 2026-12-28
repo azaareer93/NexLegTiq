@@ -3,6 +3,7 @@ import {
   htmlToText,
   MAX_BODY_CHARS,
   parseAddressList,
+  parseHeaders,
   parseMailbox,
   parseMailgunMessage,
   senderVerified,
@@ -142,5 +143,35 @@ describe('address helpers', () => {
 
   it('should drop comments and decode entities when reading HTML', () => {
     expect(htmlToText('a<!-- hidden -->b<br>c &lt;d&gt; &#x41;')).toBe('ab\nc <d> A');
+  });
+  it('should decode every named and numeric entity it knows, and leave the rest as written', () => {
+    expect(
+      htmlToText('&quot;Hi&quot; &apos;there&apos;&nbsp;&amp; &#65;&#X42; &copy; &#0; &#x110000;'),
+    ).toBe('"Hi" \'there\' & AB &copy; &#0; &#x110000;');
+    expect(htmlToText('<style>p{}</style><title>T</title><p>One</p><div>Two</div>')).toBe(
+      'One\nTwo\n',
+    );
+  });
+
+  it('should keep only well-formed header pairs', () => {
+    expect(parseHeaders(undefined)).toEqual([]);
+    expect(parseHeaders('{"From":"x"}')).toEqual([]);
+    expect(parseHeaders('[["From","a@b.test"],["Bad"],[1,"x"],"loose",["To","c@d.test"]]')).toEqual(
+      [
+        ['From', 'a@b.test'],
+        ['To', 'c@d.test'],
+      ],
+    );
+  });
+
+  it('should refuse a mailbox that is not an email address, and read a quoted name', () => {
+    expect(parseMailbox('not an address')).toBeNull();
+    expect(parseMailbox(`${'a'.repeat(250)}@b.test`)).toBeNull();
+    expect(parseMailbox('"Haddad, Layla" <Layla@Client.test>')).toEqual({
+      address: 'layla@client.test',
+      name: 'Haddad, Layla',
+    });
+    expect(parseAddressList(undefined)).toEqual([]);
+    expect(aligned('example.com.', 'example.com')).toBe(true);
   });
 });
