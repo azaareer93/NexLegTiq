@@ -18,6 +18,7 @@ import { CourtProcessesSection } from '../components/CourtProcessesSection';
 import { DataSection } from '../components/DataSection';
 import { DefaultsSection, SecuritySection } from '../components/DefaultsSections';
 import { DeletionSection } from '../components/DeletionSection';
+import { EmailQuarantineLink } from '../components/EmailQuarantineLink';
 import { PreferencesSection, ProfileSection } from '../components/ProfileSections';
 import { SubscriptionSection } from '../components/SubscriptionSection';
 import { TaskTemplatesSection } from '../components/TaskTemplatesSection';
@@ -109,6 +110,7 @@ export function SettingsPage(): React.JSX.Element {
       <DataSection />
       <DeletionSection />
       <AuditLink />
+      <EmailQuarantineLink />
       <ConfirmModal
         open={blocker.state === 'blocked'}
         title={t('settings.unsaved.title')}

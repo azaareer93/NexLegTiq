@@ -66,6 +66,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, HttpStatus>> = {
   'BIZ-034': HttpStatus.UNPROCESSABLE_ENTITY,
   'BIZ-035': HttpStatus.UNPROCESSABLE_ENTITY,
   'BIZ-036': HttpStatus.UNPROCESSABLE_ENTITY,
+  'BIZ-037': HttpStatus.UNPROCESSABLE_ENTITY,
   'AI-001': HttpStatus.SERVICE_UNAVAILABLE,
   'AI-002': HttpStatus.TOO_MANY_REQUESTS,
   'AI-003': HttpStatus.PAYLOAD_TOO_LARGE,
@@ -77,6 +78,8 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, HttpStatus>> = {
   'STO-004': HttpStatus.UNPROCESSABLE_ENTITY,
   'EXT-001': HttpStatus.BAD_GATEWAY,
   'EXT-002': HttpStatus.BAD_GATEWAY,
+  // The inbound email provider must not retry (D-300): Mailgun drops a message answered 406.
+  'EXT-003': HttpStatus.NOT_ACCEPTABLE,
   'RATE-001': HttpStatus.TOO_MANY_REQUESTS,
   'SYS-001': HttpStatus.INTERNAL_SERVER_ERROR,
   'SYS-002': HttpStatus.SERVICE_UNAVAILABLE,

@@ -279,6 +279,7 @@ enum TimelineEventType {
   CLIENT_MESSAGE
   VOICE_NOTE_ADDED
   VOICE_NOTE_DELETED
+  EMAIL_RECEIVED
 }
 
 enum DocumentType {
@@ -472,6 +473,9 @@ model Office {
   documentFolders        DocumentFolder[]
   documents              Document[]
   clientUploads          ClientUpload[]
+  fileEmailAddresses     FileEmailAddress[]
+  ingestedEmails         IngestedEmail[]
+  emailAttachments       IngestedEmailAttachment[]
   portalThreads          PortalThread[]
   portalMessages         PortalMessage[]
   documentVersions       DocumentVersion[]
@@ -582,6 +586,8 @@ model User {
   createdSessions       Session[]                @relation("SessionCreator")
   uploadedDocuments     Document[]               @relation("DocumentUploader")
   reviewedClientUploads ClientUpload[]           @relation("ClientUploadReviewer")
+  sentEmails            IngestedEmail[]          @relation("IngestedEmailSender")
+  reviewedEmails        IngestedEmail[]          @relation("IngestedEmailReviewer")
   closedPortalThreads   PortalThread[]           @relation("PortalThreadCloser")
   portalMessages        PortalMessage[]
   generatedDocuments    GeneratedDocument[]      @relation("GeneratedDocumentCreator")
@@ -1067,6 +1073,8 @@ model LegalFile {
   documentFolders      DocumentFolder[]
   documents            Document[]
   clientUploads        ClientUpload[]
+  emailAddress         FileEmailAddress?
+  ingestedEmails       IngestedEmail[]
   portalThreads        PortalThread[]
   generatedDocuments   GeneratedDocument[]
   retainerEntries      RetainerEntry[]
@@ -1760,6 +1768,7 @@ model Document {
   contractAnalyses    ContractAnalysis[]
   evidenceSuggestions EvidenceSuggestion[]
   clientUpload        ClientUpload?
+  emailAttachment     IngestedEmailAttachment?
   generatedBy         GeneratedDocument?
 
   @@unique([id, officeId])
@@ -2589,6 +2598,133 @@ model ClientUpload {
   @@index([officeId, clientId])
   @@index([clientUserId])
   @@map("client_uploads")
+}
+
+// ─── Email ingestion (MVP-198, D-300) ──────────────────────────────────────────────────────────────────────────
+
+/// A file's inbound address `f-<token>@<INBOUND_EMAIL_DOMAIN>` (D-300). Made on first use; the OM rotates it (the old
+/// address stops at once). The token is looked up unscoped by the inbound webhook: it is the only thing that names the
+/// office, so it is unguessable (128 bits) and unique across offices.
+model FileEmailAddress {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  officeId  String    @map("office_id") @db.Uuid
+  fileId    String    @map("file_id") @db.Uuid
+  /// 26 lower-case base32 characters (email local parts are matched without case).
+  token     String    @unique
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office Office    @relation(fields: [officeId], references: [id])
+  file   LegalFile @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([fileId, officeId])
+  @@index([officeId])
+  @@map("file_email_addresses")
+}
+
+/// RECEIVED until the batch-ingest job applies the sender rule (D-300): ACCEPTED into the file, or QUARANTINED for the
+/// OM, who accepts or drops it (DROPPED keeps the metadata, not the body or attachments).
+enum IngestedEmailStatus {
+  RECEIVED
+  ACCEPTED
+  QUARANTINED
+  DROPPED
+}
+
+/// Why the sender rule held an email (D-300).
+enum EmailQuarantineReason {
+  /// The From address is not an active user of the office.
+  UNKNOWN_SENDER
+  /// An office user's address, but neither DKIM nor SPF passed at the provider: it may be forged.
+  UNVERIFIED_SENDER
+  /// The provider's spam filter flagged it.
+  SPAM
+  /// The file was archived when the email arrived (read-only, BIZ-007).
+  FILE_ARCHIVED
+}
+
+/// One email forwarded or copied to a file's address (MVP-198). Internal to the office (never on the portal). The body
+/// is plain text (HTML reduced to text, never stored or rendered as HTML) and purged after 90 days (`bodyPurgedAt`);
+/// attachments become documents of the file once accepted. Deduplicated on the Message-Id per file.
+model IngestedEmail {
+  id               String                 @id @default(uuid(7)) @db.Uuid
+  officeId         String                 @map("office_id") @db.Uuid
+  fileId           String                 @map("file_id") @db.Uuid
+  /// The Message-Id header without its angle brackets; a hash of the message when it has none.
+  messageId        String                 @map("message_id")
+  fromAddress      String                 @map("from_address")
+  fromName         String?                @map("from_name")
+  toAddresses      String[]               @map("to_addresses")
+  ccAddresses      String[]               @map("cc_addresses")
+  subject          String
+  /// The Date header; null when missing or unreadable.
+  sentAt           DateTime?              @map("sent_at") @db.Timestamptz(3)
+  receivedAt       DateTime               @default(now()) @map("received_at") @db.Timestamptz(3)
+  bodyText         String?                @map("body_text")
+  bodyPurgedAt     DateTime?              @map("body_purged_at") @db.Timestamptz(3)
+  status           IngestedEmailStatus    @default(RECEIVED)
+  quarantineReason EmailQuarantineReason? @map("quarantine_reason")
+  /// What the provider reported (D-300): DKIM or SPF passed, and its spam verdict.
+  senderVerified   Boolean                @default(false) @map("sender_verified")
+  spamFlagged      Boolean                @default(false) @map("spam_flagged")
+  /// The office user whose address sent it (the documents' uploader when accepted by the rule).
+  senderUserId     String?                @map("sender_user_id") @db.Uuid
+  reviewedById     String?                @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?              @map("reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office      Office                    @relation(fields: [officeId], references: [id])
+  file        LegalFile                 @relation(fields: [fileId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  senderUser  User?                     @relation("IngestedEmailSender", fields: [senderUserId, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  reviewedBy  User?                     @relation("IngestedEmailReviewer", fields: [reviewedById, officeId], references: [id, officeId], onDelete: Restrict, onUpdate: Restrict)
+  attachments IngestedEmailAttachment[]
+
+  @@unique([id, officeId])
+  @@unique([officeId, fileId, messageId])
+  // A file's correspondence, newest first.
+  @@index([officeId, fileId, status, receivedAt(sort: Desc)])
+  // The OM's quarantine across files, and the daily purge.
+  @@index([officeId, status, receivedAt])
+  @@index([receivedAt])
+  @@map("ingested_emails")
+}
+
+/// STORED: kept under the email until it is accepted; IMPORTED: became `documentId`; SKIPPED: never stored (type,
+/// size or count limit, `skipReason`); DISCARDED: its object was deleted with a dropped email.
+enum EmailAttachmentStatus {
+  STORED
+  IMPORTED
+  SKIPPED
+  DISCARDED
+}
+
+/// An attachment of an ingested email (D-300), staged at `{officeId}/{fileId}/{attachmentId}/{uuid}.{ext}` and judged by
+/// its bytes like any upload (D-126); its object becomes the document's first version when the email is accepted.
+model IngestedEmailAttachment {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  officeId         String                @map("office_id") @db.Uuid
+  emailId          String                @map("email_id") @db.Uuid
+  originalFilename String                @map("original_filename")
+  mimeType         String?               @map("mime_type")
+  sizeBytes        BigInt                @map("size_bytes")
+  checksumSha256   String?               @map("checksum_sha256") @db.Char(64)
+  storageKey       String?               @unique @map("storage_key")
+  status           EmailAttachmentStatus
+  /// VAL-005 (type), VAL-006 (size), VAL-001 (too many attachments) or AUTH-103 (storage quota) for SKIPPED.
+  skipReason       String?               @map("skip_reason")
+  documentId       String?               @map("document_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  office   Office        @relation(fields: [officeId], references: [id])
+  email    IngestedEmail @relation(fields: [emailId, officeId], references: [id, officeId], onDelete: Cascade, onUpdate: Restrict)
+  document Document?     @relation(fields: [documentId, officeId], references: [id, officeId], onDelete: SetNull, onUpdate: Restrict)
+
+  @@unique([documentId, officeId])
+  @@index([officeId, emailId])
+  @@map("ingested_email_attachments")
 }
 
 /// A court an office could not find in its picker (D-266): the platform admin adds it as a platform court (`courtId`)

@@ -25,6 +25,7 @@ export type {
 } from './resources.js';
 export { clientUploadsApi } from './client-uploads.js';
 export { voiceNotesApi } from './voice-notes.js';
+export { correspondenceApi, emailQuarantineApi } from './ingested-emails.js';
 export type { VoiceNoteInput } from './voice-notes.js';
 export { documentsApi, foldersApi } from './documents.js';
 export type { DocumentListParams, UploadInput, VersionInput } from './documents.js';

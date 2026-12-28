@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { AI_ENV, AI_PROVIDER_ENV } from './ai-env';
 import { ENCRYPTION_ENV, retiredKeysValid } from './encryption-env';
+import * as inbound from './inbound-email-env';
 import { parseIpEntry } from './ip-entry';
 import { MONITORING_ENV } from './monitoring-env';
 import { RECEIPT_ENV } from './receipt-env';
@@ -134,6 +135,7 @@ const EnvObject = z.object({
   // USD per 1,000 pages, for the cost logged per document.
   GOOGLE_VISION_PRICE_PER_1000_PAGES: z.coerce.number().min(0).default(1.5),
   ...speech.SPEECH_ENV,
+  ...inbound.INBOUND_EMAIL_ENV,
   // Headless Chromium that prints invoice PDFs in the worker (D-171): the worker image installs `chromium`.
   PDF_CHROMIUM_PATH: z.string().trim().min(1).default('chromium'),
   ...RECEIPT_ENV,
@@ -290,6 +292,7 @@ export const EnvSchema = EnvObject.refine(
     }
   })
   .refine(speech.speechCredentialsPresent, speech.SPEECH_CREDENTIALS_ISSUE)
+  .refine(inbound.inboundEmailConfigured, inbound.INBOUND_EMAIL_ISSUE)
   .refine((env) => env.AI_EMBEDDING_PROVIDER !== 'openai' || env.OPENAI_API_KEY !== undefined, {
     message: 'is required for openai embeddings',
     path: ['OPENAI_API_KEY'],

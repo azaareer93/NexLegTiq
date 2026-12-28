@@ -33,6 +33,7 @@ import { ComingSoonTab } from '../components/ComingSoonTab';
 import { EditCaseDrawer } from '../components/EditCaseDrawer';
 import { LifecycleDialogs } from '../components/LifecycleDialogs';
 import type { LifecycleDialog } from '../components/LifecycleDialogs';
+import { CorrespondenceTab } from '../correspondence/CorrespondenceTab';
 import { DocumentsTab } from '../documents/DocumentsTab';
 import { EvidenceTab } from '../evidence/EvidenceTab';
 import { fileActions, readTab } from '../file-page';
@@ -183,6 +184,7 @@ function FileView({
     }
     const tabs: Partial<Record<string, () => React.ReactNode>> = {
       documents: () => <DocumentsTab fileId={file.id} archived={archived} />,
+      correspondence: () => <CorrespondenceTab fileId={file.id} />,
       evidence: () => <EvidenceTab fileId={file.id} canEdit={actions.edit && !archived} />,
       tasks: () => <TasksView scope={{ fileId: file.id }} readOnly={archived} />,
       parties: () => <PartiesTab fileId={file.id} canEdit={actions.edit} />,

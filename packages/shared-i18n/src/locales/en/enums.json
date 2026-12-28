@@ -122,6 +122,18 @@
     "CORRESPONDENCE": "Correspondence",
     "OTHER": "Other"
   },
+  "emailAttachmentStatus": {
+    "STORED": "Waiting for review",
+    "IMPORTED": "In the file’s documents",
+    "SKIPPED": "Not kept",
+    "DISCARDED": "Deleted"
+  },
+  "emailQuarantineReason": {
+    "UNKNOWN_SENDER": "Sender is not an office user",
+    "UNVERIFIED_SENDER": "Office user’s address, but the sender could not be verified",
+    "SPAM": "Flagged as spam",
+    "FILE_ARCHIVED": "The file is archived"
+  },
   "evidenceStrength": {
     "STRONG": "Strong",
     "PARTIAL": "Partial",
@@ -168,6 +180,12 @@
     "CONTRACTS": "Contracts",
     "CORRESPONDENCE": "Correspondence",
     "CLIENT_UPLOADS": "Client uploads"
+  },
+  "ingestedEmailStatus": {
+    "RECEIVED": "Received",
+    "ACCEPTED": "In the file",
+    "QUARANTINED": "Held for review",
+    "DROPPED": "Dropped"
   },
   "invoicePaymentMethod": {
     "CASH": "Cash",
@@ -339,7 +357,8 @@
     "PROCESS_STEP_UNDONE": "Court step undone",
     "CLIENT_MESSAGE": "Client message",
     "VOICE_NOTE_ADDED": "Voice note added",
-    "VOICE_NOTE_DELETED": "Voice note deleted"
+    "VOICE_NOTE_DELETED": "Voice note deleted",
+    "EMAIL_RECEIVED": "Email received"
   },
   "transcriptStatus": {
     "NONE": "Not transcribed",

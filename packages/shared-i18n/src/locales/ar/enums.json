@@ -122,6 +122,18 @@
     "CORRESPONDENCE": "مراسلات",
     "OTHER": "أخرى"
   },
+  "emailAttachmentStatus": {
+    "STORED": "بانتظار المراجعة",
+    "IMPORTED": "ضمن مستندات الملف",
+    "SKIPPED": "لم يُحفظ",
+    "DISCARDED": "محذوف"
+  },
+  "emailQuarantineReason": {
+    "UNKNOWN_SENDER": "المرسل ليس من مستخدمي المكتب",
+    "UNVERIFIED_SENDER": "عنوان أحد مستخدمي المكتب، لكن تعذّر التحقق من المرسل",
+    "SPAM": "مصنّفة كرسالة مزعجة",
+    "FILE_ARCHIVED": "الملف مؤرشف"
+  },
   "evidenceStrength": {
     "STRONG": "قوي",
     "PARTIAL": "جزئي",
@@ -168,6 +180,12 @@
     "CONTRACTS": "العقود",
     "CORRESPONDENCE": "المراسلات",
     "CLIENT_UPLOADS": "مرفوعات الموكل"
+  },
+  "ingestedEmailStatus": {
+    "RECEIVED": "مستلمة",
+    "ACCEPTED": "في الملف",
+    "QUARANTINED": "محجوزة للمراجعة",
+    "DROPPED": "محذوفة"
   },
   "invoicePaymentMethod": {
     "CASH": "نقدًا",
@@ -339,7 +357,8 @@
     "PROCESS_STEP_UNDONE": "إلغاء إنجاز مرحلة قضائية",
     "CLIENT_MESSAGE": "رسالة من الموكل",
     "VOICE_NOTE_ADDED": "إضافة ملاحظة صوتية",
-    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية"
+    "VOICE_NOTE_DELETED": "حذف ملاحظة صوتية",
+    "EMAIL_RECEIVED": "استلام بريد إلكتروني"
   },
   "transcriptStatus": {
     "NONE": "غير مفرّغة",

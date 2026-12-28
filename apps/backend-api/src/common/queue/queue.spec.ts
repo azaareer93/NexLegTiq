@@ -56,7 +56,7 @@ describe('queues (D-011, architecture.md)', () => {
     ['email', 3, { type: 'fixed', delay: 5000 }, 30_000, 2],
     ['notification', 3, { type: 'exponential', delay: 1000 }, 30_000, 10],
     ['report', 2, { type: 'exponential', delay: 1000 }, 120_000, 2],
-    ['batch-ingest', 1, undefined, 120_000, 5],
+    ['batch-ingest', 3, { type: 'exponential', delay: 1000 }, 120_000, 5], // D-300 email intake
   ] as const)(
     'should give %s its retry, timeout and concurrency',
     (name, attempts, backoff, timeoutMs, concurrency) => {

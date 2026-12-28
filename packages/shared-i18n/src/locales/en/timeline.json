@@ -52,7 +52,8 @@
     "PROCESS_STEP_UNDONE": "Court step undone: {{stepEn}}",
     "CLIENT_MESSAGE": "Client message received",
     "VOICE_NOTE_ADDED": "Voice note added",
-    "VOICE_NOTE_DELETED": "Voice note deleted"
+    "VOICE_NOTE_DELETED": "Voice note deleted",
+    "EMAIL_RECEIVED": "Email from {{from}} received: {{subject}}"
   },
   "separator": " · ",
   "unknownPerson": "a colleague",
