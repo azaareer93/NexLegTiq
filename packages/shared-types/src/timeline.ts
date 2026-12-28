@@ -29,6 +29,7 @@ export const TIMELINE_EVENT_TYPES = [
   'CLIENT_MESSAGE',
   'VOICE_NOTE_ADDED',
   'VOICE_NOTE_DELETED',
+  'EMAIL_RECEIVED',
 ] as const;
 export type TimelineEventType = (typeof TIMELINE_EVENT_TYPES)[number];
 

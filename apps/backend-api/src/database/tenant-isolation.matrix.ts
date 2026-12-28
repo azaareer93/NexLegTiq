@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { CALENDAR_FEED_RESOURCES } from './tenant-isolation.calendar-feed';
 import { CONTRACT_ANALYSIS_RESOURCES } from './tenant-isolation.contract-analysis';
+import { EMAIL_INGESTION_RESOURCES } from './tenant-isolation.email-ingestion';
 import { EMBEDDING_RESOURCES } from './tenant-isolation.embeddings';
 import { EVIDENCE_RESOURCES } from './tenant-isolation.evidence';
 import {
@@ -26,12 +27,11 @@ import {
   timeEntryIn,
   timerIn,
   versionIn,
-  statementIn,
-  witnessIn,
 } from './tenant-isolation.fixtures';
 import { PLATFORM_RESOURCES } from './tenant-isolation.platform';
 import { PORTAL_MESSAGE_RESOURCES } from './tenant-isolation.portal-messages';
 import { VOICE_NOTE_RESOURCES } from './tenant-isolation.voice-notes';
+import { WITNESS_RESOURCES } from './tenant-isolation.witnesses';
 import type { TenantModel } from './tenant-models';
 import type { PrismaClient } from '../generated/prisma/client';
 
@@ -311,7 +311,6 @@ export const TENANT_ISOLATION_MATRIX: readonly TenantResource[] = [
   { model: 'AiFeedback', create: aiFeedbackIn, update: { comment: 'Changed' } },
   ...CONTRACT_ANALYSIS_RESOURCES,
   ...VOICE_NOTE_RESOURCES,
-  // Witnesses are nested under their file; their HTTP isolation is in witnesses.int.spec.ts.
-  { model: 'Witness', create: witnessIn, update: { fullName: 'Renamed' } },
-  { model: 'WitnessStatement', create: statementIn, update: { isUnderOath: true } },
+  ...EMAIL_INGESTION_RESOURCES,
+  ...WITNESS_RESOURCES,
 ];

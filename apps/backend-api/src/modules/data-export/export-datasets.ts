@@ -84,6 +84,12 @@ export const EXPORT_DATASETS = {
     model: 'VoiceNote',
     load: (db) => rows(db.voiceNote.findMany({ omit: { storageKey: true } })),
   },
+  // Correspondence (D-300): staging keys left out, as for documents.
+  ingestedEmails: { model: 'IngestedEmail', load: (db) => rows(db.ingestedEmail.findMany()) },
+  ingestedEmailAttachments: {
+    model: 'IngestedEmailAttachment',
+    load: (db) => rows(db.ingestedEmailAttachment.findMany({ omit: { storageKey: true } })),
+  },
   timeEntries: { model: 'TimeEntry', load: (db) => rows(db.timeEntry.findMany()) },
   invoices: { model: 'Invoice', load: (db) => rows(db.invoice.findMany()) },
   invoiceLines: { model: 'InvoiceLineItem', load: (db) => rows(db.invoiceLineItem.findMany()) },
@@ -157,6 +163,7 @@ export const NOT_EXPORTED: Partial<Record<Prisma.ModelName, string>> = {
   PasswordResetToken: 'a sign-in secret',
   EmailVerificationToken: 'a sign-in secret',
   CalendarFeed: "a user's private feed token (D-286)",
+  FileEmailAddress: "a file's inbound address token (D-300): rotated, not office data",
   ClientPortalAccess:
     'portal sign-in grants; the clients, contacts and files they point at are exported',
   ClientInvitation: 'pending portal sign-up links, not office data',

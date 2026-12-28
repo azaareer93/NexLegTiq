@@ -70,7 +70,7 @@ timeline event → enqueue async work → audit log → invalidate cache → str
 | `email` | low | `send-email` | 3× fixed 5s |
 | `notification` | high | `fan-out-notification` (rows + WS push, D-149), `purge-notifications` (daily, 90 days) | 3× |
 | `report` | low | `invoice-pdf`, `office-export`, `generate-document` (D-283), `purge-audit-logs` (daily scheduler, D-136) | 2× |
-| `batch-ingest` | medium | Phase 2 (email/voice ingest) | – |
+| `batch-ingest` | medium | `ingest-email` (sender rule, D-300), `email-retention` (hourly scheduler: 90-day bodies, expired quarantine, lost jobs) | 3× exp 1s, timeout 120s |
 Defaults: removeOnComplete 7d/1000, removeOnFail 30d. Priority = worker concurrency (high 10, medium 5, low 2); timeouts
 are enforced by `TenantProcessor`. Code: `src/common/queue/` (`QUEUE`, `QUEUE_POLICY`, `QueueProducer`, `TenantProcessor`),
 `UnitOfWork` for after-commit enqueueing. Bull Board at `/admin/queues` only with `BULL_BOARD_ENABLED` (refused in

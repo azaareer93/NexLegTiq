@@ -49,8 +49,12 @@ export const QUEUE_POLICY: Readonly<Record<QueueName, QueuePolicy>> = {
   email: policy({ attempts: 3, backoff: { type: 'fixed', delay: 5000 } }, 30_000, 2),
   notification: policy({ attempts: 3, backoff: { type: 'exponential', delay: 1000 } }, 30_000, 10),
   report: policy({ attempts: 2, backoff: { type: 'exponential', delay: 1000 } }, 120_000, 2),
-  // Phase 2 (email/voice ingest): no retries until its jobs are designed.
-  'batch-ingest': policy({ attempts: 1 }, 120_000, 5),
+  // Email intake (D-300): the sender rule is one short transaction, idempotent per email; retried like reminders.
+  'batch-ingest': policy(
+    { attempts: 3, backoff: { type: 'exponential', delay: 1000 } },
+    120_000,
+    5,
+  ),
 };
 
 /** Worker options for `@Processor(name, workerOptions(name))`. */

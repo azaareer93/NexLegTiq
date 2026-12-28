@@ -32,6 +32,7 @@ import { DashboardModule } from '../modules/dashboard/dashboard.module';
 import { DataExportModule } from '../modules/data-export/data-export.module';
 import { DocumentTemplatesModule } from '../modules/document-templates/document-templates.module';
 import { DocumentsModule } from '../modules/documents/documents.module';
+import { EmailIngestionModule } from '../modules/email-ingestion/email-ingestion.module';
 import { EvidenceModule } from '../modules/evidence/evidence.module';
 import { FileParticipantsModule } from '../modules/file-participants/file-participants.module';
 import { GeneratedDocumentsModule } from '../modules/generated-documents/generated-documents.module';
@@ -94,6 +95,7 @@ import { WitnessesModule } from '../modules/witnesses/witnesses.module';
     InvoicesModule,
     NotesModule,
     VoiceNotesModule,
+    EmailIngestionModule,
     WitnessesModule,
     AiModule,
     AiSummariesModule,

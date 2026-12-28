@@ -1,4 +1,5 @@
 import type { Env } from './env.schema';
+import { inboundEmailOf } from './inbound-email-env';
 
 /** Typed, validated configuration. Inject this instead of reading `process.env`. */
 export class AppConfig {
@@ -253,6 +254,11 @@ export class AppConfig {
         location: env.GOOGLE_SPEECH_LOCATION,
       },
     };
+  }
+
+  /** Email ingestion (D-300); null while switched off. */
+  get inboundEmail(): { readonly domain: string; readonly signingKey: string } | null {
+    return inboundEmailOf(this.#env);
   }
 
   get clamav(): { readonly host: string; readonly port: number } {

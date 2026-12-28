@@ -35,6 +35,10 @@ export const TENANT_MODELS = [
   'CaseTimelineEvent',
   'FileNote',
   'VoiceNote',
+  // Email intake (D-300): the address is looked up by its token unscoped, then everything runs in its office.
+  'FileEmailAddress',
+  'IngestedEmail',
+  'IngestedEmailAttachment',
   'TaskTemplate',
   'Task',
   // Invoice before TimeEntry (entries point at it); lines last of the three, so cleanup deletes them first.

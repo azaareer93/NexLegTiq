@@ -37,8 +37,8 @@
   (as issued) and the pseudonymized audit log both stay until purge + `RETAINED_RECORDS_YEARS` (7, pending legal
   confirmation; one clock, `offices.records_retained_until`). No legal hold yet.
 - Retention defaults: audit 365d (configurable up), time entries 3y, invoices 6y, closed cases 5y then flag for review
-  (never auto-delete legal records without office confirmation), ingested email 90d (Phase 2). Targets: only the audit
-  purge and office deletion (D-251) exist; the 3y/6y/5y periods are not implemented (`legal-facts.md` §4).
+  (never auto-delete legal records without office confirmation), ingested email 90d (D-300: bodies removed hourly once older; held emails
+  nobody reviewed are dropped). Targets: only the audit purge, office deletion (D-251) and the email body purge exist; the 3y/6y/5y periods are not implemented (`legal-facts.md` §4).
 - Sub-processors, data region (EU, D-021), AI data handling and retention as the legal texts may state them:
   **`legal-facts.md`** (D-220) — Facts checked against the code, and what is still pending the owner. Google Vision
   receives **unredacted scan images** (D-142: never confidential documents, only offices that opt in) — the privacy

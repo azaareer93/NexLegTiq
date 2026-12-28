@@ -26,6 +26,10 @@ import { DocumentScan } from '../modules/documents/document-scan';
 import { ClamavScanner } from '../modules/documents/upload/clamav-scanner';
 import { UploadIntake } from '../modules/documents/upload/upload-intake';
 import { OcrProcessor } from '../modules/documents/workers/ocr.processor';
+import { EmailImporter } from '../modules/email-ingestion/email-import';
+import { EmailIntake } from '../modules/email-ingestion/email-intake';
+import { EmailRetention } from '../modules/email-ingestion/email-retention';
+import { EmailIngestionProcessor } from '../modules/email-ingestion/workers/email-ingestion.processor';
 import { EmbeddingIndexer } from '../modules/embeddings/embedding-indexer';
 import { EmbeddingQueue } from '../modules/embeddings/embedding-queue';
 import { EvidencePassages } from '../modules/evidence/evidence-passages';
@@ -104,6 +108,10 @@ import { VoiceNoteScan } from '../modules/voice-notes/voice-note-scan';
     DocumentScan,
     ClientUploadScan,
     VoiceNoteScan,
+    EmailIngestionProcessor,
+    EmailIntake,
+    EmailImporter,
+    EmailRetention,
     TranscriptionAccess,
     VoiceNoteTranscriber,
     VoiceNoteTaskSuggester,

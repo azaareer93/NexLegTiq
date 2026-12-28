@@ -66,6 +66,23 @@ export type ClientUploadStatus = (typeof CLIENT_UPLOAD_STATUSES)[number];
 export const VOICE_NOTE_STATUSES = ['SCANNING', 'READY', 'QUARANTINED', 'FAILED'] as const;
 export type VoiceNoteStatus = (typeof VOICE_NOTE_STATUSES)[number];
 
+/** An email sent to a file's address (D-300): RECEIVED until the sender rule runs. Mirrors the Prisma enum; labels: `enums.ingestedEmailStatus.<VALUE>`. */
+export const INGESTED_EMAIL_STATUSES = ['RECEIVED', 'ACCEPTED', 'QUARANTINED', 'DROPPED'] as const;
+export type IngestedEmailStatus = (typeof INGESTED_EMAIL_STATUSES)[number];
+
+/** Why the sender rule held an email (D-300). Mirrors the Prisma enum; labels: `enums.emailQuarantineReason.<VALUE>`. */
+export const EMAIL_QUARANTINE_REASONS = [
+  'UNKNOWN_SENDER',
+  'UNVERIFIED_SENDER',
+  'SPAM',
+  'FILE_ARCHIVED',
+] as const;
+export type EmailQuarantineReason = (typeof EMAIL_QUARANTINE_REASONS)[number];
+
+/** An ingested email's attachment (D-300): STORED until the email is accepted, then IMPORTED as a document. Mirrors the Prisma enum. */
+export const EMAIL_ATTACHMENT_STATUSES = ['STORED', 'IMPORTED', 'SKIPPED', 'DISCARDED'] as const;
+export type EmailAttachmentStatus = (typeof EMAIL_ATTACHMENT_STATUSES)[number];
+
 /** A voice note's transcript (D-291): NONE until transcription exists; that story adds its own states. Mirrors the Prisma enum. */
 /**
  * A voice note's transcript (D-291, D-298): NONE until someone asks; PENDING while the job runs; DONE with the text (editable);

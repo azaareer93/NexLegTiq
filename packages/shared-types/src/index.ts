@@ -80,6 +80,9 @@ export {
   TEMPLATE_CATEGORIES,
   TRANSCRIPT_STATUSES,
   VOICE_NOTE_STATUSES,
+  INGESTED_EMAIL_STATUSES,
+  EMAIL_QUARANTINE_REASONS,
+  EMAIL_ATTACHMENT_STATUSES,
 } from './document.js';
 export type {
   ClientUploadStatus,
@@ -92,6 +95,9 @@ export type {
   TemplateCategory,
   TranscriptStatus,
   VoiceNoteStatus,
+  IngestedEmailStatus,
+  EmailQuarantineReason,
+  EmailAttachmentStatus,
 } from './document.js';
 export {
   conditionFor,

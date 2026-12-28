@@ -143,7 +143,9 @@
 - **GeneratedDocument** 🔒 (D-283) — fileId, templateId (no FK) + templateName/templateUpdatedAt snapshot, language,
   `format: PDF|DOCX`, `status: QUEUED|READY|FAILED`, fieldsUsed/missingFields/overriddenFields (names only), documentId?
   (the generated Document, SET NULL), errorCode?, createdById, completedAt?.
-- Phase 2: EvidenceSuggestion, IngestedEmail.
+- Phase 2: EvidenceSuggestion. IngestedEmail ships with MVP-198 (D-300): `FileEmailAddress` (a file's inbound token),
+  `IngestedEmail` (RECEIVED → ACCEPTED | QUARANTINED → DROPPED; plain-text body purged after 90 days) and
+  `IngestedEmailAttachment` (STORED → IMPORTED as a CORRESPONDENCE document, or SKIPPED/DISCARDED).
 
 ## Cross-cutting
 - **AuditLog** 🔒 — userId?|clientUserId?|platformAdminId?, entityType, entityId, `action: CREATE|UPDATE|DELETE|VIEW|
